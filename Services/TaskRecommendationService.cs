@@ -115,8 +115,8 @@ public class TaskRecommendationService
         score = Math.Clamp(score, 0, 100);
 
         var primaryReason = reasons.Count > 0
-            ? $"Great pick — {string.Join(" and ", reasons.Take(2))}."
-            : "Available in your backlog, though it may stretch your current energy or time.";
+            ? $"Recommended because it {string.Join(" and ", reasons.Take(2))}."
+            : "Available in your backlog, though it may require more energy or time than selected.";
 
         return new TaskRecommendation
         {

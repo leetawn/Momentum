@@ -3,68 +3,67 @@
 @inject ITaskRepository Repository
 @inject FocusTimerService TimerService
 
-<PageTitle>Focus Timer — Momentum</PageTitle>
+<PageTitle>Focus Timer | Momentum</PageTitle>
 
 <div class="space-y-6">
     <div>
-        <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">Focus Timer</h1>
-        <p class="text-sm text-slate-500 mt-0.5">Pick a task that matches your energy and lock in a distraction-free sprint.</p>
+        <h1 class="text-2xl font-semibold tracking-tight text-neutral-900">Focus</h1>
+        <p class="text-sm text-neutral-500 mt-1">Select a task and work in a single uninterrupted block.</p>
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <!-- Main Timer -->
         <div class="lg:col-span-7">
-            <FocusTimerWidget Compact="false" />
+            <FocusTimerWidget />
         </div>
 
         <!-- Task Picker & Today's Sessions -->
-        <div class="lg:col-span-5 space-y-5">
-            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5">
-                <h2 class="text-sm font-bold text-slate-900 mb-3">Queue a Task</h2>
+        <div class="lg:col-span-5 space-y-6">
+            <div class="bg-white rounded-xl border border-neutral-200 p-5">
+                <h2 class="text-sm font-semibold text-neutral-900 mb-3">Queue a Task</h2>
                 @if (!_activeTasks.Any())
                 {
-                    <p class="text-xs text-slate-500">All tasks are completed! You can still run an open focus session.</p>
+                    <p class="text-xs text-neutral-500">All tasks are completed. You can still run an open focus session.</p>
                 }
                 else
                 {
-                    <div class="space-y-2 max-h-72 overflow-y-auto pr-1">
+                    <div class="divide-y divide-neutral-100 max-h-72 overflow-y-auto">
                         @foreach (var task in _activeTasks)
                         {
                             var isSelected = TimerService.ActiveTask?.Id == task.Id;
                             <button type="button"
                                     @onclick="() => TimerService.SelectTask(task, autoStart: false)"
-                                    class="w-full text-left p-3 rounded-xl border transition-all cursor-pointer @(isSelected ? "bg-indigo-50 border-indigo-300 ring-1 ring-indigo-200" : "border-slate-200/80 hover:bg-slate-50")">
+                                    class="w-full text-left py-3 px-2 rounded-lg transition-colors cursor-pointer @(isSelected ? "bg-neutral-100" : "hover:bg-neutral-50")">
                                 <div class="flex items-center justify-between gap-2">
-                                    <span class="text-xs font-semibold text-slate-900 truncate">@task.Title</span>
-                                    <span class="text-[11px] font-bold text-slate-500 shrink-0">@(task.EstimatedMinutes)m</span>
+                                    <span class="text-xs font-medium text-neutral-900 truncate">@task.Title</span>
+                                    <span class="text-xs text-neutral-500 shrink-0">@(task.EstimatedMinutes)m</span>
                                 </div>
-                                <div class="flex items-center gap-1.5 mt-1.5">
-                                    <EnergyBadge Level="task.EnergyLevel" />
-                                    <EffortBadge Effort="task.MentalEffort" />
-                                </div>
+                                <p class="text-[11px] text-neutral-500 mt-1">
+                                    @task.EnergyLevel energy / @task.MentalEffort effort
+                                </p>
                             </button>
                         }
                     </div>
                 }
             </div>
 
-            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5">
-                <h2 class="text-sm font-bold text-slate-900 mb-3">Today's Logged Sessions</h2>
+            <div class="bg-white rounded-xl border border-neutral-200 p-5">
+                <h2 class="text-sm font-semibold text-neutral-900 mb-3">Logged Today</h2>
                 @if (_sessions.Count == 0)
                 {
-                    <p class="text-xs text-slate-500">No sessions logged yet today.</p>
+                    <p class="text-xs text-neutral-500">No sessions logged yet today.</p>
                 }
                 else
                 {
-                    <div class="space-y-2">
+                    <div class="divide-y divide-neutral-100">
                         @foreach (var session in _sessions.OrderByDescending(s => s.CompletedAt))
                         {
-                            <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                            <div class="flex items-center justify-between gap-2 py-2.5">
                                 <div class="min-w-0">
-                                    <p class="text-xs font-semibold text-slate-800 truncate">@session.TaskTitle</p>
-                                    <p class="text-[11px] text-slate-400">@session.CompletedAt.ToString("h:mm tt")</p>
+                                    <p class="text-xs font-medium text-neutral-800 truncate">@session.TaskTitle</p>
+                                    <p class="text-[11px] text-neutral-400">@session.CompletedAt.ToString("h:mm tt")</p>
                                 </div>
-                                <span class="text-xs font-bold text-indigo-600 shrink-0">+@(session.DurationMinutes)m</span>
+                                <span class="text-xs font-medium text-neutral-700 shrink-0">@(session.DurationMinutes)m</span>
                             </div>
                         }
                     </div>
