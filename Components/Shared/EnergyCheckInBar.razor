@@ -1,0 +1,106 @@
+<section class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 sm:p-6">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-5">
+        <div>
+            <h2 class="text-base font-bold text-slate-900">How are you feeling right now?</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Tell Momentum your energy and time window to get tailored task suggestions.</p>
+        </div>
+        <span class="inline-flex items-center gap-1.5 text-xs font-medium text-indigo-700 bg-indigo-50 px-3 py-1 rounded-full self-start sm:self-auto">
+            <span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>
+            Live Recommendations
+        </span>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <!-- Energy Level -->
+        <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">
+                1. Energy Level
+            </label>
+            <div class="grid grid-cols-3 gap-2">
+                @foreach (var option in EnergyOptions)
+                {
+                    var isSelected = CheckIn.CurrentEnergy == option.Level;
+                    <button type="button"
+                            @onclick="() => SetEnergy(option.Level)"
+                            class="flex flex-col items-center justify-center p-2.5 rounded-xl border text-center transition-all cursor-pointer @(isSelected ? option.ActiveClass : "border-slate-200 bg-slate-50/50 text-slate-600 hover:bg-slate-100")">
+                        <span class="text-sm font-bold">@option.Label</span>
+                        <span class="text-[11px] opacity-80 mt-0.5">@option.Subtitle</span>
+                    </button>
+                }
+            </div>
+        </div>
+
+        <!-- Available Time -->
+        <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">
+                2. Available Time
+            </label>
+            <div class="grid grid-cols-5 gap-1.5">
+                @foreach (var mins in TimeOptions)
+                {
+                    var isSelected = CheckIn.AvailableMinutes == mins;
+                    <button type="button"
+                            @onclick="() => SetTime(mins)"
+                            class="py-3 px-1 rounded-xl border text-xs font-bold transition-all cursor-pointer @(isSelected ? "bg-indigo-600 text-white border-indigo-600 shadow-xs" : "border-slate-200 bg-slate-50/50 text-slate-700 hover:bg-slate-100")">
+                        @(mins)m
+                    </button>
+                }
+            </div>
+        </div>
+
+        <!-- Mental Effort -->
+        <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">
+                3. Mental Effort
+            </label>
+            <div class="grid grid-cols-4 gap-1.5">
+                <button type="button"
+                        @onclick="() => SetEffort(null)"
+                        class="py-3 px-1 rounded-xl border text-xs font-semibold transition-all cursor-pointer @(CheckIn.PreferredEffort is null ? "bg-slate-900 text-white border-slate-900 shadow-xs" : "border-slate-200 bg-slate-50/50 text-slate-700 hover:bg-slate-100")">
+                    Auto
+                </button>
+                @foreach (var effort in Enum.GetValues<MentalEffort>())
+                {
+                    var isSelected = CheckIn.PreferredEffort == effort;
+                    <button type="button"
+                            @onclick="() => SetEffort(effort)"
+                            class="py-3 px-1 rounded-xl border text-xs font-semibold transition-all cursor-pointer @(isSelected ? "bg-violet-600 text-white border-violet-600 shadow-xs" : "border-slate-200 bg-slate-50/50 text-slate-700 hover:bg-slate-100")">
+                        @effort
+                    </button>
+                }
+            </div>
+        </div>
+    </div>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public UserCheckIn CheckIn { get; set; } = new();
+    [Parameter] public EventCallback<UserCheckIn> CheckInChanged { get; set; }
+
+    private static readonly int[] TimeOptions = [15, 30, 45, 60, 90];
+
+    private static readonly (EnergyLevel Level, string Label, string Subtitle, string ActiveClass)[] EnergyOptions =
+    [
+        (EnergyLevel.Low, "Low", "Recharging", "bg-emerald-50 border-emerald-400 text-emerald-800 ring-2 ring-emerald-200"),
+        (EnergyLevel.Medium, "Medium", "Steady", "bg-amber-50 border-amber-400 text-amber-800 ring-2 ring-amber-200"),
+        (EnergyLevel.High, "High", "Peak flow", "bg-rose-50 border-rose-400 text-rose-800 ring-2 ring-rose-200")
+    ];
+
+    private Task SetEnergy(EnergyLevel level)
+    {
+        CheckIn.CurrentEnergy = level;
+        return CheckInChanged.InvokeAsync(CheckIn);
+    }
+
+    private Task SetTime(int minutes)
+    {
+        CheckIn.AvailableMinutes = minutes;
+        return CheckInChanged.InvokeAsync(CheckIn);
+    }
+
+    private Task SetEffort(MentalEffort? effort)
+    {
+        CheckIn.PreferredEffort = effort;
+        return CheckInChanged.InvokeAsync(CheckIn);
+    }
+}

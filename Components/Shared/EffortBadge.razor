@@ -1,0 +1,15 @@
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium border @GetClasses()">
+    @Effort Effort
+</span>
+
+@code {
+    [Parameter, EditorRequired] public MentalEffort Effort { get; set; }
+
+    private string GetClasses() => Effort switch
+    {
+        MentalEffort.Light => "bg-sky-50 text-sky-700 border-sky-200/80",
+        MentalEffort.Moderate => "bg-indigo-50 text-indigo-700 border-indigo-200/80",
+        MentalEffort.Deep => "bg-violet-50 text-violet-700 border-violet-200/80",
+        _ => "bg-slate-100 text-slate-700 border-slate-200"
+    };
+}
