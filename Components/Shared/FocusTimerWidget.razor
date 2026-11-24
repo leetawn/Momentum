@@ -1,0 +1,162 @@
+@implements IDisposable
+@inject FocusTimerService TimerService
+
+<div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-6 flex flex-col items-center text-center">
+    <div class="w-full flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full @(TimerService.IsRunning ? "bg-indigo-600 animate-pulse" : "bg-slate-300")"></span>
+            <h3 class="text-sm font-bold text-slate-900">Focus Timer</h3>
+        </div>
+        @if (TimerService.ActiveTask is not null)
+        {
+            <button type="button" @onclick="TimerService.ClearTask"
+                    class="text-xs font-medium text-slate-400 hover:text-slate-600 cursor-pointer">
+                Detach task
+            </button>
+        }
+    </div>
+
+    <!-- Active Task Label -->
+    <div class="mb-5 max-w-full">
+        <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">
+            @(TimerService.ActiveTask is not null ? "Working On" : "Current Session")
+        </p>
+        <p class="text-base font-bold text-slate-900 mt-0.5 truncate px-2">
+            @TimerService.SessionLabel
+        </p>
+        @if (TimerService.ActiveTask is not null)
+        {
+            <div class="flex items-center justify-center gap-1.5 mt-2">
+                <EnergyBadge Level="TimerService.ActiveTask.EnergyLevel" />
+                <EffortBadge Effort="TimerService.ActiveTask.MentalEffort" />
+            </div>
+        }
+    </div>
+
+    <!-- Circular SVG Progress Ring -->
+    <div class="relative @(Compact ? "w-44 h-44" : "w-56 h-56") flex items-center justify-center my-1">
+        <svg class="w-full h-full -rotate-90" viewBox="0 0 120 120">
+            <circle cx="60" cy="60" r="52"
+                    fill="none"
+                    stroke="#f1f5f9"
+                    stroke-width="8" />
+            <circle cx="60" cy="60" r="52"
+                    fill="none"
+                    stroke="@(TimerService.IsCompletedState ? "#10b981" : "#4f46e5")"
+                    stroke-width="8"
+                    stroke-linecap="round"
+                    stroke-dasharray="@Circumference.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)"
+                    stroke-dashoffset="@StrokeDashOffset.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)"
+                    class="transition-all duration-500 ease-out" />
+        </svg>
+        <div class="absolute inset-0 flex flex-col items-center justify-center">
+            <span class="font-mono @(Compact ? "text-3xl" : "text-4xl") font-extrabold tracking-tight text-slate-900">
+                @TimerService.FormattedRemaining
+            </span>
+            <span class="text-xs font-medium text-slate-400 mt-1">
+                @(TimerService.IsCompletedState ? "Session logged!" : TimerService.IsRunning ? "In flow" : "Ready")
+            </span>
+        </div>
+    </div>
+
+    <!-- Preset Duration Pills -->
+    <div class="flex items-center justify-center gap-1.5 mt-5">
+        @foreach (var mins in new[] { 15, 25, 45, 60 })
+        {
+            var isCurrent = TimerService.TotalSeconds == mins * 60 && !TimerService.IsRunning;
+            <button type="button"
+                    disabled="@TimerService.IsRunning"
+                    @onclick="() => TimerService.SetPresetMinutes(mins)"
+                    class="px-3 py-1 rounded-lg text-xs font-semibold border transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed @(isCurrent ? "bg-indigo-50 border-indigo-300 text-indigo-700" : "border-slate-200 text-slate-600 hover:bg-slate-50")">
+                @(mins)m
+            </button>
+        }
+    </div>
+
+    <!-- Controls -->
+    <div class="flex flex-wrap items-center justify-center gap-2.5 mt-5 w-full">
+        <button type="button"
+                @onclick="TimerService.ToggleStartPause"
+                class="flex-1 min-w-[120px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-bold text-sm transition-colors shadow-xs cursor-pointer @(TimerService.IsRunning ? "bg-amber-500 hover:bg-amber-600 text-white" : "bg-indigo-600 hover:bg-indigo-700 text-white")">
+            @if (TimerService.IsRunning)
+            {
+                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                    <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v4a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd" />
+                </svg>
+                <span>Pause</span>
+            }
+            else
+            {
+                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd" />
+                </svg>
+                <span>@(TimerService.RemainingSeconds < TimerService.TotalSeconds && !TimerService.IsCompletedState ? "Resume" : "Start Focus")</span>
+            }
+        </button>
+
+        <button type="button"
+                @onclick="TimerService.Reset"
+                class="px-3.5 py-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 text-sm font-semibold transition-colors cursor-pointer"
+                title="Reset timer">
+            Reset
+        </button>
+    </div>
+
+    <div class="flex flex-wrap items-center justify-center gap-2 mt-2.5 w-full">
+        <button type="button"
+                @onclick="() => CompleteAsync(markTaskComplete: false)"
+                class="flex-1 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors cursor-pointer">
+            Log Session
+        </button>
+        @if (TimerService.ActiveTask is not null && !TimerService.ActiveTask.IsCompleted)
+        {
+            <button type="button"
+                    @onclick="() => CompleteAsync(markTaskComplete: true)"
+                    class="flex-1 px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold transition-colors cursor-pointer">
+                Finish &amp; Complete Task
+            </button>
+        }
+    </div>
+
+    @if (!string.IsNullOrEmpty(_toastMessage))
+    {
+        <div class="mt-4 w-full px-3.5 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium">
+            @_toastMessage
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public bool Compact { get; set; }
+
+    private const double Radius = 52;
+    private const double Circumference = 2 * Math.PI * Radius;
+    private string? _toastMessage;
+
+    private double StrokeDashOffset => Circumference * (1.0 - TimerService.ProgressPercent / 100.0);
+
+    protected override void OnInitialized()
+    {
+        TimerService.OnStateChanged += HandleStateChanged;
+        TimerService.OnSessionCompleted += HandleSessionCompleted;
+    }
+
+    private void HandleStateChanged() => InvokeAsync(StateHasChanged);
+
+    private void HandleSessionCompleted(FocusSession session)
+    {
+        _toastMessage = $"Logged {session.DurationMinutes} min for \"{session.TaskTitle}\"!";
+        InvokeAsync(StateHasChanged);
+    }
+
+    private async Task CompleteAsync(bool markTaskComplete)
+    {
+        await TimerService.CompleteSessionAsync(markTaskComplete);
+    }
+
+    public void Dispose()
+    {
+        TimerService.OnStateChanged -= HandleStateChanged;
+        TimerService.OnSessionCompleted -= HandleSessionCompleted;
+    }
+}

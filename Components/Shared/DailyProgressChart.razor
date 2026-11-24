@@ -1,0 +1,160 @@
+<div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 sm:p-6 space-y-5">
+    <div class="flex items-center justify-between gap-2">
+        <div>
+            <h3 class="text-base font-bold text-slate-900">Daily Progress</h3>
+            <p class="text-xs text-slate-500">@DateTime.Today.ToString("dddd, MMM d")</p>
+        </div>
+        <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700">
+            @DailyGoalPercent% of @(DailyGoalMinutes)m goal
+        </span>
+    </div>
+
+    <!-- KPI Row -->
+    <div class="grid grid-cols-3 gap-2.5">
+        <div class="rounded-xl bg-slate-50 border border-slate-100 p-3">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Completed</span>
+            <p class="text-xl font-extrabold text-slate-900 mt-0.5">@CompletedTodayCount</p>
+            <span class="text-[11px] text-slate-500">of @TotalTaskCount tasks</span>
+        </div>
+        <div class="rounded-xl bg-slate-50 border border-slate-100 p-3">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Focus Time</span>
+            <p class="text-xl font-extrabold text-indigo-600 mt-0.5">@TotalFocusMinutes<span class="text-xs font-bold ml-0.5">m</span></p>
+            <span class="text-[11px] text-slate-500">@Sessions.Count sessions</span>
+        </div>
+        <div class="rounded-xl bg-slate-50 border border-slate-100 p-3">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Avg Session</span>
+            <p class="text-xl font-extrabold text-emerald-600 mt-0.5">@AverageSessionMinutes<span class="text-xs font-bold ml-0.5">m</span></p>
+            <span class="text-[11px] text-slate-500">per block</span>
+        </div>
+    </div>
+
+    <!-- Hourly Focus Bar Chart (SVG) -->
+    <div>
+        <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-semibold text-slate-600">Focus Minutes by Time of Day</span>
+            <span class="text-[11px] text-slate-400">Peak: @(MaxBucketMinutes)m</span>
+        </div>
+
+        <div class="w-full overflow-x-auto">
+            <svg viewBox="0 0 360 130" class="w-full h-36">
+                <!-- Horizontal Gridlines -->
+                <line x1="12" y1="20" x2="348" y2="20" stroke="#f1f5f9" stroke-width="1" />
+                <line x1="12" y1="60" x2="348" y2="60" stroke="#f1f5f9" stroke-width="1" />
+                <line x1="12" y1="100" x2="348" y2="100" stroke="#e2e8f0" stroke-width="1" />
+
+                @for (var i = 0; i < Buckets.Count; i++)
+                {
+                    var bucket = Buckets[i];
+                    var slotWidth = 336.0 / Buckets.Count;
+                    var barWidth = 28.0;
+                    var x = 12 + i * slotWidth + (slotWidth - barWidth) / 2.0;
+                    var heightRatio = MaxBucketMinutes > 0 ? (double)bucket.Minutes / MaxBucketMinutes : 0;
+                    var barHeight = bucket.Minutes > 0 ? Math.Max(8, heightRatio * 74) : 3;
+                    var y = 100 - barHeight;
+                    var fill = bucket.Minutes == 0 ? "#e2e8f0" : GetEnergyHex(bucket.DominantEnergy);
+
+                    <g>
+                        <rect x="@x.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)"
+                              y="@y.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)"
+                              width="@barWidth.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)"
+                              height="@barHeight.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)"
+                              rx="6"
+                              fill="@fill" />
+                        @if (bucket.Minutes > 0)
+                        {
+                            @((MarkupString)$"<text x=\"{(x + barWidth / 2).ToString("F1", System.Globalization.CultureInfo.InvariantCulture)}\" y=\"{(y - 5).ToString("F1", System.Globalization.CultureInfo.InvariantCulture)}\" text-anchor=\"middle\" fill=\"#475569\" font-size=\"9\" font-weight=\"700\">{bucket.Minutes}m</text>")
+                        }
+                        @((MarkupString)$"<text x=\"{(x + barWidth / 2).ToString("F1", System.Globalization.CultureInfo.InvariantCulture)}\" y=\"118\" text-anchor=\"middle\" fill=\"#94a3b8\" font-size=\"9\" font-weight=\"600\">{bucket.Label}</text>")
+                    </g>
+                }
+            </svg>
+        </div>
+    </div>
+
+    <!-- Energy Mix Stacked Bar -->
+    <div class="pt-2 border-t border-slate-100">
+        <div class="flex items-center justify-between text-xs mb-2">
+            <span class="font-semibold text-slate-600">Energy Mix Today</span>
+            <span class="text-slate-400">@TotalFocusMinutes min total</span>
+        </div>
+
+        <div class="h-2.5 w-full rounded-full bg-slate-100 overflow-hidden flex">
+            @if (TotalFocusMinutes > 0)
+            {
+                <div style="width: @(LowPercent)%" class="bg-emerald-500 transition-all duration-500" title="Low Energy: @(LowMinutes)m"></div>
+                <div style="width: @(MediumPercent)%" class="bg-amber-400 transition-all duration-500" title="Medium Energy: @(MediumMinutes)m"></div>
+                <div style="width: @(HighPercent)%" class="bg-rose-500 transition-all duration-500" title="High Energy: @(HighMinutes)m"></div>
+            }
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 mt-2 text-[11px] font-medium text-slate-500">
+            <span class="inline-flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Low: @(LowMinutes)m
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-amber-400"></span> Medium: @(MediumMinutes)m
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-rose-500"></span> High: @(HighMinutes)m
+            </span>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<TaskItem> Tasks { get; set; } = [];
+    [Parameter, EditorRequired] public IReadOnlyList<FocusSession> Sessions { get; set; } = [];
+
+    private const int DailyGoalMinutes = 120;
+
+    private int TotalTaskCount => Tasks.Count;
+    private int CompletedTodayCount => Tasks.Count(t => t.IsCompleted && t.CompletedAt?.Date == DateTime.Today);
+    private int TotalFocusMinutes => Sessions.Sum(s => s.DurationMinutes);
+    private int AverageSessionMinutes => Sessions.Count == 0 ? 0 : (int)Math.Round(Sessions.Average(s => s.DurationMinutes));
+    private int DailyGoalPercent => Math.Clamp((int)Math.Round((double)TotalFocusMinutes / DailyGoalMinutes * 100), 0, 100);
+
+    private int LowMinutes => Sessions.Where(s => s.EnergyLevel == EnergyLevel.Low).Sum(s => s.DurationMinutes);
+    private int MediumMinutes => Sessions.Where(s => s.EnergyLevel == EnergyLevel.Medium).Sum(s => s.DurationMinutes);
+    private int HighMinutes => Sessions.Where(s => s.EnergyLevel == EnergyLevel.High).Sum(s => s.DurationMinutes);
+
+    private int LowPercent => TotalFocusMinutes == 0 ? 0 : (int)Math.Round((double)LowMinutes / TotalFocusMinutes * 100);
+    private int MediumPercent => TotalFocusMinutes == 0 ? 0 : (int)Math.Round((double)MediumMinutes / TotalFocusMinutes * 100);
+    private int HighPercent => Math.Max(0, 100 - LowPercent - MediumPercent);
+
+    private List<TimeBucket> Buckets => BuildBuckets();
+    private int MaxBucketMinutes => Math.Max(30, Buckets.Max(b => b.Minutes));
+
+    private List<TimeBucket> BuildBuckets()
+    {
+        var ranges = new (string Label, int StartHour, int EndHour)[]
+        {
+            ("8-10a", 6, 10),
+            ("10-12p", 10, 12),
+            ("12-2p", 12, 14),
+            ("2-4p", 14, 16),
+            ("4-6p", 16, 18),
+            ("6p+", 18, 24)
+        };
+
+        return ranges.Select(r =>
+        {
+            var matching = Sessions.Where(s => s.CompletedAt.Hour >= r.StartHour && s.CompletedAt.Hour < r.EndHour).ToList();
+            var total = matching.Sum(s => s.DurationMinutes);
+            var dominant = matching.Count > 0
+                ? matching.GroupBy(s => s.EnergyLevel).OrderByDescending(g => g.Sum(x => x.DurationMinutes)).First().Key
+                : EnergyLevel.Medium;
+
+            return new TimeBucket(r.Label, total, dominant);
+        }).ToList();
+    }
+
+    private static string GetEnergyHex(EnergyLevel level) => level switch
+    {
+        EnergyLevel.Low => "#10b981",
+        EnergyLevel.Medium => "#f59e0b",
+        EnergyLevel.High => "#f43f5e",
+        _ => "#4f46e5"
+    };
+
+    private sealed record TimeBucket(string Label, int Minutes, EnergyLevel DominantEnergy);
+}

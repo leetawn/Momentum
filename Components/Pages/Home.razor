@@ -1,7 +1,120 @@
 ﻿@page "/"
+@implements IDisposable
+@inject ITaskRepository Repository
+@inject TaskRecommendationService RecommendationService
+@inject FocusTimerService TimerService
+@inject NavigationManager Nav
 
-<PageTitle>Home</PageTitle>
+<PageTitle>Dashboard — Momentum</PageTitle>
 
-<h1>Hello, world!</h1>
+<div class="space-y-6">
+    <!-- Top Greeting Bar -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+            <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">@Greeting</h1>
+            <p class="text-sm text-slate-500 mt-0.5">
+                @ActiveCount active tasks ready &middot; @CompletedTodayCount completed today
+            </p>
+        </div>
+        <button type="button"
+                @onclick="() => _modalOpen = true"
+                class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 shadow-xs transition-colors cursor-pointer self-start sm:self-auto">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            New Task
+        </button>
+    </div>
 
-Welcome to your new app.
+    <!-- Energy & Time Check-In -->
+    <EnergyCheckInBar CheckIn="_checkIn" CheckInChanged="HandleCheckInChanged" />
+
+    <!-- Main Dashboard Grid -->
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+        <!-- Recommendations Column -->
+        <div class="xl:col-span-7 space-y-6">
+            <RecommendationPanel Recommendations="_recommendations"
+                                 OnStartFocus="StartFocusForTask"
+                                 OnCompleteTask="CompleteTaskAsync" />
+        </div>
+
+        <!-- Focus Timer & Progress Column -->
+        <div class="xl:col-span-5 space-y-6">
+            <FocusTimerWidget Compact="true" />
+            <DailyProgressChart Tasks="_tasks" Sessions="_sessions" />
+        </div>
+    </div>
+</div>
+
+<TaskFormModal IsOpen="_modalOpen"
+               OnClose="() => _modalOpen = false"
+               OnSave="AddTaskAsync" />
+
+@code {
+    private List<TaskItem> _tasks = [];
+    private List<FocusSession> _sessions = [];
+    private IReadOnlyList<TaskRecommendation> _recommendations = [];
+    private UserCheckIn _checkIn = new();
+    private bool _modalOpen;
+
+    private int ActiveCount => _tasks.Count(t => !t.IsCompleted);
+    private int CompletedTodayCount => _tasks.Count(t => t.IsCompleted && t.CompletedAt?.Date == DateTime.Today);
+
+    private static string Greeting => DateTime.Now.Hour switch
+    {
+        < 12 => "Good morning — let's build momentum",
+        < 18 => "Good afternoon — match your next step",
+        _ => "Good evening — wrap up with ease"
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        Repository.OnDataChanged += HandleDataChanged;
+        await LoadDataAsync();
+    }
+
+    private async Task LoadDataAsync()
+    {
+        _tasks = (await Repository.GetTasksAsync()).ToList();
+        _sessions = (await Repository.GetTodayFocusSessionsAsync()).ToList();
+        RefreshRecommendations();
+    }
+
+    private void RefreshRecommendations()
+    {
+        _recommendations = RecommendationService.GetRecommendations(_tasks, _checkIn, maxResults: 5);
+    }
+
+    private void HandleCheckInChanged(UserCheckIn updated)
+    {
+        _checkIn = updated;
+        RefreshRecommendations();
+    }
+
+    private void HandleDataChanged()
+    {
+        _ = InvokeAsync(async () =>
+        {
+            await LoadDataAsync();
+            StateHasChanged();
+        });
+    }
+
+    private void StartFocusForTask(TaskItem task)
+    {
+        TimerService.SelectTask(task, autoStart: true);
+    }
+
+    private Task CompleteTaskAsync(TaskItem task) => Repository.ToggleCompleteAsync(task.Id);
+
+    private async Task AddTaskAsync(TaskItem task)
+    {
+        await Repository.AddTaskAsync(task);
+        _modalOpen = false;
+    }
+
+    public void Dispose()
+    {
+        Repository.OnDataChanged -= HandleDataChanged;
+    }
+}

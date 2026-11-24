@@ -1,0 +1,110 @@
+@page "/progress"
+@implements IDisposable
+@inject ITaskRepository Repository
+
+<PageTitle>Daily Progress — Momentum</PageTitle>
+
+<div class="space-y-6">
+    <div>
+        <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">Daily Progress</h1>
+        <p class="text-sm text-slate-500 mt-0.5">Track your focus rhythm, completed tasks, and energy balance throughout the day.</p>
+    </div>
+
+    <DailyProgressChart Tasks="_tasks" Sessions="_sessions" />
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Completed Today -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5">
+            <h2 class="text-sm font-bold text-slate-900 mb-3">Completed Today (@CompletedToday.Count)</h2>
+            @if (CompletedToday.Count == 0)
+            {
+                <p class="text-xs text-slate-500 py-4 text-center">No tasks completed yet today. Knock out a quick win!</p>
+            }
+            else
+            {
+                <div class="space-y-2.5">
+                    @foreach (var task in CompletedToday)
+                    {
+                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between gap-3">
+                            <div class="min-w-0">
+                                <p class="text-sm font-semibold text-slate-800 truncate">@task.Title</p>
+                                <div class="flex items-center gap-1.5 mt-1">
+                                    <EnergyBadge Level="task.EnergyLevel" />
+                                    <EffortBadge Effort="task.MentalEffort" />
+                                </div>
+                            </div>
+                            <span class="text-xs font-medium text-slate-400 shrink-0">
+                                @(task.CompletedAt?.ToString("h:mm tt"))
+                            </span>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+
+        <!-- Focus Sessions -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5">
+            <h2 class="text-sm font-bold text-slate-900 mb-3">Focus Log (@_sessions.Count)</h2>
+            @if (_sessions.Count == 0)
+            {
+                <p class="text-xs text-slate-500 py-4 text-center">Start a focus timer session to track your deep work blocks.</p>
+            }
+            else
+            {
+                <div class="space-y-2.5">
+                    @foreach (var session in _sessions.OrderByDescending(s => s.CompletedAt))
+                    {
+                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between gap-3">
+                            <div class="min-w-0">
+                                <p class="text-sm font-semibold text-slate-800 truncate">@session.TaskTitle</p>
+                                <div class="flex items-center gap-2 mt-1">
+                                    <EnergyBadge Level="session.EnergyLevel" />
+                                    <span class="text-xs text-slate-400">@session.CompletedAt.ToString("h:mm tt")</span>
+                                </div>
+                            </div>
+                            <span class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-bold shrink-0">
+                                @(session.DurationMinutes)m
+                            </span>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    private List<TaskItem> _tasks = [];
+    private List<FocusSession> _sessions = [];
+
+    private List<TaskItem> CompletedToday => _tasks
+        .Where(t => t.IsCompleted && t.CompletedAt?.Date == DateTime.Today)
+        .OrderByDescending(t => t.CompletedAt)
+        .ToList();
+
+    protected override async Task OnInitializedAsync()
+    {
+        Repository.OnDataChanged += HandleDataChanged;
+        await LoadDataAsync();
+    }
+
+    private async Task LoadDataAsync()
+    {
+        _tasks = (await Repository.GetTasksAsync()).ToList();
+        _sessions = (await Repository.GetTodayFocusSessionsAsync()).ToList();
+    }
+
+    private void HandleDataChanged()
+    {
+        _ = InvokeAsync(async () =>
+        {
+            await LoadDataAsync();
+            StateHasChanged();
+        });
+    }
+
+    public void Dispose()
+    {
+        Repository.OnDataChanged -= HandleDataChanged;
+    }
+}
