@@ -1,0 +1,227 @@
+@using System.Text
+
+<svg viewBox="0 0 72 72" shape-rendering="crispEdges" class="w-full h-full block select-none" role="img" aria-label="Dithered pixel mountain terrain">
+    <rect width="72" height="72" fill="#CCFF00" />
+    @((MarkupString)BuildSceneSvg())
+</svg>
+
+@code {
+    [Parameter] public EnergyLevel Level { get; set; } = EnergyLevel.High;
+
+    private const int Size = 72;
+
+    private static readonly int[,] Bayer4x4 =
+    {
+        {  0,  8,  2, 10 },
+        { 12,  4, 14,  6 },
+        {  3, 11,  1,  9 },
+        { 15,  7, 13,  5 }
+    };
+
+    private string BuildSceneSvg()
+    {
+        var sb = new StringBuilder(8192);
+
+        for (var y = 0; y < Size; y++)
+        {
+            var ny = (double)y / (Size - 1);
+            var runStart = -1;
+
+            for (var x = 0; x < Size; x++)
+            {
+                var nx = (double)x / (Size - 1);
+                var isDark = IsDarkPixel(nx, ny, x, y);
+
+                if (isDark)
+                {
+                    if (runStart < 0) runStart = x;
+                }
+                else if (runStart >= 0)
+                {
+                    AppendDarkRect(sb, runStart, y, x - runStart);
+                    runStart = -1;
+                }
+            }
+
+            if (runStart >= 0)
+            {
+                AppendDarkRect(sb, runStart, y, Size - runStart);
+            }
+        }
+
+        // Subtle CRT horizontal raster scanlines
+        for (var y = 0; y < Size; y++)
+        {
+            sb.Append($"<rect x=\"0\" y=\"{y}.62\" width=\"72\" height=\"0.34\" fill=\"#0A0B0A\" opacity=\"0.24\" />");
+        }
+
+        return sb.ToString();
+    }
+
+    private static void AppendDarkRect(StringBuilder sb, int x, int y, int width)
+    {
+        sb.Append($"<rect x=\"{x}\" y=\"{y}\" width=\"{width}\" height=\"1\" fill=\"#0A0B0A\" />");
+    }
+
+    private bool IsDarkPixel(double nx, double ny, int px, int py)
+    {
+        var threshold = (Bayer4x4[py & 3, px & 3] + 0.5) / 16.0;
+
+        // Deterministic pixel noise for jagged rock texture
+        var hash = (((px * 73856093) ^ (py * 19349663) ^ ((int)Level * 83492791)) & 0xFFFF) / 65535.0;
+
+        if (Level == EnergyLevel.High)
+        {
+            return EvaluateHighPeak(nx, ny, threshold, hash);
+        }
+
+        if (Level == EnergyLevel.Medium)
+        {
+            return EvaluateMediumRidges(nx, ny, threshold, hash);
+        }
+
+        return EvaluateLowFoothills(nx, ny, threshold, hash);
+    }
+
+    private static bool EvaluateHighPeak(double nx, double ny, double threshold, double hash)
+    {
+        // Primary towering peak matching reference silhouette
+        const double peakX = 0.49;
+        const double peakY = 0.11;
+
+        var ridgeJagged = Math.Sin(nx * 29.0) * 0.018 + Math.Cos(nx * 53.0) * 0.012;
+        double silhouetteY;
+        if (nx <= peakX)
+        {
+            var t = (peakX - nx) / peakX;
+            silhouetteY = peakY + Math.Pow(t, 1.08) * 0.50 + ridgeJagged;
+        }
+        else
+        {
+            var t = (nx - peakX) / (1.0 - peakX);
+            silhouetteY = peakY + Math.Pow(t, 0.96) * 0.58 + ridgeJagged;
+        }
+
+        // Foreground crag on lower right
+        var shoulderY = 0.52 + Math.Pow(Math.Abs(nx - 0.78) * 2.2, 1.2) * 0.25 + Math.Sin(nx * 37.0) * 0.015;
+        var mountainTop = Math.Min(silhouetteY, shoulderY);
+
+        // Scattered floating scree pixels along bottom-left & bottom slopes
+        if (ny < mountainTop)
+        {
+            // Sky area: keep crisp volt-lime with zero noise
+            return false;
+        }
+
+        // Bottom frame border / base fade into CRT dark
+        var bottomFade = ny > 0.88 ? (ny - 0.88) / 0.12 : 0.0;
+
+        // Spine dividing deep shadowed west face from sunlit dithered east face
+        var spineX = peakX + (ny - peakY) * 0.14 + Math.Sin(ny * 21.0) * 0.045 + Math.Cos(ny * 43.0) * 0.02;
+
+        // Secondary dark couloir scar cutting into east face
+        var scarDist = Math.Abs(nx - (0.64 + (ny - 0.34) * 0.24));
+        var inCouloir = ny > 0.30 && ny < 0.72 && scarDist < (0.045 + Math.Sin(ny * 30.0) * 0.018);
+
+        double darkness;
+        if (nx < spineX)
+        {
+            // West face: heavy shadow with rocky lit highlights near the crest and lower-left scree breakup
+            var distFromSpine = spineX - nx;
+            if (ny > 0.68 && nx < 0.34)
+            {
+                // Lower-left fractured scree pixel field like the reference
+                var scree = 0.38 + (ny - 0.68) * 0.8 + (hash - 0.5) * 0.55;
+                darkness = scree;
+            }
+            else if (distFromSpine < 0.07)
+            {
+                darkness = 0.62 + (hash - 0.5) * 0.3;
+            }
+            else
+            {
+                darkness = 0.90 + (hash - 0.5) * 0.16;
+            }
+        }
+        else
+        {
+            // East face: sunlit #CCFF00 with Bayer-dithered ridge creases
+            var ridgeBands = Math.Sin((nx * 18.0) - (ny * 14.0)) * 0.18 + Math.Cos(nx * 41.0 + ny * 23.0) * 0.12;
+            darkness = 0.14 + ridgeBands + (ny - peakY) * 0.18 + (hash - 0.5) * 0.18;
+
+            if (inCouloir)
+            {
+                darkness += 0.68;
+            }
+        }
+
+        // Crisp 1-pixel rim outline on sunlit slope
+        if (Math.Abs(ny - mountainTop) < 0.022)
+        {
+            darkness = Math.Max(darkness, 0.82);
+        }
+
+        darkness = Math.Clamp(darkness + bottomFade * 0.55, 0.0, 1.0);
+        return darkness > threshold;
+    }
+
+    private static bool EvaluateMediumRidges(double nx, double ny, double threshold, double hash)
+    {
+        var ridge1 = 0.34 + Math.Abs(nx - 0.34) * 0.65 + Math.Sin(nx * 24.0) * 0.02;
+        var ridge2 = 0.28 + Math.Abs(nx - 0.68) * 0.72 + Math.Cos(nx * 31.0) * 0.02;
+        var mountainTop = Math.Min(ridge1, ridge2);
+
+        if (ny < mountainTop)
+        {
+            // Subtle high-altitude dithered mist band
+            if (ny > 0.18 && ny < 0.24 && nx > 0.08 && nx < 0.42)
+            {
+                return (0.14 + (hash - 0.5) * 0.1) > threshold;
+            }
+            return false;
+        }
+
+        var localPeak = nx < 0.51 ? 0.34 : 0.68;
+        var onWestSlope = nx < localPeak + Math.Sin(ny * 19.0) * 0.035;
+        var darkness = onWestSlope
+            ? 0.78 + (hash - 0.5) * 0.22
+            : 0.22 + Math.Sin(nx * 26.0 - ny * 16.0) * 0.18 + (hash - 0.5) * 0.18;
+
+        if (Math.Abs(ny - mountainTop) < 0.02)
+        {
+            darkness = 0.88;
+        }
+
+        if (ny > 0.82)
+        {
+            darkness = Math.Max(darkness, 0.45 + (ny - 0.82) * 2.0);
+        }
+
+        return Math.Clamp(darkness, 0.0, 1.0) > threshold;
+    }
+
+    private static bool EvaluateLowFoothills(double nx, double ny, double threshold, double hash)
+    {
+        var hill1 = 0.54 + Math.Sin(nx * 5.2 + 0.4) * 0.09 + Math.Cos(nx * 19.0) * 0.015;
+        var hill2 = 0.60 + Math.Cos(nx * 6.5 - 1.1) * 0.07 + Math.Sin(nx * 23.0) * 0.012;
+        var top = Math.Min(hill1, hill2);
+
+        if (ny < top)
+        {
+            // Calm horizon dither bands
+            if (ny > 0.42 && ny < 0.47)
+            {
+                return (0.18 + (hash - 0.5) * 0.1) > threshold;
+            }
+            return false;
+        }
+
+        var slopeShade = (ny - top) * 1.45 + Math.Sin(nx * 16.0) * 0.12 + (hash - 0.5) * 0.16;
+        if (Math.Abs(ny - top) < 0.02)
+        {
+            slopeShade = 0.85;
+        }
+
+        return Math.Clamp(0.24 + slopeShade, 0.0, 1.0) > threshold;
+    }
+}
