@@ -1,0 +1,13 @@
+@inject NavigationManager Nav
+
+@code {
+    protected override void OnInitialized()
+    {
+        var relative = Nav.ToBaseRelativePath(Nav.Uri);
+        var target = string.IsNullOrWhiteSpace(relative)
+            ? "/login"
+            : $"/login?returnUrl={Uri.EscapeDataString("/" + relative)}";
+
+        Nav.NavigateTo(target, forceLoad: false);
+    }
+}
