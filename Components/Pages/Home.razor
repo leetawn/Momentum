@@ -10,12 +10,12 @@
 
 <PageTitle>Dashboard | Momentum</PageTitle>
 
-<div class="max-w-3xl mx-auto space-y-9">
-    <!-- Minimal Header -->
+<div class="max-w-3xl mx-auto space-y-10">
+    <!-- Editorial Greeting -->
     <div>
-        <h1 class="font-display text-2xl font-semibold tracking-tight text-stone-900">@Greeting</h1>
-        <p class="text-sm text-stone-500 mt-1">
-            <span class="font-mono tabular-nums text-indigo-600 font-semibold">@ActiveCount</span> active tasks / <span class="font-mono tabular-nums text-emerald-600 font-semibold">@CompletedTodayCount</span> completed today
+        <h1 class="font-serif text-4xl sm:text-5xl font-normal tracking-[-0.02em] text-black">@Greeting.</h1>
+        <p class="text-sm text-[#6F6F6F] mt-2">
+            <span class="tabular-nums text-[#485C11] font-medium">@ActiveCount</span> active tasks / <span class="tabular-nums text-black font-medium">@CompletedTodayCount</span> completed today
         </p>
     </div>
 
@@ -30,31 +30,31 @@
                          OnInspectTask="InspectTask"
                          OnCompleteTask="CompleteTaskAsync" />
 
-    <!-- Quiet Today Summary Strip -->
-    <section class="bg-white rounded-xl border border-[#E6E4DD] p-6 shadow-2xs">
-        <div class="flex items-center justify-between mb-4">
-            <h2 class="font-display text-sm font-semibold text-stone-900">Today at a Glance</h2>
-            <a href="/progress" class="text-xs font-medium text-indigo-600 hover:text-indigo-800 transition-colors">
+    <!-- Quiet Today Summary -->
+    <section class="border-t border-[#E9E9E9] pt-8">
+        <div class="flex items-center justify-between mb-6">
+            <h2 class="font-serif text-2xl text-black">Today at a glance</h2>
+            <a href="/progress" class="text-xs font-medium text-[#6F6F6F] hover:text-[#485C11] transition-colors">
                 Full progress
             </a>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
             <div>
-                <span class="text-xs text-stone-500">Tasks Completed</span>
-                <p class="text-xl font-semibold font-mono tabular-nums text-emerald-600 mt-0.5">@CompletedTodayCount</p>
+                <span class="text-xs text-[#6F6F6F]">Tasks completed</span>
+                <p class="font-serif text-3xl tabular-nums text-black mt-1">@CompletedTodayCount</p>
             </div>
             <div>
-                <span class="text-xs text-stone-500">Focus Logged</span>
-                <p class="text-xl font-semibold font-mono tabular-nums text-indigo-600 mt-0.5">@TotalFocusMinutes min</p>
+                <span class="text-xs text-[#6F6F6F]">Focus logged</span>
+                <p class="font-serif text-3xl tabular-nums text-[#485C11] mt-1">@TotalFocusMinutes min</p>
             </div>
             <div>
-                <div class="flex items-center justify-between text-xs text-stone-500">
-                    <span>Daily Goal</span>
-                    <span class="font-mono tabular-nums font-medium @(DailyGoalPercent >= 100 ? "text-emerald-600" : "text-indigo-600")">@DailyGoalPercent%</span>
+                <div class="flex items-center justify-between text-xs text-[#6F6F6F]">
+                    <span>Daily goal</span>
+                    <span class="tabular-nums text-[#485C11] font-medium">@DailyGoalPercent%</span>
                 </div>
-                <div class="h-1.5 w-full rounded-full bg-[#F4F3EE] overflow-hidden mt-3">
-                    <div style="width: @(DailyGoalPercent)%" class="h-full @(DailyGoalPercent >= 100 ? "bg-emerald-500" : "bg-indigo-600") rounded-full transition-all duration-500"></div>
+                <div class="h-1.5 w-full rounded-full bg-[#EEF2E6] overflow-hidden mt-4">
+                    <div style="width: @(DailyGoalPercent)%" class="h-full bg-[#485C11] rounded-full transition-all duration-500"></div>
                 </div>
             </div>
         </div>

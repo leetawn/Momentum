@@ -1,27 +1,22 @@
 @implements IDisposable
 @inject AppUiStateService UiState
 @inject ITaskRepository Repository
-@inject FocusTimerService TimerService
-@inject NavigationManager Nav
 
 @if (UiState.IsTaskDrawerOpen)
 {
     <div class="fixed inset-0 z-40 flex justify-end">
-        <div @onclick="Close" class="fixed inset-0 bg-stone-950/20 transition-opacity"></div>
+        <div @onclick="Close" class="fixed inset-0 bg-black/20 backdrop-blur-[1px] transition-opacity"></div>
 
-        <aside class="relative z-50 w-full max-w-md bg-white border-l border-[#E6E4DD] shadow-2xl flex flex-col h-full">
+        <aside class="relative z-50 w-full max-w-md sm:my-3 sm:mr-3 bg-white sm:rounded-[24px] border border-[#E9E9E9] shadow-[0_24px_64px_rgba(0,0,0,0.12)] flex flex-col overflow-hidden">
             <!-- Header -->
-            <div class="h-12 px-5 border-b border-[#EFECE6] flex items-center justify-between shrink-0">
-                <div class="flex items-center gap-2">
-                    <span class="text-xs font-semibold text-stone-900">
-                        @(IsEditing ? "Task Inspector" : "New Task")
-                    </span>
-                    <span class="text-[11px] font-mono text-stone-400">Esc</span>
-                </div>
+            <div class="px-6 py-4 border-b border-[#E9E9E9] flex items-center justify-between shrink-0">
+                <h2 class="font-serif text-xl text-black">
+                    @(IsEditing ? "Edit task" : "New task")
+                </h2>
                 <button type="button" @onclick="Close"
-                        class="p-1.5 rounded-md text-stone-400 hover:text-stone-700 hover:bg-stone-100 cursor-pointer"
-                        aria-label="Close drawer">
-                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        class="p-1.5 rounded-full text-[#6F6F6F] hover:text-black hover:bg-[#F6F8F3] cursor-pointer"
+                        aria-label="Close">
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
                     </svg>
                 </button>
@@ -29,86 +24,79 @@
 
             <!-- Scrollable Form Body -->
             <div class="flex-1 overflow-y-auto p-6 space-y-6">
-                <div class="space-y-2.5">
+                <div class="space-y-3">
                     <input type="text"
                            @bind="_draft.Title"
                            @bind:event="oninput"
-                           placeholder="Task title"
-                           class="w-full px-3 py-2 rounded-lg border border-[#E2E0D8] text-sm font-semibold text-stone-900 placeholder:text-stone-400 focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/15" />
+                           placeholder="What needs your attention?"
+                           class="w-full font-serif text-2xl text-black placeholder:text-[#B5B5B5] focus:outline-none border-b border-transparent focus:border-[#485C11] pb-1" />
                     @if (_showValidationError)
                     {
                         <p class="text-xs text-rose-600">Please enter a task title.</p>
                     }
                     <textarea rows="2"
                               @bind="_draft.Description"
-                              placeholder="Add context, links, or next physical step..."
-                              class="w-full px-3 py-2 rounded-lg border border-[#E2E0D8] text-xs text-stone-700 placeholder:text-stone-400 focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/15 leading-relaxed"></textarea>
+                              placeholder="Notes or next step..."
+                              class="w-full px-3.5 py-2.5 rounded-xl bg-[#F6F8F3] border border-transparent text-xs text-[#111111] placeholder:text-[#888888] focus:outline-none focus:border-[#485C11] focus:bg-white leading-relaxed"></textarea>
                 </div>
 
-                <!-- Structured Properties -->
-                <div class="space-y-4 pt-2 border-t border-[#EFECE6]">
-                    <!-- Energy -->
-                    <div class="flex items-center gap-3">
-                        <span class="w-24 shrink-0 text-xs text-stone-500">Energy</span>
-                        <div class="flex-1 grid grid-cols-3 gap-1 p-0.5 rounded-lg bg-[#F4F3EE]">
-                            @foreach (var level in Enum.GetValues<EnergyLevel>())
-                            {
-                                var selected = _draft.EnergyLevel == level;
-                                <button type="button"
-                                        @onclick="() => _draft.EnergyLevel = level"
-                                        class="py-1.5 px-2 rounded-md text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer @(selected ? GetEnergyActiveClass(level) : "text-stone-600 hover:text-stone-900")">
-                                    <SignalBars Level="@((int)level)" />
-                                    <span>@level</span>
-                                </button>
-                            }
-                        </div>
+                <!-- Energy -->
+                <div class="space-y-2 pt-2 border-t border-[#E9E9E9]">
+                    <span class="block text-xs font-medium text-[#6F6F6F]">Energy required</span>
+                    <div class="flex flex-wrap gap-2">
+                        @foreach (var level in Enum.GetValues<EnergyLevel>())
+                        {
+                            var selected = _draft.EnergyLevel == level;
+                            <button type="button"
+                                    @onclick="() => _draft.EnergyLevel = level"
+                                    class="px-4 py-1.5 rounded-full text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer @(selected ? "bg-[#485C11] text-white" : "bg-[#F4F6F0] text-[#555555] hover:bg-[#DFECC6]")">
+                                <span>@level</span>
+                            </button>
+                        }
                     </div>
+                </div>
 
-                    <!-- Effort -->
-                    <div class="flex items-center gap-3">
-                        <span class="w-24 shrink-0 text-xs text-stone-500">Effort</span>
-                        <div class="flex-1 grid grid-cols-3 gap-1 p-0.5 rounded-lg bg-[#F4F3EE]">
-                            @foreach (var effort in Enum.GetValues<MentalEffort>())
-                            {
-                                var selected = _draft.MentalEffort == effort;
-                                <button type="button"
-                                        @onclick="() => _draft.MentalEffort = effort"
-                                        class="py-1.5 px-2 rounded-md text-xs font-medium transition-colors cursor-pointer @(selected ? "bg-white text-indigo-700 ring-1 ring-indigo-500/25 shadow-2xs font-semibold" : "text-stone-600 hover:text-stone-900")">
-                                    @effort
-                                </button>
-                            }
-                        </div>
+                <!-- Effort -->
+                <div class="space-y-2">
+                    <span class="block text-xs font-medium text-[#6F6F6F]">Mental effort</span>
+                    <div class="flex flex-wrap gap-2">
+                        @foreach (var effort in Enum.GetValues<MentalEffort>())
+                        {
+                            var selected = _draft.MentalEffort == effort;
+                            <button type="button"
+                                    @onclick="() => _draft.MentalEffort = effort"
+                                    class="px-4 py-1.5 rounded-full text-xs font-medium transition-colors cursor-pointer @(selected ? "bg-[#485C11] text-white" : "bg-[#F4F6F0] text-[#555555] hover:bg-[#DFECC6]")">
+                                @effort
+                            </button>
+                        }
                     </div>
+                </div>
 
-                    <!-- Duration -->
-                    <div class="flex items-start gap-3">
-                        <span class="w-24 shrink-0 text-xs text-stone-500 pt-1.5">Duration</span>
-                        <div class="flex-1 space-y-2">
-                            <div class="flex flex-wrap gap-1">
-                                @foreach (var mins in new[] { 10, 15, 25, 30, 45, 60, 90 })
-                                {
-                                    var selected = _draft.EstimatedMinutes == mins;
-                                    <button type="button"
-                                            @onclick="() => _draft.EstimatedMinutes = mins"
-                                            class="px-2 py-1 rounded-md border text-[11px] font-mono tabular-nums font-medium transition-colors cursor-pointer @(selected ? "bg-indigo-600 text-white border-indigo-600" : "border-[#E2E0D8] bg-white text-stone-600 hover:bg-[#FAF9F6]")">
-                                        @(mins)m
-                                    </button>
-                                }
-                            </div>
-                            <div class="flex items-center gap-2">
-                                <input type="number" min="5" max="240" step="5"
-                                       @bind="_draft.EstimatedMinutes"
-                                       class="w-20 px-2.5 py-1 rounded-md border border-[#E2E0D8] text-xs font-mono tabular-nums focus:outline-none focus:border-indigo-600" />
-                                <span class="text-xs text-stone-400">minutes</span>
-                            </div>
-                        </div>
+                <!-- Duration -->
+                <div class="space-y-2">
+                    <span class="block text-xs font-medium text-[#6F6F6F]">Estimated duration</span>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        @foreach (var mins in new[] { 10, 15, 25, 30, 45, 60, 90 })
+                        {
+                            var selected = _draft.EstimatedMinutes == mins;
+                            <button type="button"
+                                    @onclick="() => _draft.EstimatedMinutes = mins"
+                                    class="px-3 py-1 rounded-full text-xs tabular-nums font-medium transition-colors cursor-pointer @(selected ? "bg-[#485C11] text-white" : "bg-[#F4F6F0] text-[#555555] hover:bg-[#DFECC6]")">
+                                @(mins)m
+                            </button>
+                        }
+                        <input type="number" min="5" max="240" step="5"
+                               @bind="_draft.EstimatedMinutes"
+                               class="w-16 px-2.5 py-1 rounded-full border border-[#DCDCDC] text-xs tabular-nums text-center focus:outline-none focus:border-[#485C11]" />
                     </div>
+                </div>
 
-                    <!-- Category -->
-                    <div class="flex items-center gap-3">
-                        <span class="w-24 shrink-0 text-xs text-stone-500">Category</span>
+                <!-- Category & Due Date -->
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-medium text-[#6F6F6F] mb-1.5">Category</label>
                         <select @bind="_draft.Category"
-                                class="flex-1 px-2.5 py-1.5 rounded-lg border border-[#E2E0D8] text-xs text-stone-800 bg-white focus:outline-none focus:border-indigo-600">
+                                class="w-full px-3 py-2 rounded-xl border border-[#DCDCDC] text-xs text-[#111111] bg-white focus:outline-none focus:border-[#485C11]">
                             @foreach (var cat in Enum.GetValues<TaskCategory>())
                             {
                                 <option value="@cat">@cat</option>
@@ -116,37 +104,36 @@
                         </select>
                     </div>
 
-                    <!-- Due Date -->
-                    <div class="flex items-center gap-3">
-                        <span class="w-24 shrink-0 text-xs text-stone-500">Due Date</span>
+                    <div>
+                        <label class="block text-xs font-medium text-[#6F6F6F] mb-1.5">Due date</label>
                         <input type="date"
                                @bind="_draft.DueDate"
-                               class="flex-1 px-2.5 py-1.5 rounded-lg border border-[#E2E0D8] text-xs font-mono text-stone-800 bg-white focus:outline-none focus:border-indigo-600" />
+                               class="w-full px-3 py-2 rounded-xl border border-[#DCDCDC] text-xs text-[#111111] bg-white focus:outline-none focus:border-[#485C11]" />
                     </div>
                 </div>
 
-                <!-- Micro-Steps / Subtasks -->
-                <div class="pt-4 border-t border-[#EFECE6] space-y-3">
+                <!-- Subtasks -->
+                <div class="pt-4 border-t border-[#E9E9E9] space-y-3">
                     <div class="flex items-center justify-between">
-                        <span class="text-xs font-semibold text-stone-800">Subtasks</span>
+                        <span class="text-xs font-medium text-[#6F6F6F]">Steps</span>
                         @if (_draft.Subtasks.Count > 0)
                         {
-                            <span class="text-[11px] font-mono tabular-nums text-indigo-600">
-                                @_draft.Subtasks.Count(s => s.IsCompleted)/@_draft.Subtasks.Count
+                            <span class="text-xs tabular-nums text-[#6F6F6F]">
+                                @_draft.Subtasks.Count(s => s.IsCompleted) of @_draft.Subtasks.Count
                             </span>
                         }
                     </div>
 
                     @if (_draft.Subtasks.Count > 0)
                     {
-                        <div class="divide-y divide-[#EFECE6] border border-[#E6E4DD] rounded-lg">
+                        <div class="divide-y divide-[#E9E9E9] border-y border-[#E9E9E9]">
                             @foreach (var step in _draft.Subtasks)
                             {
-                                <div class="px-3 py-2 flex items-center justify-between gap-2.5">
+                                <div class="py-2.5 flex items-center justify-between gap-2.5">
                                     <button type="button"
                                             @onclick="() => step.IsCompleted = !step.IsCompleted"
                                             class="flex items-center gap-2.5 min-w-0 flex-1 text-left cursor-pointer">
-                                        <span class="w-3.5 h-3.5 rounded border flex items-center justify-center shrink-0 @(step.IsCompleted ? "bg-emerald-600 border-emerald-600 text-white" : "border-stone-300")">
+                                        <span class="w-4 h-4 rounded-full border flex items-center justify-center shrink-0 @(step.IsCompleted ? "bg-[#485C11] border-[#485C11] text-white" : "border-[#C8C8C8]")">
                                             @if (step.IsCompleted)
                                             {
                                                 <svg class="w-2.5 h-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
@@ -154,13 +141,13 @@
                                                 </svg>
                                             }
                                         </span>
-                                        <span class="text-xs truncate @(step.IsCompleted ? "line-through text-stone-400" : "text-stone-800")">
+                                        <span class="text-xs truncate @(step.IsCompleted ? "line-through text-[#8E8E8E]" : "text-[#111111]")">
                                             @step.Title
                                         </span>
                                     </button>
                                     <button type="button"
                                             @onclick="() => RemoveSubtask(step.Id)"
-                                            class="text-stone-400 hover:text-rose-600 text-xs px-1 cursor-pointer"
+                                            class="text-[#8E8E8E] hover:text-rose-600 text-xs px-1 cursor-pointer"
                                             title="Remove step">
                                         &times;
                                     </button>
@@ -174,41 +161,37 @@
                                @bind="_newSubtaskTitle"
                                @bind:event="oninput"
                                @onkeydown="HandleSubtaskKeyDown"
-                               placeholder="Add a micro-step and press Enter"
-                               class="flex-1 px-3 py-1.5 rounded-lg border border-[#E2E0D8] text-xs placeholder:text-stone-400 focus:outline-none focus:border-indigo-600" />
+                               placeholder="Add a step..."
+                               class="flex-1 px-3 py-2 rounded-xl border border-[#DCDCDC] text-xs placeholder:text-[#8E8E8E] focus:outline-none focus:border-[#485C11]" />
                         <button type="button"
                                 @onclick="AddSubtask"
-                                class="px-2.5 py-1.5 rounded-lg border border-[#E2E0D8] text-xs font-medium text-stone-700 hover:bg-[#FAF9F6] cursor-pointer">
+                                class="px-3.5 py-2 rounded-full bg-[#F4F6F0] text-xs font-medium text-[#111111] hover:bg-[#DFECC6] cursor-pointer">
                             Add
                         </button>
                     </div>
                 </div>
             </div>
 
-            <!-- Footer Actions -->
-            <div class="px-5 py-3.5 border-t border-[#EFECE6] bg-[#FAF9F6] flex items-center justify-between gap-2 shrink-0">
-                <div class="flex items-center gap-1.5">
+            <!-- Streamlined Footer Actions -->
+            <div class="px-6 py-4 border-t border-[#E9E9E9] bg-[#FAFBF8] flex items-center justify-between gap-2 shrink-0">
+                <div>
                     @if (IsEditing)
                     {
                         <button type="button" @onclick="DeleteAsync"
-                                class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-stone-500 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer">
+                                class="text-xs font-medium text-[#6F6F6F] hover:text-rose-600 transition-colors cursor-pointer">
                             Delete
-                        </button>
-                        <button type="button" @onclick="SaveAndFocusAsync"
-                                class="px-2.5 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50/70 text-xs font-medium text-indigo-700 hover:bg-indigo-100/80 transition-colors cursor-pointer">
-                            Start Focus
                         </button>
                     }
                 </div>
 
-                <div class="flex items-center gap-2">
+                <div class="flex items-center gap-3">
                     <button type="button" @onclick="Close"
-                            class="px-3.5 py-1.5 rounded-lg border border-[#E2E0D8] bg-white text-stone-700 text-xs font-medium hover:bg-stone-50 cursor-pointer">
+                            class="px-3 py-2 text-xs font-medium text-[#6F6F6F] hover:text-black cursor-pointer">
                         Cancel
                     </button>
                     <button type="button" @onclick="SaveAsync"
-                            class="px-4 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-medium hover:bg-indigo-700 cursor-pointer shadow-xs">
-                        @(IsEditing ? "Save" : "Create Task")
+                            class="px-5 py-2.5 rounded-full bg-[#485C11] hover:bg-[#3A4B0D] text-white text-xs font-semibold cursor-pointer transition-colors">
+                        @(IsEditing ? "Save task" : "Create task")
                     </button>
                 </div>
             </div>
@@ -229,14 +212,6 @@
     {
         UiState.OnChange += HandleUiStateChanged;
     }
-
-    private static string GetEnergyActiveClass(EnergyLevel level) => level switch
-    {
-        EnergyLevel.Low => "bg-teal-50 text-teal-800 ring-1 ring-teal-500/30 font-semibold shadow-2xs",
-        EnergyLevel.Medium => "bg-amber-50 text-amber-800 ring-1 ring-amber-500/30 font-semibold shadow-2xs",
-        EnergyLevel.High => "bg-orange-50 text-orange-800 ring-1 ring-orange-500/30 font-semibold shadow-2xs",
-        _ => "bg-white text-stone-900 font-semibold"
-    };
 
     private void HandleUiStateChanged()
     {
@@ -279,12 +254,12 @@
         _draft.Subtasks.RemoveAll(s => s.Id == id);
     }
 
-    private async Task<TaskItem?> PersistAsync()
+    private async Task SaveAsync()
     {
         if (string.IsNullOrWhiteSpace(_draft.Title))
         {
             _showValidationError = true;
-            return null;
+            return;
         }
 
         _draft.Title = _draft.Title.Trim();
@@ -293,29 +268,14 @@
 
         if (IsEditing)
         {
-            return await Repository.UpdateTaskAsync(_draft);
+            await Repository.UpdateTaskAsync(_draft);
         }
-        return await Repository.AddTaskAsync(_draft);
-    }
-
-    private async Task SaveAsync()
-    {
-        var saved = await PersistAsync();
-        if (saved is not null)
+        else
         {
-            UiState.CloseTaskDrawer();
+            await Repository.AddTaskAsync(_draft);
         }
-    }
 
-    private async Task SaveAndFocusAsync()
-    {
-        var saved = await PersistAsync();
-        if (saved is not null)
-        {
-            UiState.CloseTaskDrawer();
-            TimerService.SelectTask(saved, autoStart: true);
-            Nav.NavigateTo("/focus");
-        }
+        UiState.CloseTaskDrawer();
     }
 
     private async Task DeleteAsync()

@@ -5,10 +5,10 @@
 
 <PageTitle>Progress | Momentum</PageTitle>
 
-<div class="space-y-6">
+<div class="max-w-5xl mx-auto space-y-10">
     <div>
-        <h1 class="font-display text-2xl font-semibold tracking-tight text-stone-900">Progress</h1>
-        <p class="text-sm text-stone-500 mt-1">Review completed work, 7-day consistency, and focus rhythm.</p>
+        <h1 class="font-serif text-4xl font-normal tracking-[-0.02em] text-black">Progress</h1>
+        <p class="text-sm text-[#6F6F6F] mt-1">Review completed work, 7-day consistency, and focus rhythm.</p>
     </div>
 
     <DailyProgressChart Tasks="_tasks"
@@ -17,28 +17,28 @@
                         DailyGoalMinutes="Repository.DailyGoalMinutes"
                         OnDailyGoalChanged="HandleGoalChanged" />
 
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-10 border-t border-[#E9E9E9] pt-8">
         <!-- Completed Today -->
-        <div class="bg-white rounded-xl border border-[#E6E4DD] p-5 shadow-2xs">
-            <h2 class="text-sm font-semibold text-stone-900 mb-3">Completed Today (@CompletedToday.Count)</h2>
+        <div>
+            <h2 class="font-serif text-xl text-black mb-4">Completed today (@CompletedToday.Count)</h2>
             @if (CompletedToday.Count == 0)
             {
-                <p class="text-xs text-stone-500 py-4 text-center">No tasks completed yet today.</p>
+                <p class="text-xs text-[#6F6F6F] py-4">No tasks completed yet today.</p>
             }
             else
             {
-                <div class="divide-y divide-[#EFECE6]">
+                <div class="divide-y divide-[#E9E9E9] border-t border-[#E9E9E9]">
                     @foreach (var task in CompletedToday)
                     {
-                        <div class="py-3 flex items-center justify-between gap-3">
+                        <div class="py-3.5 flex items-center justify-between gap-3">
                             <div class="min-w-0">
-                                <p class="text-sm font-medium text-stone-900 truncate">@task.Title</p>
-                                <p class="text-xs text-stone-500 mt-0.5 inline-flex items-center gap-1.5">
+                                <p class="text-sm font-medium text-[#111111] truncate">@task.Title</p>
+                                <p class="text-xs text-[#6F6F6F] mt-0.5 inline-flex items-center gap-1.5">
                                     <SignalBars Level="@((int)task.EnergyLevel)" />
                                     <span>@task.EnergyLevel energy / @task.MentalEffort effort</span>
                                 </p>
                             </div>
-                            <span class="text-xs font-mono tabular-nums text-stone-400 shrink-0">
+                            <span class="text-xs tabular-nums text-[#8E8E8E] shrink-0">
                                 @(task.CompletedAt?.ToString("h:mm tt"))
                             </span>
                         </div>
@@ -48,26 +48,26 @@
         </div>
 
         <!-- Focus Sessions -->
-        <div class="bg-white rounded-xl border border-[#E6E4DD] p-5 shadow-2xs">
-            <h2 class="text-sm font-semibold text-stone-900 mb-3">Today's Focus Log (@_todaySessions.Count)</h2>
+        <div>
+            <h2 class="font-serif text-xl text-black mb-4">Today's focus log (@_todaySessions.Count)</h2>
             @if (_todaySessions.Count == 0)
             {
-                <p class="text-xs text-stone-500 py-4 text-center">No focus sessions recorded yet today.</p>
+                <p class="text-xs text-[#6F6F6F] py-4">No focus sessions recorded yet today.</p>
             }
             else
             {
-                <div class="divide-y divide-[#EFECE6]">
+                <div class="divide-y divide-[#E9E9E9] border-t border-[#E9E9E9]">
                     @foreach (var session in _todaySessions.OrderByDescending(s => s.CompletedAt))
                     {
-                        <div class="py-3 flex items-center justify-between gap-3">
+                        <div class="py-3.5 flex items-center justify-between gap-3">
                             <div class="min-w-0">
-                                <p class="text-sm font-medium text-stone-900 truncate">@session.TaskTitle</p>
-                                <p class="text-xs text-stone-500 mt-0.5 inline-flex items-center gap-1.5">
+                                <p class="text-sm font-medium text-[#111111] truncate">@session.TaskTitle</p>
+                                <p class="text-xs text-[#6F6F6F] mt-0.5 inline-flex items-center gap-1.5">
                                     <SignalBars Level="@((int)session.EnergyLevel)" />
-                                    <span>@session.EnergyLevel energy / <span class="font-mono tabular-nums">@session.CompletedAt.ToString("h:mm tt")</span></span>
+                                    <span>@session.EnergyLevel energy / <span class="tabular-nums">@session.CompletedAt.ToString("h:mm tt")</span></span>
                                 </p>
                             </div>
-                            <span class="text-xs font-mono tabular-nums font-medium text-indigo-600 shrink-0">
+                            <span class="text-xs tabular-nums font-semibold text-[#485C11] shrink-0">
                                 @(session.DurationMinutes)m
                             </span>
                         </div>

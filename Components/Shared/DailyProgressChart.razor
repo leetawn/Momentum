@@ -1,20 +1,20 @@
-<div class="bg-white rounded-xl border border-[#E6E4DD] p-6 space-y-6 shadow-2xs">
+<div class="space-y-8">
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-            <h3 class="font-display text-sm font-semibold text-stone-900">Focus Analytics</h3>
-            <p class="text-xs text-stone-500 mt-0.5">@DateTime.Today.ToString("dddd, MMMM d")</p>
+            <h2 class="font-serif text-2xl text-black">Focus analytics</h2>
+            <p class="text-xs text-[#6F6F6F] mt-0.5">@DateTime.Today.ToString("dddd, MMMM d")</p>
         </div>
 
         <!-- Daily Goal Selector -->
         <div class="flex items-center gap-2">
-            <span class="text-xs text-stone-500">Daily goal:</span>
-            <div class="inline-flex items-center gap-0.5 p-0.5 rounded-lg bg-[#F4F3EE]">
+            <span class="text-xs text-[#6F6F6F]">Daily goal</span>
+            <div class="inline-flex items-center gap-0.5 p-1 rounded-full bg-[#F4F6F0]">
                 @foreach (var goal in new[] { 90, 120, 180, 240 })
                 {
                     var selected = DailyGoalMinutes == goal;
                     <button type="button"
                             @onclick="() => OnDailyGoalChanged.InvokeAsync(goal)"
-                            class="px-2 py-1 rounded-md text-[11px] font-mono tabular-nums font-medium transition-colors cursor-pointer @(selected ? "bg-white text-indigo-700 shadow-2xs font-semibold" : "text-stone-600 hover:text-stone-900")">
+                            class="px-2.5 py-1 rounded-full text-[11px] tabular-nums font-medium transition-colors cursor-pointer @(selected ? "bg-white text-[#485C11] shadow-2xs font-semibold" : "text-[#6F6F6F] hover:text-black")">
                         @(goal)m
                     </button>
                 }
@@ -22,50 +22,51 @@
         </div>
     </div>
 
-    <!-- 4-Metric KPI Strip -->
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 border-y border-[#EFECE6] py-4">
+    <!-- 4-Metric Editorial KPI Strip -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-6 border-y border-[#E9E9E9] py-6">
         <div>
-            <span class="text-xs text-stone-500">Completed Today</span>
-            <p class="text-2xl font-semibold font-mono tabular-nums text-emerald-600 mt-0.5">@CompletedTodayCount</p>
-            <span class="text-xs text-stone-400">of @TotalTaskCount tasks</span>
+            <span class="text-xs text-[#6F6F6F]">Completed today</span>
+            <p class="font-serif text-3xl tabular-nums text-black mt-1">@CompletedTodayCount</p>
+            <span class="text-xs text-[#8E8E8E]">of @TotalTaskCount tasks</span>
         </div>
         <div>
-            <span class="text-xs text-stone-500">Focus Today</span>
-            <p class="text-2xl font-semibold font-mono tabular-nums text-indigo-600 mt-0.5">@TotalFocusMinutes<span class="text-xs font-normal text-stone-500 ml-0.5">m</span></p>
-            <span class="text-xs text-stone-400 font-mono tabular-nums">@DailyGoalPercent% of @(DailyGoalMinutes)m</span>
+            <span class="text-xs text-[#6F6F6F]">Focus today</span>
+            <p class="font-serif text-3xl tabular-nums text-[#485C11] mt-1">@TotalFocusMinutes<span class="text-sm font-sans text-[#6F6F6F] ml-0.5">m</span></p>
+            <span class="text-xs text-[#8E8E8E] tabular-nums">@DailyGoalPercent% of @(DailyGoalMinutes)m</span>
         </div>
         <div>
-            <span class="text-xs text-stone-500">7-Day Total</span>
-            <p class="text-2xl font-semibold font-mono tabular-nums text-stone-900 mt-0.5">@SevenDayTotalMinutes<span class="text-xs font-normal text-stone-500 ml-0.5">m</span></p>
-            <span class="text-xs text-stone-400">@RecentSessions.Count blocks logged</span>
+            <span class="text-xs text-[#6F6F6F]">7-day total</span>
+            <p class="font-serif text-3xl tabular-nums text-black mt-1">@SevenDayTotalMinutes<span class="text-sm font-sans text-[#6F6F6F] ml-0.5">m</span></p>
+            <span class="text-xs text-[#8E8E8E]">@RecentSessions.Count blocks logged</span>
         </div>
         <div>
-            <span class="text-xs text-stone-500">Peak Window</span>
-            <p class="text-2xl font-semibold font-mono tabular-nums text-amber-600 mt-0.5">@PeakWindowLabel</p>
-            <span class="text-xs text-stone-400">highest output</span>
+            <span class="text-xs text-[#6F6F6F]">Peak window</span>
+            <p class="font-serif text-3xl tabular-nums text-[#485C11] mt-1">@PeakWindowLabel</p>
+            <span class="text-xs text-[#8E8E8E]">highest output</span>
         </div>
     </div>
 
     <!-- Side-by-Side SVG Charts -->
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
         <!-- 7-Day Consistency Chart -->
-        <div>
-            <div class="flex items-center justify-between mb-3">
-                <span class="text-xs font-medium text-stone-700">7-Day Consistency</span>
-                <span class="text-[11px] font-mono tabular-nums text-amber-600 font-medium">Goal: @(DailyGoalMinutes)m</span>
+        <div class="rounded-[22px] bg-[#F6F8F3] p-6">
+            <div class="flex items-center justify-between mb-4">
+                <span class="font-serif text-lg text-black">7-day consistency</span>
+                <span class="text-xs tabular-nums text-[#485C11] font-medium">Goal: @(DailyGoalMinutes)m</span>
             </div>
 
             <svg viewBox="0 0 360 136" class="w-full h-40">
-                <line x1="12" y1="20" x2="348" y2="20" stroke="#F5F3EE" stroke-width="1" />
-                <line x1="12" y1="60" x2="348" y2="60" stroke="#F5F3EE" stroke-width="1" />
-                <line x1="12" y1="100" x2="348" y2="100" stroke="#E7E5E4" stroke-width="1" />
+                <line x1="12" y1="20" x2="348" y2="20" stroke="#E4E7DE" stroke-width="1" />
+                <line x1="12" y1="60" x2="348" y2="60" stroke="#E4E7DE" stroke-width="1" />
+                <line x1="12" y1="100" x2="348" y2="100" stroke="#D5DACB" stroke-width="1" />
 
                 <!-- Dashed Target Line -->
                 <line x1="12"
                       y1="@GoalLineY.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)"
                       x2="348"
                       y2="@GoalLineY.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)"
-                      stroke="#F59E0B"
+                      stroke="#485C11"
+                      stroke-opacity="0.45"
                       stroke-width="1.2"
                       stroke-dasharray="3 3" />
 
@@ -78,40 +79,36 @@
                     var ratio = MaxWeeklyMinutes > 0 ? (double)day.Minutes / MaxWeeklyMinutes : 0;
                     var barHeight = day.Minutes > 0 ? Math.Max(8, ratio * 76) : 2;
                     var y = 100 - barHeight;
-                    var fill = day.Minutes == 0
-                        ? "#E7E5E4"
-                        : day.IsToday
-                            ? "#4F46E5"
-                            : (day.Minutes >= DailyGoalMinutes ? "#10B981" : "#818CF8");
+                    var fill = day.Minutes == 0 ? "#DCE0D6" : (day.IsToday ? "#485C11" : "#8E9C78");
 
                     <g>
                         <rect x="@x.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)"
                               y="@y.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)"
                               width="@barWidth.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)"
                               height="@barHeight.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)"
-                              rx="4"
+                              rx="5"
                               fill="@fill" />
                         @if (day.Minutes > 0)
                         {
-                            @((MarkupString)$"<text x=\"{(x + barWidth / 2).ToString("F1", System.Globalization.CultureInfo.InvariantCulture)}\" y=\"{(y - 5).ToString("F1", System.Globalization.CultureInfo.InvariantCulture)}\" text-anchor=\"middle\" fill=\"#57534E\" font-size=\"8.5\" font-weight=\"600\">{day.Minutes}m</text>")
+                            @((MarkupString)$"<text x=\"{(x + barWidth / 2).ToString("F1", System.Globalization.CultureInfo.InvariantCulture)}\" y=\"{(y - 5).ToString("F1", System.Globalization.CultureInfo.InvariantCulture)}\" text-anchor=\"middle\" fill=\"#555555\" font-size=\"8.5\" font-weight=\"600\">{day.Minutes}m</text>")
                         }
-                        @((MarkupString)$"<text x=\"{(x + barWidth / 2).ToString("F1", System.Globalization.CultureInfo.InvariantCulture)}\" y=\"118\" text-anchor=\"middle\" fill=\"{(day.IsToday ? "#4F46E5" : "#A8A29E")}\" font-size=\"9\" font-weight=\"{(day.IsToday ? "700" : "500")}\">{day.Label}</text>")
+                        @((MarkupString)$"<text x=\"{(x + barWidth / 2).ToString("F1", System.Globalization.CultureInfo.InvariantCulture)}\" y=\"118\" text-anchor=\"middle\" fill=\"{(day.IsToday ? "#485C11" : "#6F6F6F")}\" font-size=\"9\" font-weight=\"{(day.IsToday ? "700" : "500")}\">{day.Label}</text>")
                     </g>
                 }
             </svg>
         </div>
 
         <!-- Today's Time-of-Day Rhythm Chart -->
-        <div>
-            <div class="flex items-center justify-between mb-3">
-                <span class="text-xs font-medium text-stone-700">Today by Time of Day</span>
-                <span class="text-[11px] font-mono tabular-nums text-stone-400">Peak: @(MaxBucketMinutes)m</span>
+        <div class="rounded-[22px] bg-[#F6F8F3] p-6">
+            <div class="flex items-center justify-between mb-4">
+                <span class="font-serif text-lg text-black">Today by time of day</span>
+                <span class="text-xs tabular-nums text-[#6F6F6F]">Peak: @(MaxBucketMinutes)m</span>
             </div>
 
             <svg viewBox="0 0 360 136" class="w-full h-40">
-                <line x1="12" y1="20" x2="348" y2="20" stroke="#F5F3EE" stroke-width="1" />
-                <line x1="12" y1="60" x2="348" y2="60" stroke="#F5F3EE" stroke-width="1" />
-                <line x1="12" y1="100" x2="348" y2="100" stroke="#E7E5E4" stroke-width="1" />
+                <line x1="12" y1="20" x2="348" y2="20" stroke="#E4E7DE" stroke-width="1" />
+                <line x1="12" y1="60" x2="348" y2="60" stroke="#E4E7DE" stroke-width="1" />
+                <line x1="12" y1="100" x2="348" y2="100" stroke="#D5DACB" stroke-width="1" />
 
                 @for (var i = 0; i < Buckets.Count; i++)
                 {
@@ -122,20 +119,20 @@
                     var heightRatio = MaxBucketMinutes > 0 ? (double)bucket.Minutes / MaxBucketMinutes : 0;
                     var barHeight = bucket.Minutes > 0 ? Math.Max(8, heightRatio * 76) : 2;
                     var y = 100 - barHeight;
-                    var fill = bucket.Minutes == 0 ? "#E7E5E4" : "#4F46E5";
+                    var fill = bucket.Minutes == 0 ? "#DCE0D6" : "#485C11";
 
                     <g>
                         <rect x="@x.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)"
                               y="@y.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)"
                               width="@barWidth.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)"
                               height="@barHeight.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)"
-                              rx="4"
+                              rx="5"
                               fill="@fill" />
                         @if (bucket.Minutes > 0)
                         {
-                            @((MarkupString)$"<text x=\"{(x + barWidth / 2).ToString("F1", System.Globalization.CultureInfo.InvariantCulture)}\" y=\"{(y - 5).ToString("F1", System.Globalization.CultureInfo.InvariantCulture)}\" text-anchor=\"middle\" fill=\"#57534E\" font-size=\"8.5\" font-weight=\"600\">{bucket.Minutes}m</text>")
+                            @((MarkupString)$"<text x=\"{(x + barWidth / 2).ToString("F1", System.Globalization.CultureInfo.InvariantCulture)}\" y=\"{(y - 5).ToString("F1", System.Globalization.CultureInfo.InvariantCulture)}\" text-anchor=\"middle\" fill=\"#555555\" font-size=\"8.5\" font-weight=\"600\">{bucket.Minutes}m</text>")
                         }
-                        @((MarkupString)$"<text x=\"{(x + barWidth / 2).ToString("F1", System.Globalization.CultureInfo.InvariantCulture)}\" y=\"118\" text-anchor=\"middle\" fill=\"#A8A29E\" font-size=\"9\" font-weight=\"500\">{bucket.Label}</text>")
+                        @((MarkupString)$"<text x=\"{(x + barWidth / 2).ToString("F1", System.Globalization.CultureInfo.InvariantCulture)}\" y=\"118\" text-anchor=\"middle\" fill=\"#6F6F6F\" font-size=\"9\" font-weight=\"500\">{bucket.Label}</text>")
                     </g>
                 }
             </svg>
@@ -143,30 +140,30 @@
     </div>
 
     <!-- Energy Mix Stacked Bar -->
-    <div class="pt-3 border-t border-[#EFECE6]">
-        <div class="flex items-center justify-between text-xs mb-2">
-            <span class="font-medium text-stone-600">Today's Energy Distribution</span>
-            <span class="font-mono tabular-nums text-stone-400">@TotalFocusMinutes min total</span>
+    <div class="pt-2">
+        <div class="flex items-center justify-between text-xs mb-2.5">
+            <span class="font-medium text-black">Today's energy distribution</span>
+            <span class="tabular-nums text-[#6F6F6F]">@TotalFocusMinutes min total</span>
         </div>
 
-        <div class="h-2.5 w-full rounded-full bg-[#F4F3EE] overflow-hidden flex">
+        <div class="h-2.5 w-full rounded-full bg-[#F4F6F0] overflow-hidden flex">
             @if (TotalFocusMinutes > 0)
             {
-                <div style="width: @(LowPercent)%" class="bg-teal-500 transition-all duration-500" title="Low Energy: @(LowMinutes)m"></div>
-                <div style="width: @(MediumPercent)%" class="bg-amber-500 transition-all duration-500" title="Medium Energy: @(MediumMinutes)m"></div>
-                <div style="width: @(HighPercent)%" class="bg-orange-500 transition-all duration-500" title="High Energy: @(HighMinutes)m"></div>
+                <div style="width: @(LowPercent)%" class="bg-[#C7D4AC] transition-all duration-500" title="Low Energy: @(LowMinutes)m"></div>
+                <div style="width: @(MediumPercent)%" class="bg-[#8E9C78] transition-all duration-500" title="Medium Energy: @(MediumMinutes)m"></div>
+                <div style="width: @(HighPercent)%" class="bg-[#485C11] transition-all duration-500" title="High Energy: @(HighMinutes)m"></div>
             }
         </div>
 
-        <div class="flex flex-wrap items-center justify-between gap-2 mt-2.5 text-xs text-stone-500">
+        <div class="flex flex-wrap items-center justify-between gap-2 mt-2.5 text-xs text-[#6F6F6F]">
             <span class="inline-flex items-center gap-1.5">
-                <span class="w-2.5 h-2.5 rounded-full bg-teal-500"></span> Low: <span class="font-mono tabular-nums text-stone-700">@(LowMinutes)m</span>
+                <span class="w-2.5 h-2.5 rounded-full bg-[#C7D4AC]"></span> Low: <span class="tabular-nums text-black">@(LowMinutes)m</span>
             </span>
             <span class="inline-flex items-center gap-1.5">
-                <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> Medium: <span class="font-mono tabular-nums text-stone-700">@(MediumMinutes)m</span>
+                <span class="w-2.5 h-2.5 rounded-full bg-[#8E9C78]"></span> Medium: <span class="tabular-nums text-black">@(MediumMinutes)m</span>
             </span>
             <span class="inline-flex items-center gap-1.5">
-                <span class="w-2.5 h-2.5 rounded-full bg-orange-500"></span> High: <span class="font-mono tabular-nums text-stone-700">@(HighMinutes)m</span>
+                <span class="w-2.5 h-2.5 rounded-full bg-[#485C11]"></span> High: <span class="tabular-nums text-black">@(HighMinutes)m</span>
             </span>
         </div>
     </div>
