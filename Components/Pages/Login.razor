@@ -49,7 +49,7 @@
                    autocomplete="email"
                    @bind="_email"
                    placeholder="you@example.com"
-                   class="w-full px-3.5 py-2.5 rounded-xl border border-[#DCDCDC] text-sm focus:outline-none focus:border-[#485C11]" />
+                   class="w-full px-4 py-3 rounded-xl border border-[#CFD5C8] text-sm focus:outline-none focus:border-[#485C11] focus:ring-2 focus:ring-[#DFECC6] transition-all" />
         </div>
 
         <div>
@@ -67,7 +67,7 @@
                    autocomplete="current-password"
                    @bind="_password"
                    placeholder="Enter your password"
-                   class="w-full px-3.5 py-2.5 rounded-xl border border-[#DCDCDC] text-sm focus:outline-none focus:border-[#485C11]" />
+                   class="w-full px-4 py-3 rounded-xl border border-[#CFD5C8] text-sm focus:outline-none focus:border-[#485C11] focus:ring-2 focus:ring-[#DFECC6] transition-all" />
         </div>
 
         <label for="login-remember" class="inline-flex items-center gap-2 text-xs text-[#555555] cursor-pointer select-none">
@@ -80,15 +80,18 @@
 
         <button type="submit"
                 disabled="@_submitting"
-                class="w-full py-3 px-5 rounded-full bg-[#485C11] hover:bg-[#3A4B0D] text-white text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50">
+                class="w-full py-3.5 px-6 rounded-full bg-[#485C11] hover:bg-[#3A4B0D] text-white text-sm font-semibold transition-colors cursor-pointer disabled:opacity-50">
             @(_submitting ? "Logging in..." : "Log in")
         </button>
     </form>
 
-    <p class="text-xs text-[#6F6F6F]">
-        New to Momentum?
-        <a href="@RegisterHref" class="font-semibold text-[#485C11] hover:underline ml-1">Create an account</a>
-    </p>
+    <div class="pt-5 border-t border-[#E9E9E9] flex items-center justify-between gap-3">
+        <span class="text-xs text-[#6F6F6F]">New to Momentum?</span>
+        <a href="@RegisterHref"
+           class="px-4 py-2 rounded-full bg-[#F4F6F0] hover:bg-[#DFECC6] text-[#1E2606] text-xs font-semibold transition-colors">
+            Sign up free &rarr;
+        </a>
+    </div>
 </div>
 
 @code {
@@ -118,6 +121,18 @@
         _existingUser = await CurrentUser.GetCurrentUserAsync();
     }
 
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && _existingUser is null)
+        {
+            try
+            {
+                await JS.InvokeVoidAsync("momentum.focusElementById", "login-email");
+            }
+            catch (Exception ex) when (ex is JSDisconnectedException or InvalidOperationException) { }
+        }
+    }
+
     private async Task HandleLoginAsync()
     {
         _error = null;
@@ -136,7 +151,7 @@
             return;
         }
 
-        _error = res.Error ?? "Sign in failed.";
+        _error = res.Error ?? "Log in failed.";
         _submitting = false;
     }
 

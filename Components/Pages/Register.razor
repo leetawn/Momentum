@@ -4,7 +4,7 @@
 @inject IJSRuntime JS
 @inject CurrentUserService CurrentUser
 
-<PageTitle>Register | Momentum</PageTitle>
+<PageTitle>Sign up | Momentum</PageTitle>
 
 <div class="space-y-7">
     <div>
@@ -50,7 +50,7 @@
                    autocomplete="name"
                    @bind="_fullName"
                    placeholder="Your full name"
-                   class="w-full px-3.5 py-2.5 rounded-xl border border-[#DCDCDC] text-sm focus:outline-none focus:border-[#485C11]" />
+                   class="w-full px-4 py-3 rounded-xl border border-[#CFD5C8] text-sm focus:outline-none focus:border-[#485C11] focus:ring-2 focus:ring-[#DFECC6] transition-all" />
         </div>
 
         <div>
@@ -61,7 +61,7 @@
                    autocomplete="email"
                    @bind="_email"
                    placeholder="you@example.com"
-                   class="w-full px-3.5 py-2.5 rounded-xl border border-[#DCDCDC] text-sm focus:outline-none focus:border-[#485C11]" />
+                   class="w-full px-4 py-3 rounded-xl border border-[#CFD5C8] text-sm focus:outline-none focus:border-[#485C11] focus:ring-2 focus:ring-[#DFECC6] transition-all" />
         </div>
 
         <div>
@@ -81,7 +81,7 @@
                    @bind="_password"
                    @bind:event="oninput"
                    placeholder="At least 6 characters"
-                   class="w-full px-3.5 py-2.5 rounded-xl border border-[#DCDCDC] text-sm focus:outline-none focus:border-[#485C11]" />
+                   class="w-full px-4 py-3 rounded-xl border border-[#CFD5C8] text-sm focus:outline-none focus:border-[#485C11] focus:ring-2 focus:ring-[#DFECC6] transition-all" />
             <p class="text-[11px] mt-1 @(_password.Length >= 6 ? "text-[#485C11] font-medium" : "text-[#6F6F6F]")">
                 At least 6 characters
             </p>
@@ -97,11 +97,18 @@
                    @bind="_confirmPassword"
                    @bind:event="oninput"
                    placeholder="Re-enter your password"
-                   class="w-full px-3.5 py-2.5 rounded-xl border border-[#DCDCDC] text-sm focus:outline-none focus:border-[#485C11]" />
+                   class="w-full px-4 py-3 rounded-xl border border-[#CFD5C8] text-sm focus:outline-none focus:border-[#485C11] focus:ring-2 focus:ring-[#DFECC6] transition-all" />
+            @if (!string.IsNullOrEmpty(_confirmPassword))
+            {
+                <p class="text-[11px] mt-1 @(_confirmPassword == _password ? "text-[#485C11] font-medium" : "text-rose-600")">
+                    @(_confirmPassword == _password ? "Passwords match" : "Passwords do not match yet")
+                </p>
+            }
         </div>
 
         <div>
-            <span class="block text-xs font-medium text-[#555555] mb-2">Daily focus target</span>
+            <span class="block text-xs font-medium text-[#555555]">Daily focus target</span>
+            <p class="text-[11px] text-[#6F6F6F] mt-0.5 mb-2">Focused minutes you aim for per day. You can adjust this anytime.</p>
             <div class="grid grid-cols-4 gap-2">
                 @foreach (var mins in new[] { 60, 90, 120, 180 })
                 {
@@ -117,15 +124,18 @@
 
         <button type="submit"
                 disabled="@_submitting"
-                class="w-full py-3 px-5 rounded-full bg-[#485C11] hover:bg-[#3A4B0D] text-white text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50">
+                class="w-full py-3.5 px-6 rounded-full bg-[#485C11] hover:bg-[#3A4B0D] text-white text-sm font-semibold transition-colors cursor-pointer disabled:opacity-50">
             @(_submitting ? "Creating account..." : "Create account")
         </button>
     </form>
 
-    <p class="text-xs text-[#6F6F6F]">
-        Already have an account?
-        <a href="@LoginHref" class="font-semibold text-[#485C11] hover:underline ml-1">Log in</a>
-    </p>
+    <div class="pt-5 border-t border-[#E9E9E9] flex items-center justify-between gap-3">
+        <span class="text-xs text-[#6F6F6F]">Already have an account?</span>
+        <a href="@LoginHref"
+           class="px-4 py-2 rounded-full bg-[#F4F6F0] hover:bg-[#DFECC6] text-[#1E2606] text-xs font-semibold transition-colors">
+            Log in &rarr;
+        </a>
+    </div>
 </div>
 
 @code {
@@ -155,6 +165,18 @@
     protected override async Task OnInitializedAsync()
     {
         _existingUser = await CurrentUser.GetCurrentUserAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && _existingUser is null)
+        {
+            try
+            {
+                await JS.InvokeVoidAsync("momentum.focusElementById", "reg-name");
+            }
+            catch (Exception ex) when (ex is JSDisconnectedException or InvalidOperationException) { }
+        }
     }
 
     private async Task HandleRegisterAsync()

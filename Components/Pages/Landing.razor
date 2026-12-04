@@ -6,9 +6,36 @@
 <div class="max-w-6xl mx-auto px-6 sm:px-10 space-y-24 pb-16">
     <!-- Hero Headline + Energy Alignment Showcase -->
     <section class="pt-8 sm:pt-12">
-        <h1 class="font-serif text-5xl sm:text-7xl lg:text-[90px] font-normal leading-[0.96] tracking-[-0.03em] text-black text-center pb-10 sm:pb-14">
+        <h1 class="font-serif text-5xl sm:text-7xl lg:text-[90px] font-normal leading-[0.96] tracking-[-0.03em] text-black text-center">
             Work with your rhythm.
         </h1>
+
+        <p class="text-base sm:text-lg text-[#555555] max-w-xl mx-auto text-center mt-5 leading-relaxed">
+            Plan tasks around your energy and available time so you always know what to focus on next.
+        </p>
+
+        <div class="mt-8 pb-12 flex flex-wrap items-center justify-center gap-3.5">
+            <AuthorizeView>
+                <NotAuthorized>
+                    <a href="/register"
+                       class="px-7 py-3.5 rounded-full bg-[#485C11] hover:bg-[#3A4B0D] text-white text-sm font-semibold inline-flex items-center gap-2 transition-colors">
+                        <span>Sign up free</span>
+                        <span aria-hidden="true">&#8599;</span>
+                    </a>
+                    <a href="/login"
+                       class="px-7 py-3.5 rounded-full bg-[#F4F6F0] hover:bg-[#DFECC6] text-[#1E2606] text-sm font-semibold transition-colors">
+                        Log in
+                    </a>
+                </NotAuthorized>
+                <Authorized>
+                    <a href="/dashboard"
+                       class="px-7 py-3.5 rounded-full bg-[#485C11] hover:bg-[#3A4B0D] text-white text-sm font-semibold inline-flex items-center gap-2 transition-colors">
+                        <span>Open Workspace</span>
+                        <span aria-hidden="true">&#8599;</span>
+                    </a>
+                </Authorized>
+            </AuthorizeView>
+        </div>
 
         <div class="relative h-[360px] sm:h-[460px] rounded-[28px] overflow-hidden bg-[#2C3522]">
             <img src="https://images.unsplash.com/photo-1499750310107-5fef28a66643?auto=format&fit=crop&w=1600&q=85"
@@ -29,11 +56,17 @@
                             <span class="font-serif text-lg sm:text-xl text-white/95">Energy Alignment</span>
                         </div>
 
-                        <button type="button"
-                                @onclick="CycleHeroEnergy"
-                                class="px-4 py-1.5 rounded-full bg-white/20 hover:bg-white/30 backdrop-blur-xs text-white text-xs font-medium transition-colors cursor-pointer">
-                            @_heroEnergy Energy &#9662;
-                        </button>
+                        <div class="inline-flex items-center gap-1 p-1 rounded-full bg-black/30 backdrop-blur-xs" role="group" aria-label="Preview energy level">
+                            @foreach (var level in Enum.GetValues<EnergyLevel>())
+                            {
+                                var active = _heroEnergy == level;
+                                <button type="button"
+                                        @onclick="() => _heroEnergy = level"
+                                        class="px-3.5 py-1 rounded-full text-xs transition-colors cursor-pointer @(active ? "bg-white text-[#111111] font-semibold" : "text-white/85 hover:text-white hover:bg-white/15 font-medium")">
+                                    @level
+                                </button>
+                            }
+                        </div>
                     </div>
 
                     <div class="grid grid-cols-4 text-[11px] text-white/85 pt-5 mt-5 border-t border-white/30">
@@ -164,16 +197,27 @@
         <p class="text-sm text-[#6F6F6F] leading-relaxed">
             Built with per-user workspace isolation and ready for your Supabase database.
         </p>
-        <div class="pt-2 space-y-3">
-            <a href="/register"
-               class="inline-flex items-center gap-2 px-7 py-3.5 rounded-full bg-[#485C11] hover:bg-[#3A4B0D] text-white text-xs font-semibold transition-colors">
-                <span>Create an Account</span>
-                <span aria-hidden="true">&#8599;</span>
-            </a>
-            <div class="text-xs text-[#6F6F6F]">
-                <span>Already have an account?</span>
-                <a href="/login" class="font-semibold text-[#485C11] hover:underline ml-1">Log in</a>
-            </div>
+        <div class="pt-2 flex flex-wrap items-center justify-center gap-3.5">
+            <AuthorizeView>
+                <NotAuthorized>
+                    <a href="/register"
+                       class="px-7 py-3.5 rounded-full bg-[#485C11] hover:bg-[#3A4B0D] text-white text-sm font-semibold inline-flex items-center gap-2 transition-colors">
+                        <span>Sign up free</span>
+                        <span aria-hidden="true">&#8599;</span>
+                    </a>
+                    <a href="/login"
+                       class="px-7 py-3.5 rounded-full bg-[#F4F6F0] hover:bg-[#DFECC6] text-[#1E2606] text-sm font-semibold transition-colors">
+                        Log in
+                    </a>
+                </NotAuthorized>
+                <Authorized>
+                    <a href="/dashboard"
+                       class="px-7 py-3.5 rounded-full bg-[#485C11] hover:bg-[#3A4B0D] text-white text-sm font-semibold inline-flex items-center gap-2 transition-colors">
+                        <span>Open Workspace</span>
+                        <span aria-hidden="true">&#8599;</span>
+                    </a>
+                </Authorized>
+            </AuthorizeView>
         </div>
     </section>
 </div>
@@ -209,16 +253,6 @@
             new(510, 40, 110), new(575, 32, 102), new(645, 24, 96), new(720, 18, 90)
         ]
     };
-
-    private void CycleHeroEnergy()
-    {
-        _heroEnergy = _heroEnergy switch
-        {
-            EnergyLevel.Low => EnergyLevel.Medium,
-            EnergyLevel.Medium => EnergyLevel.High,
-            _ => EnergyLevel.Low
-        };
-    }
 
     private sealed record StemPoint(int X, int TopY, int BottomY);
 }

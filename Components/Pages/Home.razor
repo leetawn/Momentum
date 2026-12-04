@@ -19,18 +19,83 @@
         </p>
     </div>
 
-    <!-- Energy & Time Check-In -->
-    <EnergyCheckInBar CheckIn="_checkIn" CheckInChanged="HandleCheckInChanged" />
+    @if (_loaded && _tasks.Count == 0)
+    {
+        <section class="border-t border-[#E9E9E9] pt-8">
+            <div class="rounded-[24px] bg-[#F6F8F3] p-7 sm:p-9 space-y-5">
+                <div>
+                    <h2 class="font-serif text-2xl sm:text-3xl text-black">Add your first task to get started.</h2>
+                    <p class="text-xs sm:text-sm text-[#6F6F6F] mt-1.5 max-w-xl">
+                        Tag what needs your attention with an energy level and time estimate. Momentum will immediately match work to how you feel.
+                    </p>
+                </div>
 
-    <!-- Primary Recommendation or Time-Boxed Playlist -->
-    <RecommendationPanel Recommendations="_recommendations"
-                         Playlist="_playlist"
-                         TotalTaskCount="_tasks.Count"
-                         OnAddTask="() => UiState.OpenNewTaskDrawer()"
-                         OnStartFocus="StartFocusForTask"
-                         OnStartPlaylist="StartPlaylist"
-                         OnInspectTask="InspectTask"
-                         OnCompleteTask="CompleteTaskAsync" />
+                <form @onsubmit="CreateFirstTaskAsync" @onsubmit:preventDefault class="space-y-4">
+                    <input type="text"
+                           required
+                           @bind="_firstTaskTitle"
+                           @bind:event="oninput"
+                           placeholder="e.g., Draft project outline"
+                           class="w-full px-4 py-3 rounded-xl bg-white border border-[#CFD5C8] text-sm text-[#111111] placeholder:text-[#8E8E8E] focus:outline-none focus:border-[#485C11] focus:ring-2 focus:ring-[#DFECC6] transition-all" />
+
+                    <div class="flex flex-wrap items-center justify-between gap-4">
+                        <div class="flex flex-wrap items-center gap-3">
+                            <div class="inline-flex items-center gap-1 p-1 rounded-full bg-white border border-[#E4E7DE]" role="group" aria-label="Task energy level">
+                                @foreach (var level in Enum.GetValues<EnergyLevel>())
+                                {
+                                    var selected = _firstTaskEnergy == level;
+                                    <button type="button"
+                                            @onclick="() => _firstTaskEnergy = level"
+                                            class="px-3 py-1 rounded-full text-xs font-medium transition-colors cursor-pointer @(selected ? "bg-[#485C11] text-white" : "text-[#555555] hover:text-black")">
+                                        @level
+                                    </button>
+                                }
+                            </div>
+
+                            <div class="inline-flex items-center gap-1 p-1 rounded-full bg-white border border-[#E4E7DE]" role="group" aria-label="Estimated duration">
+                                @foreach (var mins in new[] { 15, 30, 45, 60 })
+                                {
+                                    var selected = _firstTaskMinutes == mins;
+                                    <button type="button"
+                                            @onclick="() => _firstTaskMinutes = mins"
+                                            class="px-3 py-1 rounded-full text-xs tabular-nums font-medium transition-colors cursor-pointer @(selected ? "bg-[#DFECC6] text-[#1E2606] font-semibold" : "text-[#555555] hover:text-black")">
+                                        @(mins)m
+                                    </button>
+                                }
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-4">
+                            <button type="button"
+                                    @onclick="() => UiState.OpenNewTaskDrawer()"
+                                    class="text-xs font-medium text-[#555555] hover:text-black cursor-pointer">
+                                Open detailed editor
+                            </button>
+                            <button type="submit"
+                                    class="px-6 py-2.5 rounded-full bg-[#485C11] hover:bg-[#3A4B0D] text-white text-sm font-semibold transition-colors cursor-pointer">
+                                Add task
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </section>
+    }
+    else if (_loaded)
+    {
+        <!-- Energy & Time Check-In -->
+        <EnergyCheckInBar CheckIn="_checkIn" CheckInChanged="HandleCheckInChanged" />
+
+        <!-- Primary Recommendation or Time-Boxed Playlist -->
+        <RecommendationPanel Recommendations="_recommendations"
+                             Playlist="_playlist"
+                             TotalTaskCount="_tasks.Count"
+                             OnAddTask="() => UiState.OpenNewTaskDrawer()"
+                             OnStartFocus="StartFocusForTask"
+                             OnStartPlaylist="StartPlaylist"
+                             OnInspectTask="InspectTask"
+                             OnCompleteTask="CompleteTaskAsync" />
+    }
 
     <!-- Quiet Today Summary -->
     <section class="border-t border-[#E9E9E9] pt-8">
@@ -69,6 +134,10 @@
     private IReadOnlyList<TaskRecommendation> _recommendations = [];
     private PlaylistPlan _playlist = new();
     private AppUser? _currentUser;
+    private bool _loaded;
+    private string _firstTaskTitle = string.Empty;
+    private EnergyLevel _firstTaskEnergy = EnergyLevel.Medium;
+    private int _firstTaskMinutes = 30;
     private UserCheckIn _checkIn => UiState.CurrentCheckIn;
 
     private int ActiveCount => _tasks.Count(t => !t.IsCompleted);
@@ -105,7 +174,30 @@
     {
         _tasks = (await Repository.GetTasksAsync()).ToList();
         _sessions = (await Repository.GetTodayFocusSessionsAsync()).ToList();
+        _loaded = true;
         RefreshRecommendations();
+    }
+
+    private async Task CreateFirstTaskAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_firstTaskTitle)) return;
+
+        var effort = _firstTaskEnergy switch
+        {
+            EnergyLevel.High => MentalEffort.Deep,
+            EnergyLevel.Low => MentalEffort.Light,
+            _ => MentalEffort.Moderate
+        };
+
+        await Repository.AddTaskAsync(new TaskItem
+        {
+            Title = _firstTaskTitle.Trim(),
+            EnergyLevel = _firstTaskEnergy,
+            EstimatedMinutes = _firstTaskMinutes,
+            MentalEffort = effort
+        });
+
+        _firstTaskTitle = string.Empty;
     }
 
     private void RefreshRecommendations()

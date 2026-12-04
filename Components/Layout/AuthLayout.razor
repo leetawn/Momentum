@@ -9,20 +9,20 @@
             <a href="/" class="text-2xl font-bold tracking-tight text-black">
                 Momentum
             </a>
-            <a href="/" class="text-xs font-medium text-[#6F6F6F] hover:text-black transition-colors">
+            <a href="/" class="px-3.5 py-1.5 rounded-full hover:bg-[#F4F6F0] text-xs font-medium text-[#555555] hover:text-black transition-colors">
                 &larr; Back to home
             </a>
         </header>
 
         <main class="w-full max-w-sm mx-auto my-10">
-            <div class="inline-flex p-1 rounded-full bg-[#F6F8F3] mb-8" role="tablist" aria-label="Authentication mode">
+            <div class="grid grid-cols-2 p-1.5 rounded-full bg-[#F4F6F0] mb-8" role="tablist" aria-label="Authentication mode">
                 <a href="@LoginTabHref"
-                   class="px-5 py-1.5 rounded-full text-xs transition-colors @(IsRegisterRoute ? "text-[#6F6F6F] hover:text-black font-medium" : "bg-[#DFECC6] text-[#1E2606] font-semibold")">
+                   class="py-2 rounded-full text-center text-sm transition-colors @(IsRegisterRoute ? "text-[#555555] hover:text-black font-medium" : "bg-white text-[#111111] font-semibold shadow-2xs")">
                     Log in
                 </a>
                 <a href="@RegisterTabHref"
-                   class="px-5 py-1.5 rounded-full text-xs transition-colors @(IsRegisterRoute ? "bg-[#DFECC6] text-[#1E2606] font-semibold" : "text-[#6F6F6F] hover:text-black font-medium")">
-                    Register
+                   class="py-2 rounded-full text-center text-sm transition-colors @(IsRegisterRoute ? "bg-white text-[#111111] font-semibold shadow-2xs" : "text-[#555555] hover:text-black font-medium")">
+                    Sign up
                 </a>
             </div>
 

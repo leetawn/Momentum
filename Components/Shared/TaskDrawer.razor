@@ -1,6 +1,7 @@
 @implements IDisposable
 @inject AppUiStateService UiState
 @inject ITaskRepository Repository
+@inject IJSRuntime JS
 
 @if (UiState.IsTaskDrawerOpen)
 {
@@ -25,7 +26,8 @@
             <!-- Scrollable Form Body -->
             <div class="flex-1 overflow-y-auto p-6 space-y-6">
                 <div class="space-y-3">
-                    <input type="text"
+                    <input id="drawer-task-title"
+                           type="text"
                            @bind="_draft.Title"
                            @bind:event="oninput"
                            placeholder="What needs your attention?"
@@ -205,12 +207,26 @@
     private bool _showValidationError;
     private Guid? _loadedTaskId;
     private bool _wasOpen;
+    private bool _shouldFocusTitle;
 
     private bool IsEditing => UiState.DrawerEditingTask is not null;
 
     protected override void OnInitialized()
     {
         UiState.OnChange += HandleUiStateChanged;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_shouldFocusTitle)
+        {
+            _shouldFocusTitle = false;
+            try
+            {
+                await JS.InvokeVoidAsync("momentum.focusElementById", "drawer-task-title");
+            }
+            catch (Exception ex) when (ex is JSDisconnectedException or InvalidOperationException) { }
+        }
     }
 
     private void HandleUiStateChanged()
@@ -229,6 +245,7 @@
             }
             _newSubtaskTitle = string.Empty;
             _showValidationError = false;
+            _shouldFocusTitle = true;
         }
         _wasOpen = UiState.IsTaskDrawerOpen;
         InvokeAsync(StateHasChanged);
