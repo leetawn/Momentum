@@ -2,6 +2,7 @@
 @implements IDisposable
 @inject ITaskRepository Repository
 @inject FocusTimerService TimerService
+@inject AppUiStateService UiState
 @inject NavigationManager Nav
 
 <PageTitle>Tasks | Momentum</PageTitle>
@@ -231,11 +232,6 @@
     </div>
 </div>
 
-<TaskFormModal IsOpen="_modalOpen"
-               EditingTask="_editingTask"
-               OnClose="CloseModal"
-               OnSave="SaveTaskAsync" />
-
 @code {
     private List<TaskItem> _tasks = [];
 
@@ -250,8 +246,9 @@
     private int? _maxMinutesFilter;
     private MentalEffort? _effortFilter;
 
-    private bool _modalOpen;
-    private TaskItem? _editingTask;
+    private void OpenNewTaskModal() => UiState.OpenNewTaskDrawer();
+
+    private void OpenEditTaskModal(TaskItem task) => UiState.OpenEditTaskDrawer(task);
 
     private bool HasActiveFilters =>
         !string.IsNullOrWhiteSpace(_searchQuery) ||
@@ -316,38 +313,6 @@
         {
             await QuickAddAsync();
         }
-    }
-
-    private void OpenNewTaskModal()
-    {
-        _editingTask = null;
-        _modalOpen = true;
-    }
-
-    private void OpenEditTaskModal(TaskItem task)
-    {
-        _editingTask = task;
-        _modalOpen = true;
-    }
-
-    private void CloseModal()
-    {
-        _modalOpen = false;
-        _editingTask = null;
-    }
-
-    private async Task SaveTaskAsync(TaskItem task)
-    {
-        if (_editingTask is null)
-        {
-            await Repository.AddTaskAsync(task);
-        }
-        else
-        {
-            await Repository.UpdateTaskAsync(task);
-        }
-
-        CloseModal();
     }
 
     private Task ToggleCompleteAsync(Guid id) => Repository.ToggleCompleteAsync(id);

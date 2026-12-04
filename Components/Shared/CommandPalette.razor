@@ -1,0 +1,222 @@
+@implements IDisposable
+@inject AppUiStateService UiState
+@inject ITaskRepository Repository
+@inject FocusTimerService TimerService
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+
+@if (UiState.IsCommandPaletteOpen)
+{
+    <div class="fixed inset-0 z-50 flex items-start justify-center px-4 pt-[12vh]">
+        <!-- Backdrop -->
+        <div @onclick="Close" class="fixed inset-0 bg-neutral-950/25"></div>
+
+        <!-- Palette Modal -->
+        <div class="relative z-10 w-full max-w-lg bg-white rounded-xl border border-neutral-200 shadow-2xl overflow-hidden"
+             @onkeydown="HandleKeyDown">
+            <div class="px-4 py-3 border-b border-neutral-100 flex items-center gap-3">
+                <svg class="w-4 h-4 text-neutral-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+                <input id="cmd-palette-input"
+                       type="text"
+                       @bind="_query"
+                       @bind:event="oninput"
+                       placeholder="Type a command, switch energy, or search tasks..."
+                       class="flex-1 text-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-none bg-transparent" />
+                <span class="text-[11px] font-mono text-neutral-400 px-1.5 py-0.5 rounded border border-neutral-200">Esc</span>
+            </div>
+
+            <div class="max-h-80 overflow-y-auto py-1.5 divide-y divide-neutral-100">
+                @if (Items.Count == 0)
+                {
+                    <div class="px-4 py-6 text-center text-xs text-neutral-500">
+                        No matching commands or tasks.
+                    </div>
+                }
+                else
+                {
+                    @for (var i = 0; i < Items.Count; i++)
+                    {
+                        var idx = i;
+                        var item = Items[idx];
+                        var isSelected = idx == _selectedIndex;
+
+                        <button type="button"
+                                @onclick="() => ExecuteItemAsync(item)"
+                                @onmouseover="() => _selectedIndex = idx"
+                                class="w-full px-4 py-2.5 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer @(isSelected ? "bg-neutral-100" : "hover:bg-neutral-50")">
+                            <div class="min-w-0">
+                                <p class="text-xs font-medium text-neutral-900 truncate">@item.Label</p>
+                                @if (!string.IsNullOrEmpty(item.SubLabel))
+                                {
+                                    <p class="text-[11px] text-neutral-500 truncate mt-0.5">@item.SubLabel</p>
+                                }
+                            </div>
+                            <span class="text-[11px] font-mono text-neutral-400 shrink-0">@item.Hint</span>
+                        </button>
+                    }
+                }
+            </div>
+
+            <div class="px-4 py-2 bg-[#FAFAFA] border-t border-neutral-100 flex items-center justify-between text-[11px] text-neutral-400">
+                <span>Use Up/Down arrows and Enter</span>
+                <span class="font-mono">Ctrl+K</span>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private string _query = string.Empty;
+    private int _selectedIndex;
+    private List<TaskItem> _tasks = [];
+    private bool _shouldFocusInput;
+
+    private List<PaletteAction> Items => BuildItems();
+
+    protected override async Task OnInitializedAsync()
+    {
+        UiState.OnChange += HandleUiChanged;
+        Repository.OnDataChanged += HandleDataChanged;
+        _tasks = (await Repository.GetTasksAsync()).ToList();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_shouldFocusInput)
+        {
+            _shouldFocusInput = false;
+            await JS.InvokeVoidAsync("momentum.focusElementById", "cmd-palette-input");
+        }
+    }
+
+    private void HandleUiChanged()
+    {
+        if (UiState.IsCommandPaletteOpen)
+        {
+            _query = string.Empty;
+            _selectedIndex = 0;
+            _shouldFocusInput = true;
+        }
+        InvokeAsync(StateHasChanged);
+    }
+
+    private void HandleDataChanged()
+    {
+        _ = InvokeAsync(async () =>
+        {
+            _tasks = (await Repository.GetTasksAsync()).ToList();
+            StateHasChanged();
+        });
+    }
+
+    private List<PaletteAction> BuildItems()
+    {
+        var q = _query.Trim();
+        var list = new List<PaletteAction>();
+
+        if (!string.IsNullOrWhiteSpace(q))
+        {
+            list.Add(new PaletteAction(
+                $"Create task: \"{q}\"",
+                $"Adds to backlog with {UiState.CurrentCheckIn.CurrentEnergy} energy",
+                "Create",
+                async () =>
+                {
+                    await Repository.AddTaskAsync(new TaskItem
+                    {
+                        Title = q,
+                        EnergyLevel = UiState.CurrentCheckIn.CurrentEnergy,
+                        EstimatedMinutes = Math.Min(30, UiState.CurrentCheckIn.AvailableMinutes),
+                        MentalEffort = MentalEffort.Moderate
+                    });
+                }));
+        }
+
+        // Matching active tasks
+        var matchingTasks = _tasks
+            .Where(t => !t.IsCompleted && (string.IsNullOrEmpty(q) || t.Title.Contains(q, StringComparison.OrdinalIgnoreCase)))
+            .Take(string.IsNullOrEmpty(q) ? 3 : 6)
+            .Select(t => new PaletteAction(
+                $"Focus: {t.Title}",
+                $"{t.EnergyLevel} energy / {t.MentalEffort} effort / {t.EstimatedMinutes}m",
+                "Start",
+                () =>
+                {
+                    TimerService.SelectTask(t, autoStart: true);
+                    Nav.NavigateTo("/focus");
+                    return Task.CompletedTask;
+                }));
+        list.AddRange(matchingTasks);
+
+        // Static commands filtered by query
+        var staticCommands = new List<PaletteAction>
+        {
+            new("New Task", "Open task inspector drawer", "Action", () => { UiState.OpenNewTaskDrawer(); return Task.CompletedTask; }),
+            new("Start 5-min Recovery Break", "Switch focus timer to recovery break", "Break", () => { TimerService.StartBreak(5, autoStart: true); Nav.NavigateTo("/focus"); return Task.CompletedTask; }),
+            new("Set Energy: Low", "Switch current check-in to Low energy", "State", () => { UiState.UpdateCheckIn(energy: EnergyLevel.Low); return Task.CompletedTask; }),
+            new("Set Energy: Medium", "Switch current check-in to Medium energy", "State", () => { UiState.UpdateCheckIn(energy: EnergyLevel.Medium); return Task.CompletedTask; }),
+            new("Set Energy: High", "Switch current check-in to High energy", "State", () => { UiState.UpdateCheckIn(energy: EnergyLevel.High); return Task.CompletedTask; }),
+            new("Go to Dashboard", "Energy check-in and recommendations", "/", () => { Nav.NavigateTo("/"); return Task.CompletedTask; }),
+            new("Go to Tasks", "All tasks, grouped list, and energy columns", "/tasks", () => { Nav.NavigateTo("/tasks"); return Task.CompletedTask; }),
+            new("Go to Focus", "Focus timer, subtasks, and brown noise", "/focus", () => { Nav.NavigateTo("/focus"); return Task.CompletedTask; }),
+            new("Go to Progress", "7-day consistency and daily rhythm", "/progress", () => { Nav.NavigateTo("/progress"); return Task.CompletedTask; })
+        };
+
+        if (!string.IsNullOrEmpty(q))
+        {
+            staticCommands = staticCommands
+                .Where(c => c.Label.Contains(q, StringComparison.OrdinalIgnoreCase) || c.SubLabel.Contains(q, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+        }
+
+        list.AddRange(staticCommands);
+
+        if (_selectedIndex >= list.Count)
+        {
+            _selectedIndex = Math.Max(0, list.Count - 1);
+        }
+
+        return list;
+    }
+
+    private async Task HandleKeyDown(KeyboardEventArgs e)
+    {
+        var count = Items.Count;
+        if (count == 0) return;
+
+        if (e.Key == "ArrowDown")
+        {
+            _selectedIndex = (_selectedIndex + 1) % count;
+        }
+        else if (e.Key == "ArrowUp")
+        {
+            _selectedIndex = (_selectedIndex - 1 + count) % count;
+        }
+        else if (e.Key == "Enter")
+        {
+            await ExecuteItemAsync(Items[_selectedIndex]);
+        }
+        else if (e.Key == "Escape")
+        {
+            Close();
+        }
+    }
+
+    private async Task ExecuteItemAsync(PaletteAction action)
+    {
+        UiState.CloseCommandPalette();
+        await action.Execute();
+    }
+
+    private void Close() => UiState.CloseCommandPalette();
+
+    public void Dispose()
+    {
+        UiState.OnChange -= HandleUiChanged;
+        Repository.OnDataChanged -= HandleDataChanged;
+    }
+
+    private sealed record PaletteAction(string Label, string SubLabel, string Hint, Func<Task> Execute);
+}

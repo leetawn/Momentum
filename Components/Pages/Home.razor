@@ -3,24 +3,20 @@
 @inject ITaskRepository Repository
 @inject TaskRecommendationService RecommendationService
 @inject FocusTimerService TimerService
+@inject AppUiStateService UiState
 @inject NavigationManager Nav
 
 <PageTitle>Dashboard | Momentum</PageTitle>
 
-<div class="max-w-4xl mx-auto space-y-8">
+<div class="max-w-3xl mx-auto space-y-8">
     <!-- Minimal Header -->
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
         <div>
             <h1 class="text-2xl font-semibold tracking-tight text-neutral-900">@Greeting</h1>
             <p class="text-sm text-neutral-500 mt-1">
                 @ActiveCount active tasks / @CompletedTodayCount completed today
             </p>
         </div>
-        <button type="button"
-                @onclick="() => _modalOpen = true"
-                class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-neutral-900 text-white text-sm font-medium hover:bg-neutral-800 transition-colors cursor-pointer self-start sm:self-auto">
-            New Task
-        </button>
     </div>
 
     <!-- Energy & Time Check-In -->
@@ -43,16 +39,16 @@
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
             <div>
                 <span class="text-xs text-neutral-500">Tasks Completed</span>
-                <p class="text-xl font-semibold text-neutral-900 mt-0.5">@CompletedTodayCount</p>
+                <p class="text-xl font-semibold font-mono tabular-nums text-neutral-900 mt-0.5">@CompletedTodayCount</p>
             </div>
             <div>
                 <span class="text-xs text-neutral-500">Focus Logged</span>
-                <p class="text-xl font-semibold text-neutral-900 mt-0.5">@TotalFocusMinutes min</p>
+                <p class="text-xl font-semibold font-mono tabular-nums text-neutral-900 mt-0.5">@TotalFocusMinutes min</p>
             </div>
             <div>
                 <div class="flex items-center justify-between text-xs text-neutral-500">
                     <span>Daily Goal</span>
-                    <span>@DailyGoalPercent%</span>
+                    <span class="font-mono tabular-nums">@DailyGoalPercent%</span>
                 </div>
                 <div class="h-1.5 w-full rounded-full bg-neutral-100 overflow-hidden mt-3">
                     <div style="width: @(DailyGoalPercent)%" class="h-full bg-neutral-900 rounded-full transition-all duration-500"></div>
@@ -62,23 +58,19 @@
     </section>
 </div>
 
-<TaskFormModal IsOpen="_modalOpen"
-               OnClose="() => _modalOpen = false"
-               OnSave="AddTaskAsync" />
-
 @code {
-    private const int DailyGoalMinutes = 120;
-
     private List<TaskItem> _tasks = [];
     private List<FocusSession> _sessions = [];
     private IReadOnlyList<TaskRecommendation> _recommendations = [];
-    private UserCheckIn _checkIn = new();
-    private bool _modalOpen;
+    private UserCheckIn _checkIn => UiState.CurrentCheckIn;
 
     private int ActiveCount => _tasks.Count(t => !t.IsCompleted);
     private int CompletedTodayCount => _tasks.Count(t => t.IsCompleted && t.CompletedAt?.Date == DateTime.Today);
     private int TotalFocusMinutes => _sessions.Sum(s => s.DurationMinutes);
-    private int DailyGoalPercent => Math.Clamp((int)Math.Round((double)TotalFocusMinutes / DailyGoalMinutes * 100), 0, 100);
+    private int DailyGoalPercent =>
+        Repository.DailyGoalMinutes <= 0
+            ? 0
+            : Math.Clamp((int)Math.Round((double)TotalFocusMinutes / Repository.DailyGoalMinutes * 100), 0, 100);
 
     private static string Greeting => DateTime.Now.Hour switch
     {
@@ -90,6 +82,7 @@
     protected override async Task OnInitializedAsync()
     {
         Repository.OnDataChanged += HandleDataChanged;
+        UiState.OnChange += HandleUiChanged;
         await LoadDataAsync();
     }
 
@@ -107,8 +100,14 @@
 
     private void HandleCheckInChanged(UserCheckIn updated)
     {
-        _checkIn = updated;
+        UiState.UpdateCheckIn(updated.CurrentEnergy, updated.AvailableMinutes, updated.PreferredEffort, updated.PreferredEffort is null);
         RefreshRecommendations();
+    }
+
+    private void HandleUiChanged()
+    {
+        RefreshRecommendations();
+        InvokeAsync(StateHasChanged);
     }
 
     private void HandleDataChanged()
@@ -128,14 +127,9 @@
 
     private Task CompleteTaskAsync(TaskItem task) => Repository.ToggleCompleteAsync(task.Id);
 
-    private async Task AddTaskAsync(TaskItem task)
-    {
-        await Repository.AddTaskAsync(task);
-        _modalOpen = false;
-    }
-
     public void Dispose()
     {
         Repository.OnDataChanged -= HandleDataChanged;
+        UiState.OnChange -= HandleUiChanged;
     }
 }
