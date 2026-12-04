@@ -1,6 +1,18 @@
 <section class="space-y-4">
-    <div class="flex items-center justify-between">
-        <h2 class="text-sm font-semibold text-neutral-900">Recommended Next</h2>
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="inline-flex items-center gap-1 p-1 rounded-lg bg-neutral-100 self-start">
+            <button type="button"
+                    @onclick="() => _mode = RecommendationMode.Single"
+                    class="px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer @(_mode == RecommendationMode.Single ? "bg-white text-neutral-900 shadow-xs font-semibold" : "text-neutral-600 hover:text-neutral-900")">
+                Single Next Step
+            </button>
+            <button type="button"
+                    @onclick="() => _mode = RecommendationMode.Playlist"
+                    class="px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer @(_mode == RecommendationMode.Playlist ? "bg-white text-neutral-900 shadow-xs font-semibold" : "text-neutral-600 hover:text-neutral-900")">
+                Fill Window (<span class="font-mono tabular-nums">@Playlist.AvailableMinutes</span>m)
+            </button>
+        </div>
+
         <a href="/tasks" class="text-xs font-medium text-neutral-500 hover:text-neutral-900 transition-colors">
             View all tasks
         </a>
@@ -13,7 +25,7 @@
             <p class="text-xs text-neutral-500 mt-1">Add a new task when you are ready to continue.</p>
         </div>
     }
-    else
+    else if (_mode == RecommendationMode.Single)
     {
         var top = Recommendations[0];
 
@@ -21,7 +33,12 @@
         <div class="bg-white rounded-xl border border-neutral-200 border-l-4 border-l-neutral-900 p-6 sm:p-7">
             <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-neutral-500 mb-3">
                 <span class="font-semibold text-neutral-900 uppercase tracking-wider text-[11px]">Top Suggestion</span>
-                <span>@top.MatchScore% match</span>
+                <div class="flex items-center gap-2">
+                    <div class="w-10 h-1.5 rounded-full bg-neutral-200 overflow-hidden">
+                        <div style="width: @(top.MatchScore)%" class="h-full bg-neutral-900 rounded-full"></div>
+                    </div>
+                    <span class="font-mono tabular-nums text-neutral-700 font-medium">@top.MatchScore%</span>
+                </div>
             </div>
 
             <h3 class="text-xl font-semibold tracking-tight text-neutral-900">@top.Task.Title</h3>
@@ -32,26 +49,39 @@
             }
 
             <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-neutral-500 mt-4">
-                <span>@top.Task.EnergyLevel energy</span>
+                <span class="inline-flex items-center gap-1.5 text-neutral-700 font-medium">
+                    <SignalBars Level="@((int)top.Task.EnergyLevel)" />
+                    <span>@top.Task.EnergyLevel energy</span>
+                </span>
                 <span class="text-neutral-300">/</span>
                 <span>@top.Task.MentalEffort effort</span>
                 <span class="text-neutral-300">/</span>
-                <span>@top.Task.EstimatedMinutes min</span>
+                <span class="font-mono tabular-nums">@top.Task.EstimatedMinutes min</span>
                 <span class="text-neutral-300">/</span>
                 <span>@top.Task.Category</span>
+                @if (top.Task.Subtasks.Count > 0)
+                {
+                    <span class="text-neutral-300">/</span>
+                    <span class="font-mono tabular-nums">@top.Task.Subtasks.Count(s => s.IsCompleted)/@top.Task.Subtasks.Count steps</span>
+                }
             </div>
 
             <p class="text-xs text-neutral-500 mt-3">@top.PrimaryReason</p>
 
-            <div class="flex flex-wrap items-center gap-3 mt-6 pt-5 border-t border-neutral-100">
+            <div class="flex flex-wrap items-center gap-2.5 mt-6 pt-5 border-t border-neutral-100">
                 <button type="button"
                         @onclick="() => OnStartFocus.InvokeAsync(top.Task)"
                         class="px-4 py-2 rounded-lg bg-neutral-900 text-white text-sm font-medium hover:bg-neutral-800 transition-colors cursor-pointer">
-                    Start @top.Task.EstimatedMinutes-min Focus
+                    Start <span class="font-mono tabular-nums">@top.Task.EstimatedMinutes</span>m Focus
+                </button>
+                <button type="button"
+                        @onclick="() => OnInspectTask.InvokeAsync(top.Task)"
+                        class="px-3.5 py-2 rounded-lg border border-neutral-200 bg-white text-neutral-700 text-sm font-medium hover:bg-neutral-50 transition-colors cursor-pointer">
+                    Inspect
                 </button>
                 <button type="button"
                         @onclick="() => OnCompleteTask.InvokeAsync(top.Task)"
-                        class="px-4 py-2 rounded-lg border border-neutral-200 bg-white text-neutral-700 text-sm font-medium hover:bg-neutral-50 transition-colors cursor-pointer">
+                        class="px-3.5 py-2 rounded-lg text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 text-sm font-medium transition-colors cursor-pointer">
                     Mark Done
                 </button>
             </div>
@@ -65,15 +95,22 @@
                 {
                     <div class="p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div class="min-w-0">
-                            <h4 class="text-sm font-medium text-neutral-900 truncate">@rec.Task.Title</h4>
+                            <button type="button"
+                                    @onclick="() => OnInspectTask.InvokeAsync(rec.Task)"
+                                    class="text-sm font-medium text-neutral-900 hover:underline truncate block text-left cursor-pointer">
+                                @rec.Task.Title
+                            </button>
                             <div class="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-neutral-500 mt-1">
-                                <span>@rec.MatchScore% match</span>
+                                <span class="font-mono tabular-nums">@rec.MatchScore% match</span>
                                 <span class="text-neutral-300">/</span>
-                                <span>@rec.Task.EnergyLevel energy</span>
+                                <span class="inline-flex items-center gap-1">
+                                    <SignalBars Level="@((int)rec.Task.EnergyLevel)" />
+                                    <span>@rec.Task.EnergyLevel</span>
+                                </span>
                                 <span class="text-neutral-300">/</span>
                                 <span>@rec.Task.MentalEffort effort</span>
                                 <span class="text-neutral-300">/</span>
-                                <span>@rec.Task.EstimatedMinutes min</span>
+                                <span class="font-mono tabular-nums">@rec.Task.EstimatedMinutes min</span>
                             </div>
                         </div>
 
@@ -94,10 +131,97 @@
             </div>
         }
     }
+    else
+    {
+        <!-- Time-Boxed Playlist Mode -->
+        <div class="bg-white rounded-xl border border-neutral-200 p-6 space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                    <h3 class="text-base font-semibold text-neutral-900">Time-Boxed Session Playlist</h3>
+                    <p class="text-xs text-neutral-500 mt-0.5">
+                        <span class="font-mono tabular-nums">@Playlist.TotalMinutes</span> of <span class="font-mono tabular-nums">@Playlist.AvailableMinutes</span>m scheduled across @Playlist.Tasks.Count @(Playlist.Tasks.Count == 1 ? "task" : "tasks")
+                    </p>
+                </div>
+                <button type="button"
+                        @onclick="() => OnStartPlaylist.InvokeAsync(Playlist.Tasks)"
+                        class="px-4 py-2 rounded-lg bg-neutral-900 text-white text-xs font-medium hover:bg-neutral-800 transition-colors cursor-pointer self-start sm:self-auto">
+                    Start Playlist
+                </button>
+            </div>
+
+            <!-- Proportional Timeline Bar -->
+            <div class="space-y-1.5">
+                <div class="h-3 w-full rounded-md bg-neutral-100 overflow-hidden flex gap-0.5 p-0.5">
+                    @for (var i = 0; i < Playlist.Tasks.Count; i++)
+                    {
+                        var task = Playlist.Tasks[i];
+                        var denominator = Math.Max(Playlist.AvailableMinutes, Playlist.TotalMinutes);
+                        var pct = denominator <= 0 ? 0 : Math.Round((double)task.EstimatedMinutes / denominator * 100.0, 1);
+                        var shade = i switch
+                        {
+                            0 => "bg-neutral-900",
+                            1 => "bg-neutral-600",
+                            2 => "bg-neutral-400",
+                            _ => "bg-neutral-300"
+                        };
+                        <div style="width: @(pct.ToString(System.Globalization.CultureInfo.InvariantCulture))%"
+                             class="h-full @shade rounded-sm transition-all duration-300"
+                             title="@task.Title (@(task.EstimatedMinutes)m)"></div>
+                    }
+                </div>
+            </div>
+
+            <!-- Sequenced Playlist Rows -->
+            <div class="divide-y divide-neutral-100 border-t border-neutral-100">
+                @for (var i = 0; i < Playlist.Tasks.Count; i++)
+                {
+                    var index = i + 1;
+                    var task = Playlist.Tasks[i];
+                    <div class="py-3 flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <span class="w-5 h-5 rounded-md bg-neutral-100 text-neutral-700 font-mono tabular-nums text-[11px] font-semibold flex items-center justify-center shrink-0">
+                                @index
+                            </span>
+                            <div class="min-w-0">
+                                <button type="button"
+                                        @onclick="() => OnInspectTask.InvokeAsync(task)"
+                                        class="text-sm font-medium text-neutral-900 hover:underline truncate block text-left cursor-pointer">
+                                    @task.Title
+                                </button>
+                                <p class="text-xs text-neutral-500 mt-0.5">
+                                    @task.EnergyLevel energy / @task.MentalEffort effort
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-3 shrink-0">
+                            <span class="font-mono tabular-nums text-xs text-neutral-600">@(task.EstimatedMinutes)m</span>
+                            <button type="button"
+                                    @onclick="() => OnStartFocus.InvokeAsync(task)"
+                                    class="px-2.5 py-1 rounded-md border border-neutral-200 text-xs font-medium text-neutral-700 hover:bg-neutral-100 cursor-pointer">
+                                Focus
+                            </button>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    }
 </section>
 
 @code {
     [Parameter, EditorRequired] public IReadOnlyList<TaskRecommendation> Recommendations { get; set; } = [];
+    [Parameter, EditorRequired] public PlaylistPlan Playlist { get; set; } = new();
     [Parameter] public EventCallback<TaskItem> OnStartFocus { get; set; }
+    [Parameter] public EventCallback<IReadOnlyList<TaskItem>> OnStartPlaylist { get; set; }
+    [Parameter] public EventCallback<TaskItem> OnInspectTask { get; set; }
     [Parameter] public EventCallback<TaskItem> OnCompleteTask { get; set; }
+
+    private RecommendationMode _mode = RecommendationMode.Single;
+
+    private enum RecommendationMode
+    {
+        Single,
+        Playlist
+    }
 }

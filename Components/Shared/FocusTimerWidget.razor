@@ -1,29 +1,56 @@
-@implements IDisposable
+@implements IAsyncDisposable
 @inject FocusTimerService TimerService
+@inject ITaskRepository Repository
+@inject IJSRuntime JS
 
-<div class="bg-white rounded-xl border border-neutral-200 p-8 flex flex-col items-center text-center">
-    <div class="w-full flex items-center justify-between mb-6">
-        <span class="text-xs font-medium text-neutral-500">
-            @(TimerService.ActiveTask is not null ? "Active Task" : "Open Session")
-        </span>
-        @if (TimerService.ActiveTask is not null)
-        {
-            <button type="button" @onclick="TimerService.ClearTask"
-                    class="text-xs font-medium text-neutral-400 hover:text-neutral-700 cursor-pointer">
-                Clear task
+<div class="bg-white rounded-xl border border-neutral-200 p-7 sm:p-8 flex flex-col items-center text-center">
+    <!-- Mode Switcher (Focus Block vs Recovery Break) -->
+    <div class="w-full flex flex-wrap items-center justify-between gap-3 mb-6">
+        <div class="inline-flex items-center gap-1 p-1 rounded-lg bg-neutral-100">
+            <button type="button"
+                    @onclick="() => SwitchToFocus()"
+                    class="px-3 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer @(!TimerService.IsBreakMode ? "bg-white text-neutral-900 shadow-xs font-semibold" : "text-neutral-600 hover:text-neutral-900")">
+                Focus Block
             </button>
-        }
+            <button type="button"
+                    @onclick="() => TimerService.StartBreak(5)"
+                    class="px-3 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer @(TimerService.IsBreakMode ? "bg-white text-neutral-900 shadow-xs font-semibold" : "text-neutral-600 hover:text-neutral-900")">
+                Recovery Break
+            </button>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <button type="button"
+                    @onclick="ToggleAmbientNoiseAsync"
+                    class="px-2.5 py-1 rounded-lg border text-xs font-medium transition-colors cursor-pointer @(TimerService.AmbientSoundEnabled ? "bg-neutral-900 text-white border-neutral-900" : "border-neutral-200 text-neutral-600 hover:bg-neutral-50")">
+                @(TimerService.AmbientSoundEnabled ? "Brown Noise: On" : "Brown Noise: Off")
+            </button>
+
+            @if (TimerService.ActiveTask is not null)
+            {
+                <button type="button" @onclick="TimerService.ClearTask"
+                        class="text-xs font-medium text-neutral-400 hover:text-neutral-700 cursor-pointer">
+                    Clear
+                </button>
+            }
+        </div>
     </div>
 
-    <div class="mb-6 max-w-md">
+    <!-- Active Session Label -->
+    <div class="mb-5 max-w-md">
         <p class="text-lg font-semibold text-neutral-900">
             @TimerService.SessionLabel
         </p>
-        @if (TimerService.ActiveTask is not null)
+        @if (TimerService.ActiveTask is not null && !TimerService.IsBreakMode)
         {
-            <p class="text-xs text-neutral-500 mt-1.5">
-                @TimerService.ActiveTask.EnergyLevel energy / @TimerService.ActiveTask.MentalEffort effort / @TimerService.ActiveTask.EstimatedMinutes min
+            <p class="text-xs text-neutral-500 mt-1.5 inline-flex items-center gap-2">
+                <SignalBars Level="@((int)TimerService.ActiveTask.EnergyLevel)" />
+                <span>@TimerService.ActiveTask.EnergyLevel energy / @TimerService.ActiveTask.MentalEffort effort / <span class="font-mono tabular-nums">@(TimerService.ActiveTask.EstimatedMinutes)m</span></span>
             </p>
+        }
+        else if (TimerService.IsBreakMode)
+        {
+            <p class="text-xs text-neutral-500 mt-1.5">Step away from demanding decisions to restore energy.</p>
         }
     </div>
 
@@ -33,46 +60,46 @@
             <circle cx="60" cy="60" r="52"
                     fill="none"
                     stroke="#f5f5f5"
-                    stroke-width="6" />
+                    stroke-width="5" />
             <circle cx="60" cy="60" r="52"
                     fill="none"
-                    stroke="@(TimerService.IsCompletedState ? "#059669" : "#171717")"
-                    stroke-width="6"
+                    stroke="@(TimerService.IsCompletedState ? "#059669" : TimerService.IsBreakMode ? "#525252" : "#171717")"
+                    stroke-width="5"
                     stroke-linecap="round"
                     stroke-dasharray="@Circumference.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)"
                     stroke-dashoffset="@StrokeDashOffset.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)"
                     class="transition-all duration-500 ease-out" />
         </svg>
         <div class="absolute inset-0 flex flex-col items-center justify-center">
-            <span class="font-mono text-4xl font-semibold tracking-tight text-neutral-900">
+            <span class="font-mono tabular-nums text-5xl font-semibold tracking-tight text-neutral-900">
                 @TimerService.FormattedRemaining
             </span>
-            <span class="text-xs text-neutral-400 mt-1.5">
-                @(TimerService.IsCompletedState ? "Session logged" : TimerService.IsRunning ? "In progress" : "Ready")
+            <span class="text-xs text-neutral-400 mt-2">
+                @(TimerService.IsCompletedState ? "Complete" : TimerService.IsRunning ? (TimerService.IsBreakMode ? "Resting" : "In progress") : "Ready")
             </span>
         </div>
     </div>
 
     <!-- Preset Durations -->
-    <div class="flex items-center justify-center gap-1.5 mt-6">
-        @foreach (var mins in new[] { 15, 25, 45, 60 })
+    <div class="flex items-center justify-center gap-1.5 mt-5">
+        @foreach (var mins in TimerService.IsBreakMode ? new[] { 5, 10, 15 } : new[] { 15, 25, 45, 60 })
         {
             var isCurrent = TimerService.TotalSeconds == mins * 60 && !TimerService.IsRunning;
             <button type="button"
                     disabled="@TimerService.IsRunning"
                     @onclick="() => TimerService.SetPresetMinutes(mins)"
-                    class="px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed @(isCurrent ? "bg-neutral-900 border-neutral-900 text-white" : "border-neutral-200 text-neutral-600 hover:bg-neutral-50")">
+                    class="px-3 py-1.5 rounded-lg text-xs font-mono tabular-nums font-medium border transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed @(isCurrent ? "bg-neutral-900 border-neutral-900 text-white" : "border-neutral-200 text-neutral-600 hover:bg-neutral-50")">
                 @(mins)m
             </button>
         }
     </div>
 
-    <!-- Controls -->
+    <!-- Primary Controls -->
     <div class="flex flex-wrap items-center justify-center gap-2.5 mt-6 w-full max-w-sm">
         <button type="button"
                 @onclick="TimerService.ToggleStartPause"
                 class="flex-1 min-w-[130px] px-5 py-2.5 rounded-lg font-medium text-sm transition-colors cursor-pointer @(TimerService.IsRunning ? "bg-neutral-200 text-neutral-900 hover:bg-neutral-300" : "bg-neutral-900 text-white hover:bg-neutral-800")">
-            @(TimerService.IsRunning ? "Pause" : TimerService.RemainingSeconds < TimerService.TotalSeconds && !TimerService.IsCompletedState ? "Resume" : "Start Focus")
+            @(TimerService.IsRunning ? "Pause" : TimerService.RemainingSeconds < TimerService.TotalSeconds && !TimerService.IsCompletedState ? "Resume" : "Start")
         </button>
 
         <button type="button"
@@ -82,21 +109,66 @@
         </button>
     </div>
 
+    <!-- Completion Actions -->
     <div class="flex flex-wrap items-center justify-center gap-2 mt-3 w-full max-w-sm">
-        <button type="button"
-                @onclick="() => CompleteAsync(markTaskComplete: false)"
-                class="flex-1 px-3 py-2 rounded-lg text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 text-xs font-medium transition-colors cursor-pointer">
-            Log Session
-        </button>
-        @if (TimerService.ActiveTask is not null && !TimerService.ActiveTask.IsCompleted)
+        @if (!TimerService.IsBreakMode)
+        {
+            <button type="button"
+                    @onclick="() => CompleteAsync(markTaskComplete: false)"
+                    class="flex-1 px-3 py-2 rounded-lg text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 text-xs font-medium transition-colors cursor-pointer">
+                Log Session
+            </button>
+        }
+        @if (TimerService.ActiveTask is not null && !TimerService.ActiveTask.IsCompleted && !TimerService.IsBreakMode)
         {
             <button type="button"
                     @onclick="() => CompleteAsync(markTaskComplete: true)"
                     class="flex-1 px-3 py-2 rounded-lg border border-neutral-200 text-neutral-800 hover:bg-neutral-50 text-xs font-medium transition-colors cursor-pointer">
-                Finish and Complete Task
+                Finish and Complete
+            </button>
+        }
+        @if (TimerService.QueuedTasks.Count > 0)
+        {
+            <button type="button"
+                    @onclick="() => TimerService.AdvanceQueue(autoStart: true)"
+                    class="flex-1 px-3 py-2 rounded-lg border border-neutral-200 text-neutral-800 hover:bg-neutral-50 text-xs font-medium transition-colors cursor-pointer">
+                Next in Queue
             </button>
         }
     </div>
+
+    <!-- Active Task Subtasks Checklist -->
+    @if (TimerService.ActiveTask is not null && TimerService.ActiveTask.Subtasks.Count > 0 && !TimerService.IsBreakMode)
+    {
+        <div class="mt-6 pt-5 border-t border-neutral-100 w-full max-w-md text-left space-y-2.5">
+            <div class="flex items-center justify-between text-xs">
+                <span class="font-semibold text-neutral-800">Session Steps</span>
+                <span class="font-mono tabular-nums text-neutral-400">
+                    @TimerService.ActiveTask.Subtasks.Count(s => s.IsCompleted)/@TimerService.ActiveTask.Subtasks.Count
+                </span>
+            </div>
+            <div class="divide-y divide-neutral-100 border border-neutral-200/80 rounded-lg">
+                @foreach (var step in TimerService.ActiveTask.Subtasks)
+                {
+                    <button type="button"
+                            @onclick="() => ToggleSubtaskAsync(TimerService.ActiveTask.Id, step.Id)"
+                            class="w-full px-3 py-2 flex items-center gap-2.5 text-left hover:bg-neutral-50 transition-colors cursor-pointer">
+                        <span class="w-3.5 h-3.5 rounded border flex items-center justify-center shrink-0 @(step.IsCompleted ? "bg-neutral-900 border-neutral-900 text-white" : "border-neutral-300")">
+                            @if (step.IsCompleted)
+                            {
+                                <svg class="w-2.5 h-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                                </svg>
+                            }
+                        </span>
+                        <span class="text-xs @(step.IsCompleted ? "line-through text-neutral-400" : "text-neutral-800")">
+                            @step.Title
+                        </span>
+                    </button>
+                }
+            </div>
+        </div>
+    }
 
     @if (!string.IsNullOrEmpty(_toastMessage))
     {
@@ -119,12 +191,43 @@
         TimerService.OnSessionCompleted += HandleSessionCompleted;
     }
 
+    private void SwitchToFocus()
+    {
+        if (TimerService.IsBreakMode)
+        {
+            TimerService.SwitchToFocusMode(25);
+        }
+    }
+
+    private async Task ToggleAmbientNoiseAsync()
+    {
+        var next = !TimerService.AmbientSoundEnabled;
+        TimerService.AmbientSoundEnabled = await JS.InvokeAsync<bool>("momentum.toggleBrownNoise", next);
+    }
+
+    private async Task ToggleSubtaskAsync(Guid taskId, Guid subtaskId)
+    {
+        await Repository.ToggleSubtaskAsync(taskId, subtaskId);
+        await TimerService.RefreshActiveTaskAsync();
+    }
+
     private void HandleStateChanged() => InvokeAsync(StateHasChanged);
 
     private void HandleSessionCompleted(FocusSession session)
     {
-        _toastMessage = $"Logged {session.DurationMinutes} min for \"{session.TaskTitle}\".";
-        InvokeAsync(StateHasChanged);
+        _toastMessage = session.IsBreak
+            ? $"Recovery break finished ({session.DurationMinutes} min)."
+            : $"Logged {session.DurationMinutes} min for \"{session.TaskTitle}\".";
+
+        _ = InvokeAsync(async () =>
+        {
+            try
+            {
+                await JS.InvokeVoidAsync("momentum.playCompletionChime");
+            }
+            catch (JSDisconnectedException) { }
+            StateHasChanged();
+        });
     }
 
     private async Task CompleteAsync(bool markTaskComplete)
@@ -132,9 +235,19 @@
         await TimerService.CompleteSessionAsync(markTaskComplete);
     }
 
-    public void Dispose()
+    public async ValueTask DisposeAsync()
     {
         TimerService.OnStateChanged -= HandleStateChanged;
         TimerService.OnSessionCompleted -= HandleSessionCompleted;
+
+        if (TimerService.AmbientSoundEnabled)
+        {
+            TimerService.AmbientSoundEnabled = false;
+            try
+            {
+                await JS.InvokeVoidAsync("momentum.toggleBrownNoise", false);
+            }
+            catch (JSDisconnectedException) { }
+        }
     }
 }

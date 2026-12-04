@@ -8,23 +8,24 @@
 
 <PageTitle>Dashboard | Momentum</PageTitle>
 
-<div class="max-w-3xl mx-auto space-y-8">
+<div class="max-w-3xl mx-auto space-y-9">
     <!-- Minimal Header -->
-    <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
-        <div>
-            <h1 class="text-2xl font-semibold tracking-tight text-neutral-900">@Greeting</h1>
-            <p class="text-sm text-neutral-500 mt-1">
-                @ActiveCount active tasks / @CompletedTodayCount completed today
-            </p>
-        </div>
+    <div>
+        <h1 class="text-2xl font-semibold tracking-tight text-neutral-900">@Greeting</h1>
+        <p class="text-sm text-neutral-500 mt-1">
+            <span class="font-mono tabular-nums">@ActiveCount</span> active tasks / <span class="font-mono tabular-nums">@CompletedTodayCount</span> completed today
+        </p>
     </div>
 
     <!-- Energy & Time Check-In -->
     <EnergyCheckInBar CheckIn="_checkIn" CheckInChanged="HandleCheckInChanged" />
 
-    <!-- Primary & Secondary Recommendations -->
+    <!-- Primary Recommendation or Time-Boxed Playlist -->
     <RecommendationPanel Recommendations="_recommendations"
+                         Playlist="_playlist"
                          OnStartFocus="StartFocusForTask"
+                         OnStartPlaylist="StartPlaylist"
+                         OnInspectTask="InspectTask"
                          OnCompleteTask="CompleteTaskAsync" />
 
     <!-- Quiet Today Summary Strip -->
@@ -62,6 +63,7 @@
     private List<TaskItem> _tasks = [];
     private List<FocusSession> _sessions = [];
     private IReadOnlyList<TaskRecommendation> _recommendations = [];
+    private PlaylistPlan _playlist = new();
     private UserCheckIn _checkIn => UiState.CurrentCheckIn;
 
     private int ActiveCount => _tasks.Count(t => !t.IsCompleted);
@@ -96,6 +98,7 @@
     private void RefreshRecommendations()
     {
         _recommendations = RecommendationService.GetRecommendations(_tasks, _checkIn, maxResults: 3);
+        _playlist = RecommendationService.BuildTimeBoxedPlaylist(_tasks, _checkIn);
     }
 
     private void HandleCheckInChanged(UserCheckIn updated)
@@ -123,6 +126,17 @@
     {
         TimerService.SelectTask(task, autoStart: true);
         Nav.NavigateTo("/focus");
+    }
+
+    private void StartPlaylist(IReadOnlyList<TaskItem> playlistTasks)
+    {
+        TimerService.StartPlaylist(playlistTasks, autoStart: true);
+        Nav.NavigateTo("/focus");
+    }
+
+    private void InspectTask(TaskItem task)
+    {
+        UiState.OpenEditTaskDrawer(task);
     }
 
     private Task CompleteTaskAsync(TaskItem task) => Repository.ToggleCompleteAsync(task.Id);

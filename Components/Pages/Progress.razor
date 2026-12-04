@@ -7,10 +7,14 @@
 <div class="space-y-6">
     <div>
         <h1 class="text-2xl font-semibold tracking-tight text-neutral-900">Progress</h1>
-        <p class="text-sm text-neutral-500 mt-1">Review completed tasks, focus blocks, and energy distribution for today.</p>
+        <p class="text-sm text-neutral-500 mt-1">Review completed work, 7-day consistency, and focus rhythm.</p>
     </div>
 
-    <DailyProgressChart Tasks="_tasks" Sessions="_sessions" />
+    <DailyProgressChart Tasks="_tasks"
+                        Sessions="_todaySessions"
+                        RecentSessions="_recentSessions"
+                        DailyGoalMinutes="Repository.DailyGoalMinutes"
+                        OnDailyGoalChanged="HandleGoalChanged" />
 
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <!-- Completed Today -->
@@ -32,7 +36,7 @@
                                     @task.EnergyLevel energy / @task.MentalEffort effort
                                 </p>
                             </div>
-                            <span class="text-xs text-neutral-400 shrink-0">
+                            <span class="text-xs font-mono tabular-nums text-neutral-400 shrink-0">
                                 @(task.CompletedAt?.ToString("h:mm tt"))
                             </span>
                         </div>
@@ -43,24 +47,24 @@
 
         <!-- Focus Sessions -->
         <div class="bg-white rounded-xl border border-neutral-200 p-5">
-            <h2 class="text-sm font-semibold text-neutral-900 mb-3">Focus Log (@_sessions.Count)</h2>
-            @if (_sessions.Count == 0)
+            <h2 class="text-sm font-semibold text-neutral-900 mb-3">Today's Focus Log (@_todaySessions.Count)</h2>
+            @if (_todaySessions.Count == 0)
             {
                 <p class="text-xs text-neutral-500 py-4 text-center">No focus sessions recorded yet today.</p>
             }
             else
             {
                 <div class="divide-y divide-neutral-100">
-                    @foreach (var session in _sessions.OrderByDescending(s => s.CompletedAt))
+                    @foreach (var session in _todaySessions.OrderByDescending(s => s.CompletedAt))
                     {
                         <div class="py-3 flex items-center justify-between gap-3">
                             <div class="min-w-0">
                                 <p class="text-sm font-medium text-neutral-900 truncate">@session.TaskTitle</p>
                                 <p class="text-xs text-neutral-500 mt-0.5">
-                                    @session.EnergyLevel energy / @session.CompletedAt.ToString("h:mm tt")
+                                    @session.EnergyLevel energy / <span class="font-mono tabular-nums">@session.CompletedAt.ToString("h:mm tt")</span>
                                 </p>
                             </div>
-                            <span class="text-xs font-medium text-neutral-700 shrink-0">
+                            <span class="text-xs font-mono tabular-nums font-medium text-neutral-700 shrink-0">
                                 @(session.DurationMinutes)m
                             </span>
                         </div>
@@ -73,7 +77,8 @@
 
 @code {
     private List<TaskItem> _tasks = [];
-    private List<FocusSession> _sessions = [];
+    private List<FocusSession> _todaySessions = [];
+    private List<FocusSession> _recentSessions = [];
 
     private List<TaskItem> CompletedToday => _tasks
         .Where(t => t.IsCompleted && t.CompletedAt?.Date == DateTime.Today)
@@ -89,7 +94,13 @@
     private async Task LoadDataAsync()
     {
         _tasks = (await Repository.GetTasksAsync()).ToList();
-        _sessions = (await Repository.GetTodayFocusSessionsAsync()).ToList();
+        _todaySessions = (await Repository.GetTodayFocusSessionsAsync()).ToList();
+        _recentSessions = (await Repository.GetRecentFocusSessionsAsync(7)).ToList();
+    }
+
+    private void HandleGoalChanged(int newGoal)
+    {
+        Repository.SetDailyGoalMinutes(newGoal);
     }
 
     private void HandleDataChanged()

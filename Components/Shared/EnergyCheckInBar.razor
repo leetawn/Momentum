@@ -1,10 +1,12 @@
 <section class="bg-white rounded-xl border border-neutral-200 p-6">
-    <div class="mb-5">
-        <h2 class="text-sm font-semibold text-neutral-900">Current State</h2>
-        <p class="text-xs text-neutral-500 mt-0.5">Adjust your energy, available time, and mental effort to update suggestions.</p>
+    <div class="flex items-center justify-between mb-5">
+        <div>
+            <h2 class="text-sm font-semibold text-neutral-900">Current State</h2>
+            <p class="text-xs text-neutral-500 mt-0.5">Match your next block to your energy, time window, and mental bandwidth.</p>
+        </div>
     </div>
 
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
         <!-- Energy Level -->
         <div>
             <label class="block text-xs font-medium text-neutral-500 mb-2">Energy</label>
@@ -14,8 +16,9 @@
                     var isSelected = CheckIn.CurrentEnergy == level;
                     <button type="button"
                             @onclick="() => SetEnergy(level)"
-                            class="py-2 px-2 rounded-md text-xs font-medium transition-colors cursor-pointer @(isSelected ? "bg-white text-neutral-900 shadow-xs font-semibold" : "text-neutral-600 hover:text-neutral-900")">
-                        @level
+                            class="py-2 px-2 rounded-md text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer @(isSelected ? "bg-white text-neutral-900 shadow-xs font-semibold" : "text-neutral-600 hover:text-neutral-900")">
+                        <SignalBars Level="@((int)level)" />
+                        <span>@level</span>
                     </button>
                 }
             </div>
@@ -30,7 +33,7 @@
                     var isSelected = CheckIn.AvailableMinutes == mins;
                     <button type="button"
                             @onclick="() => SetTime(mins)"
-                            class="py-2 px-1 rounded-md text-xs font-medium transition-colors cursor-pointer @(isSelected ? "bg-white text-neutral-900 shadow-xs font-semibold" : "text-neutral-600 hover:text-neutral-900")">
+                            class="py-2 px-1 rounded-md text-xs font-mono tabular-nums font-medium transition-colors cursor-pointer @(isSelected ? "bg-white text-neutral-900 shadow-xs font-semibold" : "text-neutral-600 hover:text-neutral-900")">
                         @(mins)m
                     </button>
                 }
