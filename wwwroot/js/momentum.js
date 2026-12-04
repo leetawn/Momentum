@@ -145,5 +145,45 @@ window.momentum = {
                 osc.stop(now + idx * 0.16 + 0.6);
             });
         } catch (_) {}
+    },
+
+    submitAuth: async function (endpoint, payload) {
+        try {
+            const response = await fetch(endpoint, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Momentum-Auth': '1'
+                },
+                credentials: 'same-origin',
+                body: JSON.stringify(payload || {})
+            });
+
+            let data = null;
+            try {
+                data = await response.json();
+            } catch (_) {}
+
+            if (!response.ok) {
+                return {
+                    ok: false,
+                    error: (data && data.error) ? data.error : 'Request failed.'
+                };
+            }
+
+            return {
+                ok: data ? Boolean(data.ok) : true,
+                error: data ? data.error : null
+            };
+        } catch (err) {
+            return {
+                ok: false,
+                error: 'Network error while connecting to server.'
+            };
+        }
+    },
+
+    navigateHard: function (url) {
+        window.location.assign(url);
     }
 };

@@ -17,6 +17,7 @@ public class SubtaskItem
 public class TaskItem
 {
     public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid UserId { get; set; }
     public string Title { get; set; } = string.Empty;
     public string Description { get; set; } = string.Empty;
     public EnergyLevel EnergyLevel { get; set; } = EnergyLevel.Medium;
@@ -33,6 +34,7 @@ public class TaskItem
     public TaskItem Clone() => new()
     {
         Id = Id,
+        UserId = UserId,
         Title = Title,
         Description = Description,
         EnergyLevel = EnergyLevel,

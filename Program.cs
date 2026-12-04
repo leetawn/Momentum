@@ -1,4 +1,8 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Momentum.Components;
+using Momentum.Models;
 using Momentum.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -7,9 +11,27 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
-// Momentum application services (swap InMemoryTaskRepository with SupabaseTaskRepository later)
-builder.Services.AddSingleton<ITaskRepository, InMemoryTaskRepository>();
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(options =>
+    {
+        options.Cookie.Name = "Momentum.Auth";
+        options.Cookie.HttpOnly = true;
+        options.Cookie.SameSite = SameSiteMode.Lax;
+        options.LoginPath = "/login";
+        options.LogoutPath = "/api/auth/logout";
+        options.ExpireTimeSpan = TimeSpan.FromDays(14);
+        options.SlidingExpiration = true;
+    });
+
+builder.Services.AddAuthorization();
+builder.Services.AddCascadingAuthenticationState();
+
+// Momentum application services (swap InMemoryAuthService + InMemoryTaskRepository with Supabase implementations later)
+builder.Services.AddSingleton<InMemoryDataStore>();
+builder.Services.AddSingleton<IAuthService, InMemoryAuthService>();
 builder.Services.AddSingleton<TaskRecommendationService>();
+builder.Services.AddScoped<CurrentUserService>();
+builder.Services.AddScoped<ITaskRepository, InMemoryTaskRepository>();
 builder.Services.AddScoped<FocusTimerService>();
 builder.Services.AddScoped<AppUiStateService>();
 
@@ -25,10 +47,101 @@ if (!app.Environment.IsDevelopment())
 app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
 app.UseHttpsRedirection();
 
+app.UseAuthentication();
+app.UseAuthorization();
 app.UseAntiforgery();
+
+// Cookie-backed Auth API endpoints (called via fetch from browser so cookies commit cleanly outside SignalR)
+app.MapPost("/api/auth/login", async (HttpContext ctx, LoginRequest req, IAuthService auth) =>
+{
+    if (ctx.Request.Headers["X-Momentum-Auth"] != "1")
+        return Results.BadRequest(new AuthApiResponse(false, "Invalid request origin."));
+
+    var (succeeded, error, user) = await auth.AuthenticateAsync(req.Email, req.Password);
+    if (!succeeded || user is null)
+        return Results.BadRequest(new AuthApiResponse(false, error ?? "Sign in failed."));
+
+    await SignInUserAsync(ctx, user);
+    return Results.Ok(new AuthApiResponse(true, null));
+});
+
+app.MapPost("/api/auth/signup", async (HttpContext ctx, SignupRequest req, IAuthService auth) =>
+{
+    if (ctx.Request.Headers["X-Momentum-Auth"] != "1")
+        return Results.BadRequest(new AuthApiResponse(false, "Invalid request origin."));
+
+    var (succeeded, error, user) = await auth.RegisterAsync(req.FullName, req.Email, req.Password);
+    if (!succeeded || user is null)
+        return Results.BadRequest(new AuthApiResponse(false, error ?? "Registration failed."));
+
+    await SignInUserAsync(ctx, user);
+    return Results.Ok(new AuthApiResponse(true, null));
+});
+
+app.MapPost("/api/auth/demo", async (HttpContext ctx, IAuthService auth) =>
+{
+    if (ctx.Request.Headers["X-Momentum-Auth"] != "1")
+        return Results.BadRequest(new AuthApiResponse(false, "Invalid request origin."));
+
+    var demoUser = await auth.GetDemoUserAsync();
+    await SignInUserAsync(ctx, demoUser);
+    return Results.Ok(new AuthApiResponse(true, null));
+});
+
+app.MapPost("/api/auth/profile", async (HttpContext ctx, UpdateProfileRequest req, IAuthService auth) =>
+{
+    if (ctx.Request.Headers["X-Momentum-Auth"] != "1")
+        return Results.BadRequest(new AuthApiResponse(false, "Invalid request origin."));
+
+    var rawId = ctx.User.FindFirstValue(ClaimTypes.NameIdentifier);
+    if (!Guid.TryParse(rawId, out var userId))
+        return Results.Unauthorized();
+
+    var updated = await auth.UpdateProfileAsync(userId, req.FullName);
+    if (updated is null)
+        return Results.BadRequest(new AuthApiResponse(false, "Please enter a valid display name."));
+
+    await SignInUserAsync(ctx, updated);
+    return Results.Ok(new AuthApiResponse(true, null));
+}).RequireAuthorization();
+
+app.MapPost("/api/auth/logout", async (HttpContext ctx) =>
+{
+    if (ctx.Request.Headers["X-Momentum-Auth"] != "1")
+        return Results.BadRequest(new AuthApiResponse(false, "Invalid request origin."));
+
+    await ctx.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+    return Results.Ok(new AuthApiResponse(true, null));
+});
 
 app.MapStaticAssets();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 
 app.Run();
+
+static async Task SignInUserAsync(HttpContext ctx, AppUser user)
+{
+    var claims = new List<Claim>
+    {
+        new(ClaimTypes.NameIdentifier, user.Id.ToString()),
+        new(ClaimTypes.Email, user.Email),
+        new(ClaimTypes.Name, user.FullName)
+    };
+
+    var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
+    var principal = new ClaimsPrincipal(identity);
+    await ctx.SignInAsync(
+        CookieAuthenticationDefaults.AuthenticationScheme,
+        principal,
+        new AuthenticationProperties
+        {
+            IsPersistent = true,
+            ExpiresUtc = DateTimeOffset.UtcNow.AddDays(14)
+        });
+}
+
+internal sealed record LoginRequest(string Email, string Password);
+internal sealed record SignupRequest(string FullName, string Email, string Password);
+internal sealed record UpdateProfileRequest(string FullName);
+internal sealed record AuthApiResponse(bool Ok, string? Error);
