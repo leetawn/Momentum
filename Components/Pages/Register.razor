@@ -6,10 +6,10 @@
 
 <PageTitle>Sign up | Momentum</PageTitle>
 
-<div class="space-y-7">
+<div class="space-y-5">
     <div>
         <h1 class="font-serif text-4xl font-normal tracking-[-0.02em] text-black">Create your account.</h1>
-        <p class="text-sm text-[#6F6F6F] mt-2">Set up your personal workspace for calm, energy-aligned focus.</p>
+        <p class="text-sm text-[#6F6F6F] mt-1.5">Set up your personal workspace for calm, energy-aligned focus.</p>
     </div>
 
     @if (_existingUser is not null)
@@ -41,7 +41,7 @@
         </div>
     }
 
-    <form @onsubmit="HandleRegisterAsync" @onsubmit:preventDefault class="space-y-4">
+    <form @onsubmit="HandleRegisterAsync" @onsubmit:preventDefault class="space-y-3.5">
         <div>
             <label for="reg-name" class="block text-xs font-medium text-[#555555] mb-1.5">Full Name</label>
             <input id="reg-name"
@@ -50,7 +50,7 @@
                    autocomplete="name"
                    @bind="_fullName"
                    placeholder="Your full name"
-                   class="w-full px-4 py-3 rounded-xl border border-[#CFD5C8] text-sm focus:outline-none focus:border-[#485C11] focus:ring-2 focus:ring-[#DFECC6] transition-all" />
+                   class="w-full px-4 py-2.5 rounded-xl border border-[#CFD5C8] text-sm focus:outline-none focus:border-[#485C11] focus:ring-2 focus:ring-[#DFECC6] transition-all" />
         </div>
 
         <div>
@@ -61,75 +61,69 @@
                    autocomplete="email"
                    @bind="_email"
                    placeholder="you@example.com"
-                   class="w-full px-4 py-3 rounded-xl border border-[#CFD5C8] text-sm focus:outline-none focus:border-[#485C11] focus:ring-2 focus:ring-[#DFECC6] transition-all" />
+                   class="w-full px-4 py-2.5 rounded-xl border border-[#CFD5C8] text-sm focus:outline-none focus:border-[#485C11] focus:ring-2 focus:ring-[#DFECC6] transition-all" />
         </div>
 
         <div>
-            <div class="flex items-center justify-between mb-1.5">
-                <label for="reg-password" class="block text-xs font-medium text-[#555555]">Password</label>
-                <button type="button"
-                        @onclick="() => _showPassword = !_showPassword"
-                        class="text-[11px] font-medium text-[#6F6F6F] hover:text-black cursor-pointer">
-                    @(_showPassword ? "Hide" : "Show")
-                </button>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label for="reg-password" class="block text-xs font-medium text-[#555555]">Password</label>
+                        <button type="button"
+                                @onclick="() => _showPassword = !_showPassword"
+                                class="text-[11px] font-medium text-[#6F6F6F] hover:text-black cursor-pointer">
+                            @(_showPassword ? "Hide" : "Show")
+                        </button>
+                    </div>
+                    <input id="reg-password"
+                           type="@(_showPassword ? "text" : "password")"
+                           required
+                           minlength="6"
+                           autocomplete="new-password"
+                           @bind="_password"
+                           @bind:event="oninput"
+                           placeholder="6+ characters"
+                           class="w-full px-4 py-2.5 rounded-xl border border-[#CFD5C8] text-sm focus:outline-none focus:border-[#485C11] focus:ring-2 focus:ring-[#DFECC6] transition-all" />
+                </div>
+
+                <div>
+                    <label for="reg-confirm" class="block text-xs font-medium text-[#555555] mb-1.5">Confirm Password</label>
+                    <input id="reg-confirm"
+                           type="@(_showPassword ? "text" : "password")"
+                           required
+                           minlength="6"
+                           autocomplete="new-password"
+                           @bind="_confirmPassword"
+                           @bind:event="oninput"
+                           placeholder="Re-enter password"
+                           class="w-full px-4 py-2.5 rounded-xl border border-[#CFD5C8] text-sm focus:outline-none focus:border-[#485C11] focus:ring-2 focus:ring-[#DFECC6] transition-all" />
+                </div>
             </div>
-            <input id="reg-password"
-                   type="@(_showPassword ? "text" : "password")"
-                   required
-                   minlength="6"
-                   autocomplete="new-password"
-                   @bind="_password"
-                   @bind:event="oninput"
-                   placeholder="At least 6 characters"
-                   class="w-full px-4 py-3 rounded-xl border border-[#CFD5C8] text-sm focus:outline-none focus:border-[#485C11] focus:ring-2 focus:ring-[#DFECC6] transition-all" />
-            <p class="text-[11px] mt-1 @(_password.Length >= 6 ? "text-[#485C11] font-medium" : "text-[#6F6F6F]")">
-                At least 6 characters
-            </p>
-        </div>
 
-        <div>
-            <label for="reg-confirm" class="block text-xs font-medium text-[#555555] mb-1.5">Confirm Password</label>
-            <input id="reg-confirm"
-                   type="@(_showPassword ? "text" : "password")"
-                   required
-                   minlength="6"
-                   autocomplete="new-password"
-                   @bind="_confirmPassword"
-                   @bind:event="oninput"
-                   placeholder="Re-enter your password"
-                   class="w-full px-4 py-3 rounded-xl border border-[#CFD5C8] text-sm focus:outline-none focus:border-[#485C11] focus:ring-2 focus:ring-[#DFECC6] transition-all" />
-            @if (!string.IsNullOrEmpty(_confirmPassword))
-            {
-                <p class="text-[11px] mt-1 @(_confirmPassword == _password ? "text-[#485C11] font-medium" : "text-rose-600")">
-                    @(_confirmPassword == _password ? "Passwords match" : "Passwords do not match yet")
-                </p>
-            }
-        </div>
-
-        <div>
-            <span class="block text-xs font-medium text-[#555555]">Daily focus target</span>
-            <p class="text-[11px] text-[#6F6F6F] mt-0.5 mb-2">Focused minutes you aim for per day. You can adjust this anytime.</p>
-            <div class="grid grid-cols-4 gap-2">
-                @foreach (var mins in new[] { 60, 90, 120, 180 })
+            <div class="min-h-[16px] mt-1.5">
+                @if (!string.IsNullOrEmpty(_confirmPassword))
                 {
-                    var selected = _dailyGoalMinutes == mins;
-                    <button type="button"
-                            @onclick="() => _dailyGoalMinutes = mins"
-                            class="py-2 rounded-full text-xs tabular-nums transition-colors cursor-pointer @(selected ? "bg-[#DFECC6] text-[#1E2606] font-semibold" : "bg-[#F6F8F3] text-[#555555] hover:bg-[#EDF1E5]")">
-                        @(mins)m
-                    </button>
+                    <p class="text-[11px] @(_confirmPassword == _password ? "text-[#485C11] font-medium" : "text-rose-600")">
+                        @(_confirmPassword == _password ? "Passwords match" : "Passwords do not match yet")
+                    </p>
+                }
+                else
+                {
+                    <p class="text-[11px] @(_password.Length >= 6 ? "text-[#485C11] font-medium" : "text-[#6F6F6F]")">
+                        At least 6 characters
+                    </p>
                 }
             </div>
         </div>
 
         <button type="submit"
                 disabled="@_submitting"
-                class="w-full py-3.5 px-6 rounded-full bg-[#485C11] hover:bg-[#3A4B0D] text-white text-sm font-semibold transition-colors cursor-pointer disabled:opacity-50">
+                class="w-full py-3 px-6 rounded-full bg-[#485C11] hover:bg-[#3A4B0D] text-white text-sm font-semibold transition-colors cursor-pointer disabled:opacity-50">
             @(_submitting ? "Creating account..." : "Create account")
         </button>
     </form>
 
-    <div class="pt-5 border-t border-[#E9E9E9] flex items-center justify-between gap-3">
+    <div class="pt-4 border-t border-[#E9E9E9] flex items-center justify-between gap-3">
         <span class="text-xs text-[#6F6F6F]">Already have an account?</span>
         <a href="@LoginHref"
            class="px-4 py-2 rounded-full bg-[#F4F6F0] hover:bg-[#DFECC6] text-[#1E2606] text-xs font-semibold transition-colors">

@@ -5,10 +5,10 @@
 
 <PageTitle>Log in | Momentum</PageTitle>
 
-<div class="space-y-7">
+<div class="space-y-5">
     <div>
         <h1 class="font-serif text-4xl font-normal tracking-[-0.02em] text-black">Welcome back.</h1>
-        <p class="text-sm text-[#6F6F6F] mt-2">Log in to your workspace to pick up where you left off.</p>
+        <p class="text-sm text-[#6F6F6F] mt-1.5">Log in to your workspace to pick up where you left off.</p>
     </div>
 
     @if (_existingUser is not null)
@@ -40,7 +40,7 @@
         </div>
     }
 
-    <form @onsubmit="HandleLoginAsync" @onsubmit:preventDefault class="space-y-4">
+    <form @onsubmit="HandleLoginAsync" @onsubmit:preventDefault class="space-y-3.5">
         <div>
             <label for="login-email" class="block text-xs font-medium text-[#555555] mb-1.5">Email</label>
             <input id="login-email"
@@ -49,7 +49,7 @@
                    autocomplete="email"
                    @bind="_email"
                    placeholder="you@example.com"
-                   class="w-full px-4 py-3 rounded-xl border border-[#CFD5C8] text-sm focus:outline-none focus:border-[#485C11] focus:ring-2 focus:ring-[#DFECC6] transition-all" />
+                   class="w-full px-4 py-2.5 rounded-xl border border-[#CFD5C8] text-sm focus:outline-none focus:border-[#485C11] focus:ring-2 focus:ring-[#DFECC6] transition-all" />
         </div>
 
         <div>
@@ -67,7 +67,7 @@
                    autocomplete="current-password"
                    @bind="_password"
                    placeholder="Enter your password"
-                   class="w-full px-4 py-3 rounded-xl border border-[#CFD5C8] text-sm focus:outline-none focus:border-[#485C11] focus:ring-2 focus:ring-[#DFECC6] transition-all" />
+                   class="w-full px-4 py-2.5 rounded-xl border border-[#CFD5C8] text-sm focus:outline-none focus:border-[#485C11] focus:ring-2 focus:ring-[#DFECC6] transition-all" />
         </div>
 
         <label for="login-remember" class="inline-flex items-center gap-2 text-xs text-[#555555] cursor-pointer select-none">
@@ -80,12 +80,12 @@
 
         <button type="submit"
                 disabled="@_submitting"
-                class="w-full py-3.5 px-6 rounded-full bg-[#485C11] hover:bg-[#3A4B0D] text-white text-sm font-semibold transition-colors cursor-pointer disabled:opacity-50">
+                class="w-full py-3 px-6 rounded-full bg-[#485C11] hover:bg-[#3A4B0D] text-white text-sm font-semibold transition-colors cursor-pointer disabled:opacity-50">
             @(_submitting ? "Logging in..." : "Log in")
         </button>
     </form>
 
-    <div class="pt-5 border-t border-[#E9E9E9] flex items-center justify-between gap-3">
+    <div class="pt-4 border-t border-[#E9E9E9] flex items-center justify-between gap-3">
         <span class="text-xs text-[#6F6F6F]">New to Momentum?</span>
         <a href="@RegisterHref"
            class="px-4 py-2 rounded-full bg-[#F4F6F0] hover:bg-[#DFECC6] text-[#1E2606] text-xs font-semibold transition-colors">
