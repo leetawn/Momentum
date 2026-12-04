@@ -1,4 +1,5 @@
 @inherits LayoutComponentBase
+@inject IJSRuntime JS
 
 <div class="min-h-screen flex flex-col bg-white text-[#111111]">
     <!-- Editorial Top Navigation -->
@@ -16,18 +17,31 @@
 
             <AuthorizeView>
                 <Authorized>
-                    <a href="/dashboard"
-                       class="px-5 py-3 rounded-full bg-[#485C11] hover:bg-[#3A4B0D] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors">
-                        <span>Open Workspace</span>
-                        <span aria-hidden="true">&#8599;</span>
-                    </a>
+                    <div class="flex items-center gap-5">
+                        <button type="button"
+                                @onclick="SignOutAsync"
+                                class="text-xs font-semibold text-[#6F6F6F] hover:text-black transition-colors cursor-pointer">
+                            Sign out
+                        </button>
+                        <a href="/dashboard"
+                           class="px-5 py-3 rounded-full bg-[#485C11] hover:bg-[#3A4B0D] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors">
+                            <span>Open Workspace</span>
+                            <span aria-hidden="true">&#8599;</span>
+                        </a>
+                    </div>
                 </Authorized>
                 <NotAuthorized>
-                    <a href="/login"
-                       class="px-5 py-3 rounded-full bg-[#485C11] hover:bg-[#3A4B0D] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors">
-                        <span>Get Started</span>
-                        <span aria-hidden="true">&#8599;</span>
-                    </a>
+                    <div class="flex items-center gap-5">
+                        <a href="/login"
+                           class="text-xs font-semibold text-black hover:text-[#485C11] transition-colors">
+                            Log in
+                        </a>
+                        <a href="/register"
+                           class="px-5 py-2.5 rounded-full bg-[#485C11] hover:bg-[#3A4B0D] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors">
+                            <span>Register</span>
+                            <span aria-hidden="true">&#8599;</span>
+                        </a>
+                    </div>
                 </NotAuthorized>
             </AuthorizeView>
         </div>
@@ -55,3 +69,11 @@
     <span>An unhandled error has occurred.</span>
     <a href="." class="underline font-medium text-[#DFECC6]">Reload</a>
 </div>
+
+@code {
+    private async Task SignOutAsync()
+    {
+        await JS.InvokeVoidAsync("momentum.submitAuth", "/api/auth/logout", new { });
+        await JS.InvokeVoidAsync("momentum.navigateHard", "/");
+    }
+}

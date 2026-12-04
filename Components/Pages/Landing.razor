@@ -255,17 +255,20 @@
             Built with per-user workspace isolation and ready for your Supabase database.
         </p>
         <div class="pt-2 space-y-3">
-            <a href="/login"
+            <a href="/register"
                class="inline-flex items-center gap-2 px-7 py-3.5 rounded-full bg-[#485C11] hover:bg-[#3A4B0D] text-white text-xs font-semibold transition-colors">
-                <span>Enter Workspace</span>
+                <span>Create an Account</span>
                 <span aria-hidden="true">&#8599;</span>
             </a>
-            <div>
+            <div class="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs text-[#6F6F6F]">
+                <span>Already have an account?</span>
+                <a href="/login" class="font-semibold text-[#485C11] hover:underline">Log in</a>
+                <span>or</span>
                 <button type="button"
                         disabled="@_demoLoading"
                         @onclick="StartDemoAsync"
-                        class="text-xs text-[#6F6F6F] hover:text-black underline underline-offset-4 cursor-pointer disabled:opacity-50">
-                    @(_demoLoading ? "Opening demo workspace..." : "Or try the interactive demo right away")
+                        class="underline underline-offset-4 hover:text-black cursor-pointer disabled:opacity-50">
+                    @(_demoLoading ? "opening demo workspace..." : "try the interactive demo")
                 </button>
             </div>
         </div>

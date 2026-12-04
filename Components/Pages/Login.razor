@@ -1,14 +1,37 @@
 @page "/login"
 @layout AuthLayout
 @inject IJSRuntime JS
+@inject CurrentUserService CurrentUser
 
-<PageTitle>Sign in | Momentum</PageTitle>
+<PageTitle>Log in | Momentum</PageTitle>
 
-<div class="space-y-8">
+<div class="space-y-7">
     <div>
         <h1 class="font-serif text-4xl font-normal tracking-[-0.02em] text-black">Welcome back.</h1>
-        <p class="text-sm text-[#6F6F6F] mt-2">Sign in to your workspace or explore the demo.</p>
+        <p class="text-sm text-[#6F6F6F] mt-2">Log in to your workspace to pick up where you left off.</p>
     </div>
+
+    @if (_existingUser is not null)
+    {
+        <div class="rounded-2xl bg-[#F6F8F3] p-4 space-y-3">
+            <div class="text-xs text-[#555555]">
+                Signed in as <span class="font-semibold text-black">@_existingUser.FullName</span>
+                <span class="block text-[11px] text-[#6F6F6F] mt-0.5">@_existingUser.Email</span>
+            </div>
+            <div class="flex items-center gap-3">
+                <a href="@SafeDestination"
+                   class="px-4 py-1.5 rounded-full bg-[#485C11] hover:bg-[#3A4B0D] text-white text-xs font-semibold transition-colors">
+                    Open workspace
+                </a>
+                <button type="button"
+                        disabled="@_submitting"
+                        @onclick="HandleSignOutAsync"
+                        class="text-xs font-medium text-[#6F6F6F] hover:text-black cursor-pointer disabled:opacity-50">
+                    Sign out
+                </button>
+            </div>
+        </div>
+    }
 
     @if (!string.IsNullOrEmpty(_error))
     {
@@ -17,29 +40,48 @@
         </div>
     }
 
-    <form @onsubmit="HandleLoginAsync" class="space-y-4">
+    <form @onsubmit="HandleLoginAsync" @onsubmit:preventDefault class="space-y-4">
         <div>
-            <label class="block text-xs font-medium text-[#555555] mb-1.5">Email</label>
-            <input type="email"
+            <label for="login-email" class="block text-xs font-medium text-[#555555] mb-1.5">Email</label>
+            <input id="login-email"
+                   type="email"
                    required
+                   autocomplete="email"
                    @bind="_email"
                    placeholder="you@example.com"
                    class="w-full px-3.5 py-2.5 rounded-xl border border-[#DCDCDC] text-sm focus:outline-none focus:border-[#485C11]" />
         </div>
 
         <div>
-            <label class="block text-xs font-medium text-[#555555] mb-1.5">Password</label>
-            <input type="password"
+            <div class="flex items-center justify-between mb-1.5">
+                <label for="login-password" class="block text-xs font-medium text-[#555555]">Password</label>
+                <button type="button"
+                        @onclick="() => _showPassword = !_showPassword"
+                        class="text-[11px] font-medium text-[#6F6F6F] hover:text-black cursor-pointer">
+                    @(_showPassword ? "Hide" : "Show")
+                </button>
+            </div>
+            <input id="login-password"
+                   type="@(_showPassword ? "text" : "password")"
                    required
+                   autocomplete="current-password"
                    @bind="_password"
                    placeholder="Enter your password"
                    class="w-full px-3.5 py-2.5 rounded-xl border border-[#DCDCDC] text-sm focus:outline-none focus:border-[#485C11]" />
         </div>
 
+        <label for="login-remember" class="inline-flex items-center gap-2 text-xs text-[#555555] cursor-pointer select-none">
+            <input id="login-remember"
+                   type="checkbox"
+                   @bind="_rememberMe"
+                   class="rounded border-[#DCDCDC] accent-[#485C11]" />
+            <span>Keep me signed in for 14 days</span>
+        </label>
+
         <button type="submit"
                 disabled="@_submitting"
                 class="w-full py-3 px-5 rounded-full bg-[#485C11] hover:bg-[#3A4B0D] text-white text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50">
-            @(_submitting ? "Signing in..." : "Sign in")
+            @(_submitting ? "Logging in..." : "Log in")
         </button>
     </form>
 
@@ -47,7 +89,7 @@
         <button type="button"
                 disabled="@_submitting"
                 @onclick="HandleDemoLoginAsync"
-                class="w-full py-2.5 px-5 rounded-full bg-[#DFECC6] hover:bg-[#D2E3B3] text-[#1E2606] text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50">
+                class="w-full py-2.5 px-5 rounded-full bg-[#F6F8F3] hover:bg-[#DFECC6] text-[#1E2606] text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50">
             Continue with demo workspace
         </button>
         <p class="text-center text-[11px] text-[#6F6F6F]">
@@ -57,7 +99,7 @@
 
     <p class="text-xs text-[#6F6F6F]">
         New to Momentum?
-        <a href="/signup" class="font-semibold text-[#485C11] hover:underline ml-1">Create an account</a>
+        <a href="@RegisterHref" class="font-semibold text-[#485C11] hover:underline ml-1">Create an account</a>
     </p>
 </div>
 
@@ -65,8 +107,11 @@
     [SupplyParameterFromQuery(Name = "returnUrl")]
     public string? ReturnUrl { get; set; }
 
+    private AppUser? _existingUser;
     private string _email = string.Empty;
     private string _password = string.Empty;
+    private bool _rememberMe = true;
+    private bool _showPassword;
     private string? _error;
     private bool _submitting;
 
@@ -74,6 +119,16 @@
         !string.IsNullOrWhiteSpace(ReturnUrl) && ReturnUrl.StartsWith('/') && !ReturnUrl.StartsWith("//")
             ? ReturnUrl
             : "/dashboard";
+
+    private string RegisterHref =>
+        !string.IsNullOrWhiteSpace(ReturnUrl)
+            ? $"/register?returnUrl={Uri.EscapeDataString(ReturnUrl)}"
+            : "/register";
+
+    protected override async Task OnInitializedAsync()
+    {
+        _existingUser = await CurrentUser.GetCurrentUserAsync();
+    }
 
     private async Task HandleLoginAsync()
     {
@@ -83,7 +138,8 @@
         var res = await JS.InvokeAsync<AuthResult>("momentum.submitAuth", "/api/auth/login", new
         {
             email = _email,
-            password = _password
+            password = _password,
+            rememberMe = _rememberMe
         });
 
         if (res.Ok)
@@ -110,6 +166,13 @@
 
         _error = res.Error ?? "Could not start demo workspace.";
         _submitting = false;
+    }
+
+    private async Task HandleSignOutAsync()
+    {
+        _submitting = true;
+        await JS.InvokeVoidAsync("momentum.submitAuth", "/api/auth/logout", new { });
+        await JS.InvokeVoidAsync("momentum.navigateHard", "/login");
     }
 
     private sealed class AuthResult

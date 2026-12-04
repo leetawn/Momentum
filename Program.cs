@@ -61,22 +61,12 @@ app.MapPost("/api/auth/login", async (HttpContext ctx, LoginRequest req, IAuthSe
     if (!succeeded || user is null)
         return Results.BadRequest(new AuthApiResponse(false, error ?? "Sign in failed."));
 
-    await SignInUserAsync(ctx, user);
+    await SignInUserAsync(ctx, user, req.RememberMe);
     return Results.Ok(new AuthApiResponse(true, null));
 });
 
-app.MapPost("/api/auth/signup", async (HttpContext ctx, SignupRequest req, IAuthService auth) =>
-{
-    if (ctx.Request.Headers["X-Momentum-Auth"] != "1")
-        return Results.BadRequest(new AuthApiResponse(false, "Invalid request origin."));
-
-    var (succeeded, error, user) = await auth.RegisterAsync(req.FullName, req.Email, req.Password);
-    if (!succeeded || user is null)
-        return Results.BadRequest(new AuthApiResponse(false, error ?? "Registration failed."));
-
-    await SignInUserAsync(ctx, user);
-    return Results.Ok(new AuthApiResponse(true, null));
-});
+app.MapPost("/api/auth/register", HandleRegistrationAsync);
+app.MapPost("/api/auth/signup", HandleRegistrationAsync);
 
 app.MapPost("/api/auth/demo", async (HttpContext ctx, IAuthService auth) =>
 {
@@ -120,7 +110,27 @@ app.MapRazorComponents<App>()
 
 app.Run();
 
-static async Task SignInUserAsync(HttpContext ctx, AppUser user)
+static async Task<IResult> HandleRegistrationAsync(
+    HttpContext ctx,
+    SignupRequest req,
+    IAuthService auth,
+    InMemoryDataStore dataStore)
+{
+    if (ctx.Request.Headers["X-Momentum-Auth"] != "1")
+        return Results.BadRequest(new AuthApiResponse(false, "Invalid request origin."));
+
+    var (succeeded, error, user) = await auth.RegisterAsync(req.FullName, req.Email, req.Password);
+    if (!succeeded || user is null)
+        return Results.BadRequest(new AuthApiResponse(false, error ?? "Registration failed."));
+
+    if (req.DailyGoalMinutes > 0)
+        dataStore.SetDailyGoal(user.Id, req.DailyGoalMinutes);
+
+    await SignInUserAsync(ctx, user, isPersistent: true);
+    return Results.Ok(new AuthApiResponse(true, null));
+}
+
+static async Task SignInUserAsync(HttpContext ctx, AppUser user, bool isPersistent = true)
 {
     var claims = new List<Claim>
     {
@@ -131,17 +141,24 @@ static async Task SignInUserAsync(HttpContext ctx, AppUser user)
 
     var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
     var principal = new ClaimsPrincipal(identity);
-    await ctx.SignInAsync(
-        CookieAuthenticationDefaults.AuthenticationScheme,
-        principal,
-        new AuthenticationProperties
+    var authProperties = isPersistent
+        ? new AuthenticationProperties
         {
             IsPersistent = true,
             ExpiresUtc = DateTimeOffset.UtcNow.AddDays(14)
-        });
+        }
+        : new AuthenticationProperties
+        {
+            IsPersistent = false
+        };
+
+    await ctx.SignInAsync(
+        CookieAuthenticationDefaults.AuthenticationScheme,
+        principal,
+        authProperties);
 }
 
-internal sealed record LoginRequest(string Email, string Password);
-internal sealed record SignupRequest(string FullName, string Email, string Password);
+internal sealed record LoginRequest(string Email, string Password, bool RememberMe = true);
+internal sealed record SignupRequest(string FullName, string Email, string Password, int DailyGoalMinutes = 120);
 internal sealed record UpdateProfileRequest(string FullName);
 internal sealed record AuthApiResponse(bool Ok, string? Error);

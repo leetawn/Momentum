@@ -1,15 +1,31 @@
 @inherits LayoutComponentBase
+@implements IDisposable
+@inject NavigationManager Nav
 
 <div class="min-h-screen bg-white text-[#111111] grid grid-cols-1 lg:grid-cols-12">
     <!-- Left Form Column -->
     <div class="lg:col-span-6 flex flex-col justify-between p-8 sm:p-12 lg:p-16">
-        <header>
+        <header class="flex items-center justify-between gap-4">
             <a href="/" class="text-2xl font-bold tracking-tight text-black">
                 Momentum
             </a>
+            <a href="/" class="text-xs font-medium text-[#6F6F6F] hover:text-black transition-colors">
+                &larr; Back to home
+            </a>
         </header>
 
-        <main class="w-full max-w-sm mx-auto my-12">
+        <main class="w-full max-w-sm mx-auto my-10">
+            <div class="inline-flex p-1 rounded-full bg-[#F6F8F3] mb-8" role="tablist" aria-label="Authentication mode">
+                <a href="@LoginTabHref"
+                   class="px-5 py-1.5 rounded-full text-xs transition-colors @(IsRegisterRoute ? "text-[#6F6F6F] hover:text-black font-medium" : "bg-[#DFECC6] text-[#1E2606] font-semibold")">
+                    Log in
+                </a>
+                <a href="@RegisterTabHref"
+                   class="px-5 py-1.5 rounded-full text-xs transition-colors @(IsRegisterRoute ? "bg-[#DFECC6] text-[#1E2606] font-semibold" : "text-[#6F6F6F] hover:text-black font-medium")">
+                    Register
+                </a>
+            </div>
+
             @Body
         </main>
 
@@ -25,9 +41,12 @@
                  alt="Sunlit studio workspace with forest green chairs and tall windows"
                  class="absolute inset-0 w-full h-full object-cover" />
             <div class="absolute inset-0 bg-black/35"></div>
-            <div class="relative z-10 h-full flex flex-col justify-end p-10">
+            <div class="relative z-10 h-full flex flex-col justify-end p-10 space-y-2">
                 <p class="font-serif text-3xl text-white leading-snug max-w-sm">
                     Pace your work to match your mind.
+                </p>
+                <p class="text-xs text-white/85 max-w-xs">
+                    Private per-user tasks, focus sessions, and daily energy insights.
                 </p>
             </div>
         </div>
@@ -38,3 +57,44 @@
     <span>An unhandled error has occurred.</span>
     <a href="." class="underline font-medium text-[#DFECC6]">Reload</a>
 </div>
+
+@code {
+    private bool IsRegisterRoute
+    {
+        get
+        {
+            var rel = Nav.ToBaseRelativePath(Nav.Uri).Split('?')[0].Trim('/');
+            return rel.StartsWith("register", StringComparison.OrdinalIgnoreCase)
+                || rel.StartsWith("signup", StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
+    private string ReturnUrlSuffix
+    {
+        get
+        {
+            var query = Nav.ToAbsoluteUri(Nav.Uri).Query;
+            return !string.IsNullOrEmpty(query) && query.Contains("returnUrl=", StringComparison.OrdinalIgnoreCase)
+                ? query
+                : string.Empty;
+        }
+    }
+
+    private string LoginTabHref => $"/login{ReturnUrlSuffix}";
+    private string RegisterTabHref => $"/register{ReturnUrlSuffix}";
+
+    protected override void OnInitialized()
+    {
+        Nav.LocationChanged += HandleLocationChanged;
+    }
+
+    private void HandleLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
+    {
+        InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        Nav.LocationChanged -= HandleLocationChanged;
+    }
+}
