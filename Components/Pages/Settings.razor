@@ -6,30 +6,30 @@
 @inject ITaskRepository Repository
 @inject IJSRuntime JS
 
-<PageTitle>Settings | Momentum</PageTitle>
+<PageTitle>SETTINGS // MOMENTUM</PageTitle>
 
 <div class="max-w-2xl space-y-6">
     <div>
-        <h1 class="text-2xl font-semibold tracking-tight text-neutral-900">Settings</h1>
-        <p class="text-sm text-neutral-500 mt-1">Manage your profile, workspace defaults, and Supabase integration status.</p>
+        <h1 class="font-pixel text-xl uppercase tracking-wide text-[#EAEFEA]">Settings</h1>
+        <p class="text-xs text-[#8E988E] mt-1">Manage your profile, workspace defaults, and Supabase integration status.</p>
     </div>
 
     <!-- Profile -->
-    <section class="bg-white rounded-xl border border-neutral-200 p-6 space-y-5">
-        <div class="flex items-center justify-between border-b border-neutral-100 pb-4">
+    <section class="bg-[#101210] border border-[#262C26] p-6 space-y-5 rounded-none">
+        <div class="flex items-center justify-between border-b border-[#222722] pb-4">
             <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-full bg-neutral-900 text-white text-xs font-semibold flex items-center justify-center shrink-0">
+                <div class="w-10 h-10 border-2 border-[#CCFF00] bg-[#0A0B0A] text-[#CCFF00] font-pixel text-xs flex items-center justify-center shrink-0 rounded-none">
                     @(_user?.Initials ?? "M")
                 </div>
                 <div>
-                    <h2 class="text-sm font-semibold text-neutral-900">@(_user?.FullName ?? "Momentum User")</h2>
-                    <p class="text-xs text-neutral-500">@(_user?.Email ?? "")</p>
+                    <h2 class="text-sm font-semibold text-[#EAEFEA]">@(_user?.FullName ?? "Momentum User")</h2>
+                    <p class="text-xs text-[#8E988E]">@(_user?.Email ?? "")</p>
                 </div>
             </div>
 
             @if (_user is not null)
             {
-                <span class="font-mono text-[11px] text-neutral-400 hidden sm:inline">
+                <span class="font-mono text-[11px] text-[#566056] hidden sm:inline">
                     @_user.Id.ToString()[..8]
                 </span>
             }
@@ -37,54 +37,54 @@
 
         <div class="space-y-4">
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:items-center">
-                <label class="text-xs font-medium text-neutral-600">Display Name</label>
+                <label class="font-pixel text-[11px] uppercase text-[#8E988E]">Display Name</label>
                 <div class="sm:col-span-2 flex items-center gap-2">
                     <input type="text"
                            @bind="_fullName"
                            placeholder="Your name"
-                           class="flex-1 px-3 py-1.5 rounded-lg border border-neutral-200 text-sm focus:outline-none focus:border-neutral-900" />
+                           class="flex-1 px-3 py-1.5 bg-[#0A0B0A] border border-[#262C26] text-sm text-[#EAEFEA] focus:outline-none focus:border-[#CCFF00] rounded-none" />
                     <button type="button"
                             disabled="@_savingProfile"
                             @onclick="SaveProfileAsync"
-                            class="px-3.5 py-1.5 rounded-lg bg-neutral-900 text-white text-xs font-medium hover:bg-neutral-800 transition-colors cursor-pointer disabled:opacity-50">
+                            class="px-3.5 py-1.5 bg-[#CCFF00] text-[#0A0B0A] font-pixel text-xs uppercase hover:bg-[#D8FF33] transition-colors cursor-pointer disabled:opacity-50 rounded-none">
                         @(_savingProfile ? "Saving..." : "Save")
                     </button>
                 </div>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:items-center">
-                <span class="text-xs font-medium text-neutral-600">Email</span>
-                <span class="sm:col-span-2 text-xs text-neutral-500">@(_user?.Email ?? "")</span>
+                <span class="font-pixel text-[11px] uppercase text-[#8E988E]">Email</span>
+                <span class="sm:col-span-2 text-xs text-[#EAEFEA]">@(_user?.Email ?? "")</span>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:items-center">
-                <span class="text-xs font-medium text-neutral-600">Account ID</span>
-                <span class="sm:col-span-2 font-mono text-[11px] text-neutral-500 break-all">@(_user?.Id.ToString() ?? "")</span>
+                <span class="font-pixel text-[11px] uppercase text-[#8E988E]">Account ID</span>
+                <span class="sm:col-span-2 font-mono text-[11px] text-[#8E988E] break-all">@(_user?.Id.ToString() ?? "")</span>
             </div>
 
             @if (!string.IsNullOrEmpty(_profileNotice))
             {
-                <p class="text-xs text-neutral-600 pt-1">@_profileNotice</p>
+                <p class="text-xs text-[#CCFF00] pt-1">@_profileNotice</p>
             }
         </div>
     </section>
 
     <!-- Workspace Defaults -->
-    <section class="bg-white rounded-xl border border-neutral-200 p-6 space-y-4">
+    <section class="bg-[#101210] border border-[#262C26] p-6 space-y-4 rounded-none">
         <div>
-            <h2 class="text-sm font-semibold text-neutral-900">Workspace Defaults</h2>
-            <p class="text-xs text-neutral-500 mt-0.5">Configure your daily focus target across the dashboard and analytics.</p>
+            <h2 class="font-pixel text-xs uppercase text-[#EAEFEA]">Workspace Defaults</h2>
+            <p class="text-xs text-[#8E988E] mt-1">Configure your daily focus target across the dashboard and analytics.</p>
         </div>
 
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-neutral-100">
-            <span class="text-xs font-medium text-neutral-700">Daily Focus Goal</span>
-            <div class="inline-flex items-center gap-1 p-1 rounded-lg bg-neutral-100 self-start sm:self-auto">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-[#222722]">
+            <span class="font-pixel text-[11px] uppercase text-[#8E988E]">Daily Focus Goal</span>
+            <div class="inline-flex items-center gap-1 p-1 bg-[#0A0B0A] border border-[#262C26] self-start sm:self-auto rounded-none">
                 @foreach (var goal in new[] { 90, 120, 180, 240 })
                 {
                     var selected = Repository.DailyGoalMinutes == goal;
                     <button type="button"
                             @onclick="() => Repository.SetDailyGoalMinutes(goal)"
-                            class="px-3 py-1 rounded-md text-xs font-mono tabular-nums font-medium transition-colors cursor-pointer @(selected ? "bg-white text-neutral-900 shadow-xs font-semibold" : "text-neutral-600 hover:text-neutral-900")">
+                            class="px-3 py-1 text-xs font-mono tabular-nums font-medium transition-colors cursor-pointer rounded-none @(selected ? "bg-[#CCFF00] text-[#0A0B0A] font-semibold" : "text-[#8E988E] hover:text-[#EAEFEA]")">
                         @(goal)m
                     </button>
                 }
@@ -93,44 +93,44 @@
     </section>
 
     <!-- Supabase Readiness -->
-    <section class="bg-white rounded-xl border border-neutral-200 p-6 space-y-4">
+    <section class="bg-[#101210] border border-[#262C26] p-6 space-y-4 rounded-none">
         <div class="flex items-center justify-between">
             <div>
-                <h2 class="text-sm font-semibold text-neutral-900">Database and Auth Provider</h2>
-                <p class="text-xs text-neutral-500 mt-0.5">Prepared for Supabase Auth and Postgres with Row-Level Security.</p>
+                <h2 class="font-pixel text-xs uppercase text-[#EAEFEA]">Database and Auth Provider</h2>
+                <p class="text-xs text-[#8E988E] mt-1">Prepared for Supabase Auth and Postgres with Row-Level Security.</p>
             </div>
-            <span class="font-mono text-[11px] font-medium @(AuthService.IsSupabaseConfigured ? "text-emerald-700" : "text-neutral-500")">
-                @(AuthService.IsSupabaseConfigured ? "Supabase Configured" : "Local Memory Mode")
+            <span class="font-pixel text-[11px] uppercase @(AuthService.IsSupabaseConfigured ? "text-[#CCFF00]" : "text-[#00E5FF]")">
+                @(AuthService.IsSupabaseConfigured ? "Supabase Ready" : "Local Memory")
             </span>
         </div>
 
-        <div class="border border-neutral-200 rounded-lg divide-y divide-neutral-100 text-xs">
+        <div class="border border-[#262C26] bg-[#0A0B0A] divide-y divide-[#222722] text-xs rounded-none">
             <div class="px-4 py-2.5 flex items-center justify-between gap-3">
-                <span class="text-neutral-500">Active Storage</span>
-                <span class="font-mono text-neutral-800">@(AuthService.IsSupabaseConfigured ? "Supabase Postgres" : "InMemoryDataStore")</span>
+                <span class="text-[#8E988E]">Active Storage</span>
+                <span class="font-mono text-[#EAEFEA]">@(AuthService.IsSupabaseConfigured ? "Supabase Postgres" : "InMemoryDataStore")</span>
             </div>
             <div class="px-4 py-2.5 flex items-center justify-between gap-3">
-                <span class="text-neutral-500">Configuration Key</span>
-                <span class="font-mono text-neutral-700">appsettings.json / Supabase:Url</span>
+                <span class="text-[#8E988E]">Configuration Key</span>
+                <span class="font-mono text-[#EAEFEA]">appsettings.json / Supabase:Url</span>
             </div>
             <div class="px-4 py-2.5 flex items-center justify-between gap-3">
-                <span class="text-neutral-500">Schema Migration</span>
-                <span class="font-mono text-neutral-700">supabase/schema.sql</span>
+                <span class="text-[#8E988E]">Schema Migration</span>
+                <span class="font-mono text-[#CCFF00]">supabase/schema.sql</span>
             </div>
         </div>
     </section>
 
     <!-- Session -->
-    <section class="bg-white rounded-xl border border-neutral-200 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <section class="bg-[#101210] border border-[#262C26] p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-none">
         <div>
-            <h2 class="text-sm font-semibold text-neutral-900">Session</h2>
-            <p class="text-xs text-neutral-500 mt-0.5">Sign out of your workspace on this browser.</p>
+            <h2 class="font-pixel text-xs uppercase text-[#EAEFEA]">Session</h2>
+            <p class="text-xs text-[#8E988E] mt-1">Sign out of your workspace on this browser.</p>
         </div>
 
         <button type="button"
                 @onclick="SignOutAsync"
-                class="px-4 py-2 rounded-lg border border-neutral-200 text-xs font-medium text-neutral-700 hover:bg-neutral-100 hover:text-neutral-900 transition-colors cursor-pointer self-start sm:self-auto">
-            Sign out
+                class="px-4 py-2 border border-[#262C26] bg-[#0A0B0A] font-pixel text-xs uppercase text-[#EAEFEA] hover:border-[#CCFF00] hover:text-[#CCFF00] transition-colors cursor-pointer self-start sm:self-auto rounded-none">
+            Sign Out
         </button>
     </section>
 </div>

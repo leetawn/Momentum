@@ -3,12 +3,12 @@
 @implements IDisposable
 @inject ITaskRepository Repository
 
-<PageTitle>Progress | Momentum</PageTitle>
+<PageTitle>PROGRESS // MOMENTUM</PageTitle>
 
 <div class="space-y-6">
     <div>
-        <h1 class="text-2xl font-semibold tracking-tight text-neutral-900">Progress</h1>
-        <p class="text-sm text-neutral-500 mt-1">Review completed work, 7-day consistency, and focus rhythm.</p>
+        <h1 class="font-pixel text-xl uppercase tracking-wide text-[#EAEFEA]">Progress</h1>
+        <p class="text-xs text-[#8E988E] mt-1">Review completed work, 7-day consistency, and focus rhythm.</p>
     </div>
 
     <DailyProgressChart Tasks="_tasks"
@@ -19,25 +19,25 @@
 
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <!-- Completed Today -->
-        <div class="bg-white rounded-xl border border-neutral-200 p-5">
-            <h2 class="text-sm font-semibold text-neutral-900 mb-3">Completed Today (@CompletedToday.Count)</h2>
+        <div class="bg-[#101210] border border-[#262C26] p-5 rounded-none">
+            <h2 class="font-pixel text-xs uppercase text-[#EAEFEA] mb-3">Completed Today (@CompletedToday.Count)</h2>
             @if (CompletedToday.Count == 0)
             {
-                <p class="text-xs text-neutral-500 py-4 text-center">No tasks completed yet today.</p>
+                <p class="text-xs text-[#8E988E] py-4 text-center">No tasks completed yet today.</p>
             }
             else
             {
-                <div class="divide-y divide-neutral-100">
+                <div class="divide-y divide-[#222722]">
                     @foreach (var task in CompletedToday)
                     {
                         <div class="py-3 flex items-center justify-between gap-3">
                             <div class="min-w-0">
-                                <p class="text-sm font-medium text-neutral-900 truncate">@task.Title</p>
-                                <p class="text-xs text-neutral-500 mt-0.5">
+                                <p class="text-sm font-medium text-[#EAEFEA] truncate">@task.Title</p>
+                                <p class="text-xs text-[#8E988E] mt-0.5">
                                     @task.EnergyLevel energy / @task.MentalEffort effort
                                 </p>
                             </div>
-                            <span class="text-xs font-mono tabular-nums text-neutral-400 shrink-0">
+                            <span class="text-xs font-mono tabular-nums text-[#8E988E] shrink-0">
                                 @(task.CompletedAt?.ToString("h:mm tt"))
                             </span>
                         </div>
@@ -47,25 +47,25 @@
         </div>
 
         <!-- Focus Sessions -->
-        <div class="bg-white rounded-xl border border-neutral-200 p-5">
-            <h2 class="text-sm font-semibold text-neutral-900 mb-3">Today's Focus Log (@_todaySessions.Count)</h2>
+        <div class="bg-[#101210] border border-[#262C26] p-5 rounded-none">
+            <h2 class="font-pixel text-xs uppercase text-[#EAEFEA] mb-3">Today's Focus Log (@_todaySessions.Count)</h2>
             @if (_todaySessions.Count == 0)
             {
-                <p class="text-xs text-neutral-500 py-4 text-center">No focus sessions recorded yet today.</p>
+                <p class="text-xs text-[#8E988E] py-4 text-center">No focus sessions recorded yet today.</p>
             }
             else
             {
-                <div class="divide-y divide-neutral-100">
+                <div class="divide-y divide-[#222722]">
                     @foreach (var session in _todaySessions.OrderByDescending(s => s.CompletedAt))
                     {
                         <div class="py-3 flex items-center justify-between gap-3">
                             <div class="min-w-0">
-                                <p class="text-sm font-medium text-neutral-900 truncate">@session.TaskTitle</p>
-                                <p class="text-xs text-neutral-500 mt-0.5">
+                                <p class="text-sm font-medium text-[#EAEFEA] truncate">@session.TaskTitle</p>
+                                <p class="text-xs text-[#8E988E] mt-0.5">
                                     @session.EnergyLevel energy / <span class="font-mono tabular-nums">@session.CompletedAt.ToString("h:mm tt")</span>
                                 </p>
                             </div>
-                            <span class="text-xs font-mono tabular-nums font-medium text-neutral-700 shrink-0">
+                            <span class="text-xs font-mono tabular-nums font-medium text-[#CCFF00] shrink-0">
                                 @(session.DurationMinutes)m
                             </span>
                         </div>

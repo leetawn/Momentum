@@ -4,12 +4,12 @@
 @inject ITaskRepository Repository
 @inject FocusTimerService TimerService
 
-<PageTitle>Focus | Momentum</PageTitle>
+<PageTitle>FOCUS // MOMENTUM</PageTitle>
 
 <div class="space-y-6">
     <div>
-        <h1 class="text-2xl font-semibold tracking-tight text-neutral-900">Focus Studio</h1>
-        <p class="text-sm text-neutral-500 mt-1">Run a single-task block, check off micro-steps, or offload stray thoughts.</p>
+        <h1 class="font-pixel text-xl uppercase tracking-wide text-[#EAEFEA]">Focus Studio</h1>
+        <p class="text-xs text-[#8E988E] mt-1">Run a single-task block, check off micro-steps, or offload stray thoughts.</p>
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -20,26 +20,26 @@
 
         <!-- Right Rail: Queue, Distraction Parking Lot, Logged Today -->
         <div class="lg:col-span-5 space-y-5">
-            <!-- Distraction Parking Lot (Brain Dump) -->
-            <div class="bg-white rounded-xl border border-neutral-200 p-5 space-y-2.5">
+            <!-- Distraction Parking Lot -->
+            <div class="bg-[#101210] border border-[#262C26] p-5 space-y-2.5 rounded-none">
                 <div class="flex items-center justify-between">
-                    <h2 class="text-xs font-semibold text-neutral-900">Distraction Parking Lot</h2>
+                    <h2 class="font-pixel text-xs uppercase text-[#EAEFEA]">Distraction Parking Lot</h2>
                     @if (!string.IsNullOrEmpty(_parkedNotice))
                     {
-                        <span class="text-[11px] text-neutral-500">@_parkedNotice</span>
+                        <span class="font-pixel text-[10px] uppercase text-[#CCFF00]">@_parkedNotice</span>
                     }
                 </div>
-                <p class="text-[11px] text-neutral-500">Capture a stray thought without breaking focus. It saves straight to Tasks.</p>
+                <p class="text-xs text-[#8E988E]">Capture a stray thought without breaking focus. Saves straight to Tasks.</p>
                 <div class="flex items-center gap-2">
                     <input type="text"
                            @bind="_brainDumpText"
                            @bind:event="oninput"
                            @onkeydown="HandleBrainDumpKeyDown"
                            placeholder="Park a thought and press Enter"
-                           class="flex-1 px-3 py-1.5 rounded-lg border border-neutral-200 text-xs focus:outline-none focus:border-neutral-900" />
+                           class="flex-1 px-3 py-1.5 bg-[#0A0B0A] border border-[#262C26] text-xs text-[#EAEFEA] placeholder:text-[#566056] focus:outline-none focus:border-[#CCFF00] rounded-none" />
                     <button type="button"
                             @onclick="ParkThoughtAsync"
-                            class="px-3 py-1.5 rounded-lg border border-neutral-200 text-xs font-medium text-neutral-700 hover:bg-neutral-50 cursor-pointer">
+                            class="px-3 py-1.5 border border-[#262C26] bg-[#0A0B0A] font-pixel text-[11px] uppercase text-[#EAEFEA] hover:border-[#CCFF00] hover:text-[#CCFF00] cursor-pointer rounded-none">
                         Park
                     </button>
                 </div>
@@ -48,26 +48,26 @@
             <!-- Active Playlist Queue -->
             @if (TimerService.QueuedTasks.Count > 0)
             {
-                <div class="bg-white rounded-xl border border-neutral-200 p-5">
+                <div class="bg-[#101210] border border-[#262C26] p-5 rounded-none">
                     <div class="flex items-center justify-between mb-3">
-                        <h2 class="text-xs font-semibold text-neutral-900">Up Next in Queue (@TimerService.QueuedTasks.Count)</h2>
+                        <h2 class="font-pixel text-xs uppercase text-[#00E5FF]">Queue (@TimerService.QueuedTasks.Count)</h2>
                         <button type="button"
                                 @onclick="TimerService.ClearQueue"
-                                class="text-[11px] text-neutral-400 hover:text-neutral-700 cursor-pointer">
+                                class="font-pixel text-[10px] uppercase text-[#8E988E] hover:text-[#EAEFEA] cursor-pointer">
                             Clear
                         </button>
                     </div>
-                    <div class="divide-y divide-neutral-100">
+                    <div class="divide-y divide-[#222722]">
                         @foreach (var queued in TimerService.QueuedTasks)
                         {
                             <div class="py-2.5 flex items-center justify-between gap-2">
                                 <div class="min-w-0">
-                                    <p class="text-xs font-medium text-neutral-900 truncate">@queued.Title</p>
-                                    <p class="text-[11px] text-neutral-500">@queued.EnergyLevel / <span class="font-mono tabular-nums">@(queued.EstimatedMinutes)m</span></p>
+                                    <p class="text-xs font-medium text-[#EAEFEA] truncate">@queued.Title</p>
+                                    <p class="text-[11px] text-[#8E988E]">@queued.EnergyLevel / <span class="font-mono tabular-nums">@(queued.EstimatedMinutes)m</span></p>
                                 </div>
                                 <button type="button"
                                         @onclick="() => TimerService.RemoveFromQueue(queued.Id)"
-                                        class="text-xs text-neutral-400 hover:text-neutral-700 px-1.5 cursor-pointer"
+                                        class="text-xs text-[#8E988E] hover:text-[#FF8888] px-1.5 cursor-pointer"
                                         title="Remove from queue">
                                     &times;
                                 </button>
@@ -78,30 +78,30 @@
             }
 
             <!-- Task Picker -->
-            <div class="bg-white rounded-xl border border-neutral-200 p-5">
-                <h2 class="text-xs font-semibold text-neutral-900 mb-3">Select or Queue a Task</h2>
+            <div class="bg-[#101210] border border-[#262C26] p-5 rounded-none">
+                <h2 class="font-pixel text-xs uppercase text-[#EAEFEA] mb-3">Select or Queue a Task</h2>
                 @if (!_activeTasks.Any())
                 {
-                    <p class="text-xs text-neutral-500">All tasks are completed. You can still run an open focus session.</p>
+                    <p class="text-xs text-[#8E988E]">All tasks are completed. You can still run an open focus session.</p>
                 }
                 else
                 {
-                    <div class="divide-y divide-neutral-100 max-h-60 overflow-y-auto">
+                    <div class="divide-y divide-[#222722] max-h-60 overflow-y-auto">
                         @foreach (var task in _activeTasks)
                         {
                             var isSelected = TimerService.ActiveTask?.Id == task.Id;
-                            <div class="py-2.5 flex items-center justify-between gap-2 @(isSelected ? "bg-neutral-100/80 px-2 rounded-lg" : "")">
+                            <div class="py-2.5 flex items-center justify-between gap-2 @(isSelected ? "bg-[#161A16] px-2 border-l-2 border-l-[#CCFF00]" : "")">
                                 <button type="button"
                                         @onclick="() => TimerService.SelectTask(task, autoStart: false)"
                                         class="text-left min-w-0 flex-1 cursor-pointer">
-                                    <p class="text-xs font-medium text-neutral-900 truncate">@task.Title</p>
-                                    <p class="text-[11px] text-neutral-500 mt-0.5">
-                                        @task.EnergyLevel energy / @task.MentalEffort effort / <span class="font-mono tabular-nums">@(task.EstimatedMinutes)m</span>
+                                    <p class="text-xs font-medium text-[#EAEFEA] truncate">@task.Title</p>
+                                    <p class="text-[11px] text-[#8E988E] mt-0.5">
+                                        @task.EnergyLevel energy / @task.MentalEffort effort / <span class="font-mono tabular-nums text-[#00E5FF]">@(task.EstimatedMinutes)m</span>
                                     </p>
                                 </button>
                                 <button type="button"
                                         @onclick="() => TimerService.EnqueueTask(task)"
-                                        class="px-2 py-1 rounded border border-neutral-200 text-[11px] text-neutral-600 hover:bg-neutral-50 shrink-0 cursor-pointer">
+                                        class="px-2 py-1 border border-[#262C26] bg-[#0A0B0A] font-pixel text-[10px] uppercase text-[#8E988E] hover:text-[#CCFF00] hover:border-[#CCFF00] shrink-0 cursor-pointer rounded-none">
                                     Queue
                                 </button>
                             </div>
@@ -111,23 +111,23 @@
             </div>
 
             <!-- Logged Today -->
-            <div class="bg-white rounded-xl border border-neutral-200 p-5">
-                <h2 class="text-xs font-semibold text-neutral-900 mb-3">Logged Today</h2>
+            <div class="bg-[#101210] border border-[#262C26] p-5 rounded-none">
+                <h2 class="font-pixel text-xs uppercase text-[#EAEFEA] mb-3">Logged Today</h2>
                 @if (_sessions.Count == 0)
                 {
-                    <p class="text-xs text-neutral-500">No sessions logged yet today.</p>
+                    <p class="text-xs text-[#8E988E]">No sessions logged yet today.</p>
                 }
                 else
                 {
-                    <div class="divide-y divide-neutral-100">
+                    <div class="divide-y divide-[#222722]">
                         @foreach (var session in _sessions.OrderByDescending(s => s.CompletedAt))
                         {
                             <div class="flex items-center justify-between gap-2 py-2.5">
                                 <div class="min-w-0">
-                                    <p class="text-xs font-medium text-neutral-800 truncate">@session.TaskTitle</p>
-                                    <p class="text-[11px] text-neutral-400 font-mono tabular-nums">@session.CompletedAt.ToString("h:mm tt")</p>
+                                    <p class="text-xs font-medium text-[#EAEFEA] truncate">@session.TaskTitle</p>
+                                    <p class="text-[11px] text-[#8E988E] font-mono tabular-nums">@session.CompletedAt.ToString("h:mm tt")</p>
                                 </div>
-                                <span class="text-xs font-mono tabular-nums font-medium text-neutral-700 shrink-0">@(session.DurationMinutes)m</span>
+                                <span class="text-xs font-mono tabular-nums font-medium text-[#CCFF00] shrink-0">@(session.DurationMinutes)m</span>
                             </div>
                         }
                     </div>
@@ -183,7 +183,7 @@
         });
 
         _brainDumpText = string.Empty;
-        _parkedNotice = "Saved to Tasks";
+        _parkedNotice = "SAVED";
     }
 
     private async Task HandleBrainDumpKeyDown(KeyboardEventArgs e)

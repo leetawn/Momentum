@@ -1,23 +1,21 @@
-<section class="bg-white rounded-xl border border-neutral-200 p-6">
-    <div class="flex items-center justify-between mb-5">
-        <div>
-            <h2 class="text-sm font-semibold text-neutral-900">Current State</h2>
-            <p class="text-xs text-neutral-500 mt-0.5">Match your next block to your energy, time window, and mental bandwidth.</p>
-        </div>
+<section class="bg-[#101210] border border-[#262C26] p-6 rounded-none">
+    <div class="mb-5">
+        <h2 class="font-pixel text-xs uppercase tracking-wider text-[#CCFF00]">Current State</h2>
+        <p class="text-xs text-[#8E988E] mt-1">Match your next block to your energy, time window, and cognitive bandwidth.</p>
     </div>
 
     <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
         <!-- Energy Level -->
         <div>
-            <label class="block text-xs font-medium text-neutral-500 mb-2">Energy</label>
-            <div class="grid grid-cols-3 gap-1 p-1 rounded-lg bg-neutral-100">
+            <label class="block font-pixel text-[11px] uppercase text-[#8E988E] mb-2">Energy</label>
+            <div class="grid grid-cols-3 gap-1 p-1 bg-[#0A0B0A] border border-[#262C26]">
                 @foreach (var level in Enum.GetValues<EnergyLevel>())
                 {
                     var isSelected = CheckIn.CurrentEnergy == level;
                     <button type="button"
                             @onclick="() => SetEnergy(level)"
-                            class="py-2 px-2 rounded-md text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer @(isSelected ? "bg-white text-neutral-900 shadow-xs font-semibold" : "text-neutral-600 hover:text-neutral-900")">
-                        <SignalBars Level="@((int)level)" />
+                            class="py-2 px-1.5 font-pixel text-[11px] uppercase inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer rounded-none @(isSelected ? "bg-[#1A201A] text-[#CCFF00] border border-[#CCFF00]" : "text-[#8E988E] hover:text-[#EAEFEA] border border-transparent")">
+                        <SignalBars Level="@((int)level)" CssClass="@(isSelected ? "text-[#CCFF00]" : "text-[#8E988E]")" />
                         <span>@level</span>
                     </button>
                 }
@@ -26,14 +24,14 @@
 
         <!-- Available Time -->
         <div>
-            <label class="block text-xs font-medium text-neutral-500 mb-2">Available Time</label>
-            <div class="grid grid-cols-5 gap-1 p-1 rounded-lg bg-neutral-100">
+            <label class="block font-pixel text-[11px] uppercase text-[#8E988E] mb-2">Available Time</label>
+            <div class="grid grid-cols-5 gap-1 p-1 bg-[#0A0B0A] border border-[#262C26]">
                 @foreach (var mins in TimeOptions)
                 {
                     var isSelected = CheckIn.AvailableMinutes == mins;
                     <button type="button"
                             @onclick="() => SetTime(mins)"
-                            class="py-2 px-1 rounded-md text-xs font-mono tabular-nums font-medium transition-colors cursor-pointer @(isSelected ? "bg-white text-neutral-900 shadow-xs font-semibold" : "text-neutral-600 hover:text-neutral-900")">
+                            class="py-2 px-1 font-mono tabular-nums text-xs font-medium transition-colors cursor-pointer rounded-none @(isSelected ? "bg-[#1A201A] text-[#CCFF00] border border-[#CCFF00]" : "text-[#8E988E] hover:text-[#EAEFEA] border border-transparent")">
                         @(mins)m
                     </button>
                 }
@@ -42,11 +40,11 @@
 
         <!-- Mental Effort -->
         <div>
-            <label class="block text-xs font-medium text-neutral-500 mb-2">Mental Effort</label>
-            <div class="grid grid-cols-4 gap-1 p-1 rounded-lg bg-neutral-100">
+            <label class="block font-pixel text-[11px] uppercase text-[#8E988E] mb-2">Mental Effort</label>
+            <div class="grid grid-cols-4 gap-1 p-1 bg-[#0A0B0A] border border-[#262C26]">
                 <button type="button"
                         @onclick="() => SetEffort(null)"
-                        class="py-2 px-1 rounded-md text-xs font-medium transition-colors cursor-pointer @(CheckIn.PreferredEffort is null ? "bg-white text-neutral-900 shadow-xs font-semibold" : "text-neutral-600 hover:text-neutral-900")">
+                        class="py-2 px-1 font-pixel text-[10px] uppercase transition-colors cursor-pointer rounded-none @(CheckIn.PreferredEffort is null ? "bg-[#1A201A] text-[#CCFF00] border border-[#CCFF00]" : "text-[#8E988E] hover:text-[#EAEFEA] border border-transparent")">
                     Auto
                 </button>
                 @foreach (var effort in Enum.GetValues<MentalEffort>())
@@ -54,7 +52,7 @@
                     var isSelected = CheckIn.PreferredEffort == effort;
                     <button type="button"
                             @onclick="() => SetEffort(effort)"
-                            class="py-2 px-1 rounded-md text-xs font-medium transition-colors cursor-pointer @(isSelected ? "bg-white text-neutral-900 shadow-xs font-semibold" : "text-neutral-600 hover:text-neutral-900")">
+                            class="py-2 px-1 font-pixel text-[10px] uppercase transition-colors cursor-pointer rounded-none @(isSelected ? "bg-[#1A201A] text-[#CCFF00] border border-[#CCFF00]" : "text-[#8E988E] hover:text-[#EAEFEA] border border-transparent")">
                         @effort
                     </button>
                 }
