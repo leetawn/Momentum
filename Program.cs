@@ -21,6 +21,19 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         options.LogoutPath = "/api/auth/logout";
         options.ExpireTimeSpan = TimeSpan.FromDays(14);
         options.SlidingExpiration = true;
+        options.Events = new CookieAuthenticationEvents
+        {
+            OnValidatePrincipal = async context =>
+            {
+                var rawId = context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
+                var auth = context.HttpContext.RequestServices.GetRequiredService<IAuthService>();
+                if (!Guid.TryParse(rawId, out var userId) || await auth.GetUserByIdAsync(userId) is null)
+                {
+                    context.RejectPrincipal();
+                    await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+                }
+            }
+        };
     });
 
 builder.Services.AddAuthorization();
@@ -67,16 +80,6 @@ app.MapPost("/api/auth/login", async (HttpContext ctx, LoginRequest req, IAuthSe
 
 app.MapPost("/api/auth/register", HandleRegistrationAsync);
 app.MapPost("/api/auth/signup", HandleRegistrationAsync);
-
-app.MapPost("/api/auth/demo", async (HttpContext ctx, IAuthService auth) =>
-{
-    if (ctx.Request.Headers["X-Momentum-Auth"] != "1")
-        return Results.BadRequest(new AuthApiResponse(false, "Invalid request origin."));
-
-    var demoUser = await auth.GetDemoUserAsync();
-    await SignInUserAsync(ctx, demoUser);
-    return Results.Ok(new AuthApiResponse(true, null));
-});
 
 app.MapPost("/api/auth/profile", async (HttpContext ctx, UpdateProfileRequest req, IAuthService auth) =>
 {

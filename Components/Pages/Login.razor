@@ -85,18 +85,6 @@
         </button>
     </form>
 
-    <div class="pt-4 border-t border-[#E9E9E9] space-y-2.5">
-        <button type="button"
-                disabled="@_submitting"
-                @onclick="HandleDemoLoginAsync"
-                class="w-full py-2.5 px-5 rounded-full bg-[#F6F8F3] hover:bg-[#DFECC6] text-[#1E2606] text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50">
-            Continue with demo workspace
-        </button>
-        <p class="text-center text-[11px] text-[#6F6F6F]">
-            demo@momentum.app / momentum123
-        </p>
-    </div>
-
     <p class="text-xs text-[#6F6F6F]">
         New to Momentum?
         <a href="@RegisterHref" class="font-semibold text-[#485C11] hover:underline ml-1">Create an account</a>
@@ -149,22 +137,6 @@
         }
 
         _error = res.Error ?? "Sign in failed.";
-        _submitting = false;
-    }
-
-    private async Task HandleDemoLoginAsync()
-    {
-        _error = null;
-        _submitting = true;
-
-        var res = await JS.InvokeAsync<AuthResult>("momentum.submitAuth", "/api/auth/demo", new { });
-        if (res.Ok)
-        {
-            await JS.InvokeVoidAsync("momentum.navigateHard", SafeDestination);
-            return;
-        }
-
-        _error = res.Error ?? "Could not start demo workspace.";
         _submitting = false;
     }
 

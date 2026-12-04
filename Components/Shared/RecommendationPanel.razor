@@ -20,9 +20,31 @@
 
     @if (Recommendations.Count == 0)
     {
-        <div class="rounded-[24px] bg-[#F6F8F3] p-10 text-center">
-            <p class="font-serif text-xl text-black">All caught up.</p>
-            <p class="text-xs text-[#6F6F6F] mt-1">Add a new task when you are ready to continue.</p>
+        <div class="rounded-[24px] bg-[#F6F8F3] p-10 text-center space-y-4">
+            @if (TotalTaskCount == 0)
+            {
+                <div>
+                    <p class="font-serif text-xl text-black">Your workspace is ready.</p>
+                    <p class="text-xs text-[#6F6F6F] mt-1">Add your first task with an energy level and duration to get personalized recommendations.</p>
+                </div>
+                <button type="button"
+                        @onclick="() => OnAddTask.InvokeAsync()"
+                        class="px-5 py-2.5 rounded-full bg-[#485C11] hover:bg-[#3A4B0D] text-white text-xs font-semibold transition-colors cursor-pointer">
+                    + Add your first task
+                </button>
+            }
+            else
+            {
+                <div>
+                    <p class="font-serif text-xl text-black">All caught up.</p>
+                    <p class="text-xs text-[#6F6F6F] mt-1">No active tasks match your current check-in.</p>
+                </div>
+                <button type="button"
+                        @onclick="() => OnAddTask.InvokeAsync()"
+                        class="px-5 py-2 rounded-full bg-white border border-[#E4E7DE] hover:border-[#485C11] text-[#111111] text-xs font-semibold transition-colors cursor-pointer">
+                    + Add a task
+                </button>
+            }
         </div>
     }
     else if (_mode == RecommendationMode.Single)
@@ -194,6 +216,8 @@
 @code {
     [Parameter, EditorRequired] public IReadOnlyList<TaskRecommendation> Recommendations { get; set; } = [];
     [Parameter, EditorRequired] public PlaylistPlan Playlist { get; set; } = new();
+    [Parameter] public int TotalTaskCount { get; set; }
+    [Parameter] public EventCallback OnAddTask { get; set; }
     [Parameter] public EventCallback<TaskItem> OnStartFocus { get; set; }
     [Parameter] public EventCallback<IReadOnlyList<TaskItem>> OnStartPlaylist { get; set; }
     [Parameter] public EventCallback<TaskItem> OnInspectTask { get; set; }

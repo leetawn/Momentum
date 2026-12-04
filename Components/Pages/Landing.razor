@@ -1,7 +1,5 @@
 @page "/"
 @layout LandingLayout
-@inject TaskRecommendationService RecommendationService
-@inject IJSRuntime JS
 
 <PageTitle>Momentum | Work with your rhythm</PageTitle>
 
@@ -158,94 +156,6 @@
         </div>
     </section>
 
-    <!-- Live Recommendation Preview -->
-    <section id="preview" class="border-t border-[#E9E9E9] pt-16 space-y-10">
-        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-            <div>
-                <span class="text-xs font-medium text-[#485C11]">Live Engine</span>
-                <h2 class="font-serif text-4xl font-normal tracking-[-0.02em] text-black mt-3">
-                    Try the state matcher.
-                </h2>
-            </div>
-
-            <div class="flex flex-wrap items-center gap-2">
-                @foreach (var level in Enum.GetValues<EnergyLevel>())
-                {
-                    var selected = _previewCheckIn.CurrentEnergy == level;
-                    <button type="button"
-                            @onclick="() => _previewCheckIn.CurrentEnergy = level"
-                            class="px-4 py-1.5 rounded-full text-xs font-medium transition-colors cursor-pointer @(selected ? "bg-[#485C11] text-white" : "bg-[#F6F8F3] text-[#555555] hover:bg-[#DFECC6]")">
-                        @level Energy
-                    </button>
-                }
-                @foreach (var mins in new[] { 15, 30, 45, 60 })
-                {
-                    var selected = _previewCheckIn.AvailableMinutes == mins;
-                    <button type="button"
-                            @onclick="() => _previewCheckIn.AvailableMinutes = mins"
-                            class="px-3.5 py-1.5 rounded-full text-xs font-medium tabular-nums transition-colors cursor-pointer @(selected ? "bg-black text-white" : "bg-[#F6F8F3] text-[#555555] hover:bg-[#DFECC6]")">
-                        @(mins)m
-                    </button>
-                }
-            </div>
-        </div>
-
-        @if (PreviewRecommendations.Count > 0)
-        {
-            var top = PreviewRecommendations[0];
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-                <div class="lg:col-span-7 rounded-[24px] bg-[#F6F8F3] p-7 sm:p-9 space-y-4">
-                    <div class="flex items-center justify-between text-xs text-[#6F6F6F]">
-                        <span class="font-medium text-[#485C11]">Top Recommendation</span>
-                        <span class="font-serif text-2xl text-[#485C11] tabular-nums">@top.MatchScore% fit</span>
-                    </div>
-
-                    <h3 class="font-serif text-2xl sm:text-3xl text-black">@top.Task.Title</h3>
-                    <p class="text-sm text-[#555555] leading-relaxed">@top.PrimaryReason</p>
-
-                    <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#6F6F6F] pt-2">
-                        <span class="inline-flex items-center gap-1.5 text-black font-medium">
-                            <SignalBars Level="@((int)top.Task.EnergyLevel)" />
-                            <span>@top.Task.EnergyLevel energy</span>
-                        </span>
-                        <span>/</span>
-                        <span>@top.Task.MentalEffort effort</span>
-                        <span>/</span>
-                        <span class="tabular-nums">@top.Task.EstimatedMinutes min</span>
-                    </div>
-                </div>
-
-                <div class="lg:col-span-5 pt-2 space-y-4">
-                    <div class="flex items-center justify-between text-xs">
-                        <span class="font-medium text-black">Window Playlist</span>
-                        <span class="text-[#6F6F6F] tabular-nums">@PreviewPlaylist.TotalMinutes of @(PreviewPlaylist.AvailableMinutes)m filled</span>
-                    </div>
-
-                    <div class="h-2.5 w-full rounded-full bg-[#F6F8F3] overflow-hidden flex gap-1 p-0.5">
-                        @for (var i = 0; i < PreviewPlaylist.Tasks.Count; i++)
-                        {
-                            var item = PreviewPlaylist.Tasks[i];
-                            var denom = Math.Max(PreviewPlaylist.AvailableMinutes, PreviewPlaylist.TotalMinutes);
-                            var pct = denom <= 0 ? 0 : Math.Round((double)item.EstimatedMinutes / denom * 100.0, 1);
-                            var shade = i == 0 ? "bg-[#485C11]" : i == 1 ? "bg-[#8E9C78]" : "bg-[#C7D4AC]";
-                            <div style="width: @(pct.ToString(System.Globalization.CultureInfo.InvariantCulture))%" class="h-full @shade rounded-full"></div>
-                        }
-                    </div>
-
-                    <div class="divide-y divide-[#E9E9E9] border-t border-[#E9E9E9]">
-                        @foreach (var item in PreviewPlaylist.Tasks)
-                        {
-                            <div class="py-3 flex items-center justify-between gap-3 text-sm">
-                                <span class="text-[#111111] truncate">@item.Title</span>
-                                <span class="text-xs text-[#6F6F6F] tabular-nums shrink-0">@(item.EstimatedMinutes)m</span>
-                            </div>
-                        }
-                    </div>
-                </div>
-            </div>
-        }
-    </section>
-
     <!-- Single Closing CTA -->
     <section class="border-t border-[#E9E9E9] pt-20 pb-8 text-center max-w-xl mx-auto space-y-6">
         <h2 class="font-serif text-4xl sm:text-5xl font-normal tracking-[-0.02em] text-black">
@@ -260,16 +170,9 @@
                 <span>Create an Account</span>
                 <span aria-hidden="true">&#8599;</span>
             </a>
-            <div class="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs text-[#6F6F6F]">
+            <div class="text-xs text-[#6F6F6F]">
                 <span>Already have an account?</span>
-                <a href="/login" class="font-semibold text-[#485C11] hover:underline">Log in</a>
-                <span>or</span>
-                <button type="button"
-                        disabled="@_demoLoading"
-                        @onclick="StartDemoAsync"
-                        class="underline underline-offset-4 hover:text-black cursor-pointer disabled:opacity-50">
-                    @(_demoLoading ? "opening demo workspace..." : "try the interactive demo")
-                </button>
+                <a href="/login" class="font-semibold text-[#485C11] hover:underline ml-1">Log in</a>
             </div>
         </div>
     </section>
@@ -277,13 +180,6 @@
 
 @code {
     private EnergyLevel _heroEnergy = EnergyLevel.High;
-    private bool _demoLoading;
-
-    private readonly UserCheckIn _previewCheckIn = new()
-    {
-        CurrentEnergy = EnergyLevel.Medium,
-        AvailableMinutes = 45
-    };
 
     private int HeroAlignmentPercent => _heroEnergy switch
     {
@@ -314,58 +210,6 @@
         ]
     };
 
-    private static readonly List<TaskItem> PreviewTasks =
-    [
-        new()
-        {
-            Title = "Design Supabase schema and row-level security",
-            EnergyLevel = EnergyLevel.High,
-            EstimatedMinutes = 45,
-            MentalEffort = MentalEffort.Deep,
-            Category = TaskCategory.Work
-        },
-        new()
-        {
-            Title = "Draft weekly project status summary",
-            EnergyLevel = EnergyLevel.Medium,
-            EstimatedMinutes = 25,
-            MentalEffort = MentalEffort.Moderate,
-            Category = TaskCategory.Work,
-            DueDate = DateTime.Today
-        },
-        new()
-        {
-            Title = "Review two open UI component pull requests",
-            EnergyLevel = EnergyLevel.Medium,
-            EstimatedMinutes = 20,
-            MentalEffort = MentalEffort.Moderate,
-            Category = TaskCategory.Work
-        },
-        new()
-        {
-            Title = "Triage inbox and archive resolved threads",
-            EnergyLevel = EnergyLevel.Low,
-            EstimatedMinutes = 15,
-            MentalEffort = MentalEffort.Light,
-            Category = TaskCategory.Admin,
-            DueDate = DateTime.Today
-        },
-        new()
-        {
-            Title = "10-minute hydration and screen break",
-            EnergyLevel = EnergyLevel.Low,
-            EstimatedMinutes = 10,
-            MentalEffort = MentalEffort.Light,
-            Category = TaskCategory.Health
-        }
-    ];
-
-    private IReadOnlyList<TaskRecommendation> PreviewRecommendations =>
-        RecommendationService.GetRecommendations(PreviewTasks, _previewCheckIn, maxResults: 3);
-
-    private PlaylistPlan PreviewPlaylist =>
-        RecommendationService.BuildTimeBoxedPlaylist(PreviewTasks, _previewCheckIn);
-
     private void CycleHeroEnergy()
     {
         _heroEnergy = _heroEnergy switch
@@ -376,23 +220,5 @@
         };
     }
 
-    private async Task StartDemoAsync()
-    {
-        _demoLoading = true;
-        var res = await JS.InvokeAsync<AuthResult>("momentum.submitAuth", "/api/auth/demo", new { });
-        if (res.Ok)
-        {
-            await JS.InvokeVoidAsync("momentum.navigateHard", "/dashboard");
-            return;
-        }
-        _demoLoading = false;
-    }
-
     private sealed record StemPoint(int X, int TopY, int BottomY);
-
-    private sealed class AuthResult
-    {
-        public bool Ok { get; set; }
-        public string? Error { get; set; }
-    }
 }

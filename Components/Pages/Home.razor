@@ -25,6 +25,8 @@
     <!-- Primary Recommendation or Time-Boxed Playlist -->
     <RecommendationPanel Recommendations="_recommendations"
                          Playlist="_playlist"
+                         TotalTaskCount="_tasks.Count"
+                         OnAddTask="() => UiState.OpenNewTaskDrawer()"
                          OnStartFocus="StartFocusForTask"
                          OnStartPlaylist="StartPlaylist"
                          OnInspectTask="InspectTask"

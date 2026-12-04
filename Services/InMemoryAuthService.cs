@@ -5,30 +5,17 @@ namespace Momentum.Services;
 
 public class InMemoryAuthService : IAuthService
 {
-    public static readonly Guid DemoUserId = Guid.Parse("11111111-1111-1111-1111-111111111111");
-
     private readonly Lock _lock = new();
     private readonly List<UserRecord> _users = [];
-    private readonly InMemoryDataStore _dataStore;
     private readonly IConfiguration _configuration;
 
     public bool IsSupabaseConfigured =>
         !string.IsNullOrWhiteSpace(_configuration["Supabase:Url"]) &&
         !string.IsNullOrWhiteSpace(_configuration["Supabase:AnonKey"]);
 
-    public InMemoryAuthService(InMemoryDataStore dataStore, IConfiguration configuration)
+    public InMemoryAuthService(IConfiguration configuration)
     {
-        _dataStore = dataStore;
         _configuration = configuration;
-
-        var demoUser = new AppUser
-        {
-            Id = DemoUserId,
-            Email = "demo@momentum.app",
-            FullName = "Alex Morgan",
-            CreatedAt = DateTime.UtcNow.AddDays(-14)
-        };
-        _users.Add(new UserRecord(demoUser, HashPassword("momentum123")));
     }
 
     public Task<(bool Succeeded, string? Error, AppUser? User)> AuthenticateAsync(string email, string password)
@@ -90,17 +77,7 @@ public class InMemoryAuthService : IAuthService
             _users.Add(new UserRecord(created, HashPassword(password)));
         }
 
-        _dataStore.SeedStarterTasksForUser(created.Id);
         return Task.FromResult<(bool, string?, AppUser?)>((true, null, CloneUser(created)));
-    }
-
-    public Task<AppUser> GetDemoUserAsync()
-    {
-        lock (_lock)
-        {
-            var demo = _users.First(u => u.User.Id == DemoUserId);
-            return Task.FromResult(CloneUser(demo.User));
-        }
     }
 
     public Task<AppUser?> GetUserByIdAsync(Guid userId)

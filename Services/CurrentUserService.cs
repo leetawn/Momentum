@@ -40,14 +40,6 @@ public class CurrentUserService
         if (!Guid.TryParse(rawId, out var userId)) return null;
 
         CachedUserId = userId;
-        var profile = await _authService.GetUserByIdAsync(userId);
-        if (profile is not null) return profile;
-
-        return new AppUser
-        {
-            Id = userId,
-            Email = state.User.FindFirstValue(ClaimTypes.Email) ?? string.Empty,
-            FullName = state.User.FindFirstValue(ClaimTypes.Name) ?? "Momentum User"
-        };
+        return await _authService.GetUserByIdAsync(userId);
     }
 }

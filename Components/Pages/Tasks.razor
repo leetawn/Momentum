@@ -158,8 +158,21 @@
         if (list.Count == 0)
         {
             <div class="rounded-[24px] bg-[#F6F8F3] p-10 text-center">
-                <p class="font-serif text-xl text-black">No tasks match these filters.</p>
-                <p class="text-xs text-[#6F6F6F] mt-1">Adjust your filters or add a task above.</p>
+                @if (_tasks.Count == 0)
+                {
+                    <p class="font-serif text-xl text-black">No tasks yet.</p>
+                    <p class="text-xs text-[#6F6F6F] mt-1">Use the quick-add bar above or click + New task to create your first item.</p>
+                }
+                else if (!HasActiveFilters && _statusFilter == "Active")
+                {
+                    <p class="font-serif text-xl text-black">All tasks completed.</p>
+                    <p class="text-xs text-[#6F6F6F] mt-1">Add a new task above or switch to Completed to review finished work.</p>
+                }
+                else
+                {
+                    <p class="font-serif text-xl text-black">No tasks match these filters.</p>
+                    <p class="text-xs text-[#6F6F6F] mt-1">Adjust your filters or add a task above.</p>
+                }
             </div>
         }
         else

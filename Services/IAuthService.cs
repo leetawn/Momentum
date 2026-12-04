@@ -13,7 +13,6 @@ public interface IAuthService
 
     Task<(bool Succeeded, string? Error, AppUser? User)> AuthenticateAsync(string email, string password);
     Task<(bool Succeeded, string? Error, AppUser? User)> RegisterAsync(string fullName, string email, string password);
-    Task<AppUser> GetDemoUserAsync();
     Task<AppUser?> GetUserByIdAsync(Guid userId);
     Task<AppUser?> UpdateProfileAsync(Guid userId, string fullName);
 }
