@@ -37,39 +37,39 @@
             </AuthorizeView>
         </div>
 
-        <div class="relative h-[360px] sm:h-[460px] rounded-[28px] overflow-hidden bg-[#2C3522]">
-            <img src="https://images.unsplash.com/photo-1499750310107-5fef28a66643?auto=format&fit=crop&w=1600&q=85"
-                 alt="Warm wooden desk with open notepad, coffee mug, and laptop by natural window light"
+        <div class="relative h-[360px] sm:h-[460px] rounded-[28px] overflow-hidden bg-[#141714]">
+            <img src="https://images.unsplash.com/photo-1510851896000-498520af2236?auto=format&fit=crop&w=1600&q=85"
+                 alt="Minimalist wooden desk illuminated by a warm desk lamp in a quiet evening workspace"
                  class="absolute inset-0 w-full h-full object-cover" />
-            <div class="absolute inset-0 bg-black/35"></div>
+            <div class="absolute inset-0 bg-black/25"></div>
 
             <!-- Editorial Telemetry Overlay -->
             <div class="relative z-10 h-full flex flex-col justify-between p-6 sm:p-10 text-white">
                 <div>
-                    <div class="text-[11px] text-white/80">
+                    <div class="text-[11px] text-white/90">
                         Overview &rsaquo; Energy Alignment
                     </div>
 
                     <div class="flex flex-wrap items-center justify-between gap-4 mt-3">
                         <div class="flex items-baseline gap-2.5">
                             <span class="font-serif text-5xl sm:text-6xl font-normal tabular-nums">@HeroAlignmentPercent%</span>
-                            <span class="font-serif text-lg sm:text-xl text-white/95">Energy Alignment</span>
+                            <span class="font-serif text-lg sm:text-xl text-white">Energy Alignment</span>
                         </div>
 
-                        <div class="inline-flex items-center gap-1 p-1 rounded-full bg-black/30 backdrop-blur-xs" role="group" aria-label="Preview energy level">
+                        <div class="inline-flex items-center gap-1 p-1 rounded-full bg-white/10 border border-white/20 backdrop-blur-xs" role="group" aria-label="Preview energy level">
                             @foreach (var level in Enum.GetValues<EnergyLevel>())
                             {
                                 var active = _heroEnergy == level;
                                 <button type="button"
                                         @onclick="() => _heroEnergy = level"
-                                        class="px-3.5 py-1 rounded-full text-xs transition-colors cursor-pointer @(active ? "bg-white text-[#111111] font-semibold" : "text-white/85 hover:text-white hover:bg-white/15 font-medium")">
+                                        class="px-3.5 py-1 rounded-full text-xs transition-colors cursor-pointer @(active ? "bg-white text-[#111111] font-semibold" : "text-white/90 hover:text-white hover:bg-white/15 font-medium")">
                                     @level
                                 </button>
                             }
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-4 text-[11px] text-white/85 pt-5 mt-5 border-t border-white/30">
+                    <div class="grid grid-cols-4 text-[11px] text-white/95 pt-5 mt-5 border-t border-white/30">
                         <span>Morning</span>
                         <span class="text-center">Midday</span>
                         <span class="text-center">Afternoon</span>
