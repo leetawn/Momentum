@@ -1,28 +1,21 @@
-<svg width="14" height="14" viewBox="0 0 14 14" fill="none" class="inline-block shrink-0 @ResolvedColorClass" aria-label="@Title" role="img">
+<svg width="14" height="14" viewBox="0 0 14 14" fill="none" class="inline-block shrink-0" aria-label="@Title" role="img">
     @if (!string.IsNullOrEmpty(Title))
     {
         <title>@Title</title>
     }
-    <rect x="1.5" y="9" width="2.2" height="3.5" rx="0.8" fill="@(Level >= 1 ? "currentColor" : "#D6D3CD")" />
-    <rect x="5.9" y="5.5" width="2.2" height="7" rx="0.8" fill="@(Level >= 2 ? "currentColor" : "#D6D3CD")" />
-    <rect x="10.3" y="2" width="2.2" height="10.5" rx="0.8" fill="@(Level >= 3 ? "currentColor" : "#D6D3CD")" />
+    <rect x="1.5" y="9" width="2.2" height="3.5" rx="1" fill="@(Level >= 1 ? ActiveHex : "#DCE0D6")" />
+    <rect x="5.9" y="5.5" width="2.2" height="7" rx="1" fill="@(Level >= 2 ? ActiveHex : "#DCE0D6")" />
+    <rect x="10.3" y="2" width="2.2" height="10.5" rx="1" fill="@(Level >= 3 ? ActiveHex : "#DCE0D6")" />
 </svg>
 
 @code {
     [Parameter] public int Level { get; set; } = 2;
     [Parameter] public string? Title { get; set; }
-    [Parameter] public bool UseSemanticColor { get; set; } = true;
-    [Parameter] public string? CssClass { get; set; }
 
-    private string ResolvedColorClass =>
-        !string.IsNullOrEmpty(CssClass)
-            ? CssClass
-            : UseSemanticColor
-                ? Level switch
-                {
-                    1 => "text-teal-600",
-                    2 => "text-amber-500",
-                    _ => "text-orange-600"
-                }
-                : "text-stone-700";
+    private string ActiveHex => Level switch
+    {
+        1 => "#7A8B62",
+        2 => "#485C11",
+        _ => "#2B3808"
+    };
 }

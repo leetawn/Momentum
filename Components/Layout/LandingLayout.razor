@@ -1,50 +1,33 @@
 @inherits LayoutComponentBase
-@using System.Security.Claims
 
-<div class="min-h-screen flex flex-col bg-[#F7F6F2] text-stone-900">
-    <!-- Top Public Navigation -->
-    <header class="sticky top-0 z-30 h-14 border-b border-[#E6E4DD] bg-[#F7F6F2]/90 backdrop-blur-xs">
-        <div class="max-w-5xl mx-auto h-full px-5 sm:px-8 flex items-center justify-between gap-4">
-            <div class="flex items-center gap-7">
-                <a href="/" class="flex items-center gap-2.5">
-                    <div class="w-7 h-7 rounded-lg bg-indigo-600 text-white flex items-center justify-center shadow-xs">
-                        <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
-                        </svg>
-                    </div>
-                    <span class="font-display font-semibold text-stone-900 tracking-tight text-sm">Momentum</span>
-                </a>
+<div class="min-h-screen flex flex-col bg-white text-[#111111]">
+    <!-- Editorial Top Navigation -->
+    <header class="sticky top-0 z-30 h-20 bg-white/95 backdrop-blur-xs">
+        <div class="max-w-6xl mx-auto h-full px-6 sm:px-10 flex items-center justify-between gap-4">
+            <a href="/" class="text-2xl font-bold tracking-tight text-black">
+                Momentum
+            </a>
 
-                <nav class="hidden md:flex items-center gap-5 text-xs font-medium text-stone-500">
-                    <a href="#how-it-works" class="hover:text-indigo-600 transition-colors">How it works</a>
-                    <a href="#preview" class="hover:text-indigo-600 transition-colors">Workspace</a>
-                    <a href="#architecture" class="hover:text-indigo-600 transition-colors">Architecture</a>
-                </nav>
-            </div>
+            <nav class="hidden md:flex items-center gap-8 text-xs font-semibold text-black">
+                <a href="#benefits" class="hover:text-[#485C11] transition-colors">Benefits</a>
+                <a href="#how-it-works" class="hover:text-[#485C11] transition-colors">How-to</a>
+                <a href="#preview" class="hover:text-[#485C11] transition-colors">Preview</a>
+            </nav>
 
             <AuthorizeView>
-                <Authorized Context="auth">
-                    <div class="flex items-center gap-3">
-                        <span class="hidden sm:inline text-xs text-stone-500 truncate max-w-[180px]">
-                            @auth.User.FindFirstValue(ClaimTypes.Email)
-                        </span>
-                        <a href="/dashboard"
-                           class="px-3.5 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-medium hover:bg-indigo-700 transition-colors shadow-xs">
-                            Open Workspace
-                        </a>
-                    </div>
+                <Authorized>
+                    <a href="/dashboard"
+                       class="px-5 py-3 rounded-full bg-[#485C11] hover:bg-[#3A4B0D] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors">
+                        <span>Open Workspace</span>
+                        <span aria-hidden="true">&#8599;</span>
+                    </a>
                 </Authorized>
                 <NotAuthorized>
-                    <div class="flex items-center gap-2">
-                        <a href="/login"
-                           class="px-3 py-1.5 rounded-lg text-xs font-medium text-stone-600 hover:text-stone-900 hover:bg-stone-200/50 transition-colors">
-                            Sign in
-                        </a>
-                        <a href="/signup"
-                           class="px-3.5 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-medium hover:bg-indigo-700 transition-colors shadow-xs">
-                            Get started
-                        </a>
-                    </div>
+                    <a href="/login"
+                       class="px-5 py-3 rounded-full bg-[#485C11] hover:bg-[#3A4B0D] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors">
+                        <span>Get Started</span>
+                        <span aria-hidden="true">&#8599;</span>
+                    </a>
                 </NotAuthorized>
             </AuthorizeView>
         </div>
@@ -55,24 +38,20 @@
         @Body
     </main>
 
-    <!-- Warm Minimal Footer -->
-    <footer class="border-t border-[#E6E4DD] bg-white">
-        <div class="max-w-5xl mx-auto px-5 sm:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-stone-500">
-            <div class="flex items-center gap-2">
-                <span class="font-display font-semibold text-stone-900">Momentum</span>
-                <span class="text-stone-300">/</span>
-                <span>Energy-first task management</span>
+    <!-- Clean Colophon Footer (no duplicate action buttons) -->
+    <footer class="border-t border-[#E9E9E9] bg-white">
+        <div class="max-w-6xl mx-auto px-6 sm:px-10 py-12 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#6F6F6F]">
+            <div class="flex items-center gap-6 font-medium text-black">
+                <a href="#benefits" class="hover:text-[#485C11] transition-colors">Benefits</a>
+                <a href="#how-it-works" class="hover:text-[#485C11] transition-colors">How-to</a>
+                <a href="#preview" class="hover:text-[#485C11] transition-colors">Preview</a>
             </div>
-            <div class="flex items-center gap-5">
-                <a href="/login" class="hover:text-indigo-600 transition-colors">Sign in</a>
-                <a href="/signup" class="hover:text-indigo-600 transition-colors">Create account</a>
-                <a href="/dashboard" class="hover:text-indigo-600 transition-colors">Workspace</a>
-            </div>
+            <p>Momentum. Calm, energy-aware work.</p>
         </div>
     </footer>
 </div>
 
 <div id="blazor-error-ui" data-nosnippet>
     <span>An unhandled error has occurred.</span>
-    <a href="." class="underline font-medium text-indigo-200">Reload</a>
+    <a href="." class="underline font-medium text-[#DFECC6]">Reload</a>
 </div>
