@@ -39,16 +39,36 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
 builder.Services.AddAuthorization();
 builder.Services.AddCascadingAuthenticationState();
 
-// Momentum application services (swap InMemoryAuthService + InMemoryTaskRepository with Supabase implementations later)
-builder.Services.AddSingleton<InMemoryDataStore>();
-builder.Services.AddSingleton<IAuthService, InMemoryAuthService>();
+// Momentum application services (uses Supabase Postgres when configured, otherwise in-memory fallback)
+var supabaseConnection = builder.Configuration.GetConnectionString("Supabase")
+    ?? builder.Configuration["SUPABASE_DB_URL"];
+var usePostgres = !string.IsNullOrWhiteSpace(supabaseConnection);
+
+if (usePostgres)
+{
+    builder.Services.AddSingleton<WorkspaceStateNotifier>();
+    builder.Services.AddSingleton<PostgresDatabase>();
+    builder.Services.AddSingleton<IAuthService, PostgresAuthService>();
+    builder.Services.AddScoped<ITaskRepository, PostgresTaskRepository>();
+}
+else
+{
+    builder.Services.AddSingleton<InMemoryDataStore>();
+    builder.Services.AddSingleton<IAuthService, InMemoryAuthService>();
+    builder.Services.AddScoped<ITaskRepository, InMemoryTaskRepository>();
+}
+
 builder.Services.AddSingleton<TaskRecommendationService>();
 builder.Services.AddScoped<CurrentUserService>();
-builder.Services.AddScoped<ITaskRepository, InMemoryTaskRepository>();
 builder.Services.AddScoped<FocusTimerService>();
 builder.Services.AddScoped<AppUiStateService>();
 
 var app = builder.Build();
+
+if (usePostgres)
+{
+    await app.Services.GetRequiredService<PostgresDatabase>().InitializeAsync();
+}
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
@@ -116,18 +136,14 @@ app.Run();
 static async Task<IResult> HandleRegistrationAsync(
     HttpContext ctx,
     SignupRequest req,
-    IAuthService auth,
-    InMemoryDataStore dataStore)
+    IAuthService auth)
 {
     if (ctx.Request.Headers["X-Momentum-Auth"] != "1")
         return Results.BadRequest(new AuthApiResponse(false, "Invalid request origin."));
 
-    var (succeeded, error, user) = await auth.RegisterAsync(req.FullName, req.Email, req.Password);
+    var (succeeded, error, user) = await auth.RegisterAsync(req.FullName, req.Email, req.Password, req.DailyGoalMinutes);
     if (!succeeded || user is null)
         return Results.BadRequest(new AuthApiResponse(false, error ?? "Registration failed."));
-
-    if (req.DailyGoalMinutes > 0)
-        dataStore.SetDailyGoal(user.Id, req.DailyGoalMinutes);
 
     await SignInUserAsync(ctx, user, isPersistent: true);
     return Results.Ok(new AuthApiResponse(true, null));

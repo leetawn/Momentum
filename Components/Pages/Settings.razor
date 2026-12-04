@@ -2,7 +2,6 @@
 @attribute [Authorize]
 @implements IDisposable
 @inject CurrentUserService CurrentUser
-@inject IAuthService AuthService
 @inject ITaskRepository Repository
 @inject IJSRuntime JS
 
@@ -11,7 +10,7 @@
 <div class="max-w-2xl mx-auto space-y-10">
     <div>
         <h1 class="font-serif text-4xl font-normal tracking-[-0.02em] text-black">Settings</h1>
-        <p class="text-sm text-[#6F6F6F] mt-1">Manage your profile, workspace defaults, and Supabase integration status.</p>
+        <p class="text-sm text-[#6F6F6F] mt-1">Manage your profile, daily focus target, and account session.</p>
     </div>
 
     <!-- Profile -->
@@ -79,34 +78,6 @@
                         @(goal)m
                     </button>
                 }
-            </div>
-        </div>
-    </section>
-
-    <!-- Supabase Readiness -->
-    <section class="border-t border-[#E9E9E9] pt-8 space-y-4">
-        <div class="flex items-center justify-between">
-            <div>
-                <h2 class="font-serif text-xl text-black">Database and auth provider</h2>
-                <p class="text-xs text-[#6F6F6F] mt-0.5">Prepared for Supabase Auth and Postgres with Row-Level Security.</p>
-            </div>
-            <span class="text-xs font-medium text-[#485C11]">
-                @(AuthService.IsSupabaseConfigured ? "Supabase Configured" : "Local Memory Mode")
-            </span>
-        </div>
-
-        <div class="rounded-2xl bg-[#F6F8F3] divide-y divide-[#E4E7DE] text-xs">
-            <div class="px-5 py-3 flex items-center justify-between gap-3">
-                <span class="text-[#6F6F6F]">Active storage</span>
-                <span class="text-[#111111] font-medium">@(AuthService.IsSupabaseConfigured ? "Supabase Postgres" : "InMemoryDataStore")</span>
-            </div>
-            <div class="px-5 py-3 flex items-center justify-between gap-3">
-                <span class="text-[#6F6F6F]">Configuration key</span>
-                <span class="text-[#111111]">appsettings.json / Supabase:Url</span>
-            </div>
-            <div class="px-5 py-3 flex items-center justify-between gap-3">
-                <span class="text-[#6F6F6F]">Schema migration</span>
-                <span class="text-[#485C11] font-medium">supabase/schema.sql</span>
             </div>
         </div>
     </section>

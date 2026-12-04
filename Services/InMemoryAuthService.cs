@@ -7,15 +7,11 @@ public class InMemoryAuthService : IAuthService
 {
     private readonly Lock _lock = new();
     private readonly List<UserRecord> _users = [];
-    private readonly IConfiguration _configuration;
+    private readonly InMemoryDataStore _dataStore;
 
-    public bool IsSupabaseConfigured =>
-        !string.IsNullOrWhiteSpace(_configuration["Supabase:Url"]) &&
-        !string.IsNullOrWhiteSpace(_configuration["Supabase:AnonKey"]);
-
-    public InMemoryAuthService(IConfiguration configuration)
+    public InMemoryAuthService(InMemoryDataStore dataStore)
     {
-        _configuration = configuration;
+        _dataStore = dataStore;
     }
 
     public Task<(bool Succeeded, string? Error, AppUser? User)> AuthenticateAsync(string email, string password)
@@ -39,7 +35,7 @@ public class InMemoryAuthService : IAuthService
         }
     }
 
-    public Task<(bool Succeeded, string? Error, AppUser? User)> RegisterAsync(string fullName, string email, string password)
+    public Task<(bool Succeeded, string? Error, AppUser? User)> RegisterAsync(string fullName, string email, string password, int dailyGoalMinutes = 120)
     {
         if (string.IsNullOrWhiteSpace(fullName))
         {
@@ -77,6 +73,7 @@ public class InMemoryAuthService : IAuthService
             _users.Add(new UserRecord(created, HashPassword(password)));
         }
 
+        _dataStore.SetDailyGoal(created.Id, dailyGoalMinutes);
         return Task.FromResult<(bool, string?, AppUser?)>((true, null, CloneUser(created)));
     }
 
