@@ -1,37 +1,26 @@
 @import "tailwindcss";
 @source "../Components";
 
-@theme {
-  --font-pixel-display: 'Press Start 2P', ui-monospace, monospace;
-  --font-pixel: 'Silkscreen', ui-monospace, monospace;
-  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-}
-
 @layer base {
   html {
-    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    background-color: #0A0B0A;
-    color: #EAEFEA;
   }
 
   body {
-    @apply bg-[#0A0B0A] text-[#EAEFEA] selection:bg-[#CCFF00] selection:text-[#0A0B0A];
+    @apply bg-[#FAFAFA] text-neutral-900 selection:bg-neutral-200 selection:text-neutral-900;
   }
 }
 
-@utility tabular-nums {
-  font-variant-numeric: tabular-nums;
-}
+@layer utilities {
+  .font-mono {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
 
-@utility crt-glow {
-  text-shadow: -1px 0 rgba(0, 229, 255, 0.35), 1px 0 rgba(255, 70, 70, 0.18), 0 0 10px rgba(234, 239, 234, 0.15);
-}
-
-@utility crt-scanlines {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='2' height='4'%3E%3Crect width='2' height='1' fill='%23000000' fill-opacity='0.24'/%3E%3C/svg%3E");
-  background-repeat: repeat;
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
 }
 
 ::-webkit-scrollbar {
@@ -40,18 +29,17 @@
 }
 
 ::-webkit-scrollbar-track {
-  background: #0A0B0A;
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #262C26;
+  @apply bg-neutral-300/80 rounded-full;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #3A443A;
+  @apply bg-neutral-400;
 }
 
 #blazor-error-ui {
-  @apply hidden fixed bottom-4 right-4 z-50 bg-[#101210] border-2 border-[#CCFF00] text-[#EAEFEA] px-4 py-3 rounded-none text-xs flex items-center gap-3 uppercase;
-  font-family: 'Silkscreen', ui-monospace, monospace;
+  @apply hidden fixed bottom-4 right-4 z-50 bg-neutral-900 text-white px-4 py-3 rounded-lg shadow-lg text-sm flex items-center gap-3;
 }

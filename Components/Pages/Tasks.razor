@@ -6,48 +6,48 @@
 @inject AppUiStateService UiState
 @inject NavigationManager Nav
 
-<PageTitle>TASKS // MOMENTUM</PageTitle>
+<PageTitle>Tasks | Momentum</PageTitle>
 
 <div class="space-y-6">
     <!-- Header -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-            <h1 class="font-pixel text-xl uppercase tracking-wide text-[#EAEFEA]">Tasks</h1>
-            <p class="text-xs text-[#8E988E] mt-1">Organize work by energy demand, duration, and cognitive effort.</p>
+            <h1 class="text-2xl font-semibold tracking-tight text-neutral-900">Tasks</h1>
+            <p class="text-sm text-neutral-500 mt-1">Organize work by energy demand, duration, and cognitive effort.</p>
         </div>
 
-        <div class="inline-flex items-center gap-1 p-1 bg-[#101210] border border-[#262C26] self-start sm:self-auto rounded-none">
+        <div class="inline-flex items-center gap-1 p-1 rounded-lg bg-neutral-100 self-start sm:self-auto">
             <button type="button"
                     @onclick="() => _viewMode = ViewMode.GroupedList"
-                    class="px-3 py-1.5 font-pixel text-[11px] uppercase transition-colors cursor-pointer rounded-none @(_viewMode == ViewMode.GroupedList ? "bg-[#CCFF00] text-[#0A0B0A]" : "text-[#8E988E] hover:text-[#EAEFEA]")">
+                    class="px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer @(_viewMode == ViewMode.GroupedList ? "bg-white text-neutral-900 shadow-xs font-semibold" : "text-neutral-600 hover:text-neutral-900")">
                 List
             </button>
             <button type="button"
                     @onclick="() => _viewMode = ViewMode.EnergyColumns"
-                    class="px-3 py-1.5 font-pixel text-[11px] uppercase transition-colors cursor-pointer rounded-none @(_viewMode == ViewMode.EnergyColumns ? "bg-[#CCFF00] text-[#0A0B0A]" : "text-[#8E988E] hover:text-[#EAEFEA]")">
+                    class="px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer @(_viewMode == ViewMode.EnergyColumns ? "bg-white text-neutral-900 shadow-xs font-semibold" : "text-neutral-600 hover:text-neutral-900")">
                 Columns
             </button>
         </div>
     </div>
 
     <!-- Quick Add Row -->
-    <div class="bg-[#101210] border border-[#262C26] p-3.5 rounded-none">
+    <div class="bg-white rounded-xl border border-neutral-200 p-3.5">
         <div class="flex flex-col md:flex-row gap-2">
             <input type="text"
                    @bind="_quickTitle"
                    @bind:event="oninput"
                    @onkeydown="HandleQuickAddKeyDown"
                    placeholder="Add a task and press Enter"
-                   class="flex-1 px-3 py-2 bg-[#0A0B0A] border border-[#262C26] text-xs sm:text-sm text-[#EAEFEA] placeholder:text-[#566056] focus:outline-none focus:border-[#CCFF00] rounded-none" />
+                   class="flex-1 px-3 py-2 rounded-lg border border-neutral-200 text-sm focus:outline-none focus:border-neutral-900" />
             <div class="flex flex-wrap items-center gap-2">
                 <select @bind="_quickEnergy"
-                        class="px-2.5 py-2 bg-[#0A0B0A] border border-[#262C26] text-xs text-[#EAEFEA] focus:outline-none focus:border-[#CCFF00] rounded-none">
+                        class="px-2.5 py-2 rounded-lg border border-neutral-200 text-xs font-medium bg-white text-neutral-700">
                     <option value="@EnergyLevel.Low">Low Energy</option>
                     <option value="@EnergyLevel.Medium">Medium Energy</option>
                     <option value="@EnergyLevel.High">High Energy</option>
                 </select>
                 <select @bind="_quickMinutes"
-                        class="px-2.5 py-2 bg-[#0A0B0A] border border-[#262C26] text-xs font-mono text-[#EAEFEA] focus:outline-none focus:border-[#CCFF00] rounded-none">
+                        class="px-2.5 py-2 rounded-lg border border-neutral-200 text-xs font-mono font-medium bg-white text-neutral-700">
                     <option value="10">10m</option>
                     <option value="15">15m</option>
                     <option value="25">25m</option>
@@ -57,14 +57,14 @@
                     <option value="90">90m</option>
                 </select>
                 <select @bind="_quickEffort"
-                        class="px-2.5 py-2 bg-[#0A0B0A] border border-[#262C26] text-xs text-[#EAEFEA] focus:outline-none focus:border-[#CCFF00] rounded-none">
+                        class="px-2.5 py-2 rounded-lg border border-neutral-200 text-xs font-medium bg-white text-neutral-700">
                     <option value="@MentalEffort.Light">Light Effort</option>
                     <option value="@MentalEffort.Moderate">Moderate Effort</option>
                     <option value="@MentalEffort.Deep">Deep Effort</option>
                 </select>
                 <button type="button"
                         @onclick="QuickAddAsync"
-                        class="px-4 py-2 bg-[#CCFF00] text-[#0A0B0A] font-pixel text-xs uppercase hover:bg-[#D8FF33] transition-colors cursor-pointer rounded-none">
+                        class="px-3.5 py-2 rounded-lg bg-neutral-900 text-white text-xs font-medium hover:bg-neutral-800 transition-colors cursor-pointer">
                     Add
                 </button>
             </div>
@@ -72,39 +72,39 @@
     </div>
 
     <!-- Compact Filter Bar -->
-    <div class="bg-[#101210] border border-[#262C26] p-4 space-y-3 rounded-none">
+    <div class="bg-white rounded-xl border border-neutral-200 p-4 space-y-3">
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
             <input type="text"
                    @bind="_searchQuery"
                    @bind:event="oninput"
                    placeholder="Filter tasks by keyword"
-                   class="w-full max-w-sm px-3 py-1.5 bg-[#0A0B0A] border border-[#262C26] text-xs text-[#EAEFEA] placeholder:text-[#566056] focus:outline-none focus:border-[#CCFF00] rounded-none" />
+                   class="w-full max-w-sm px-3 py-1.5 rounded-lg border border-neutral-200 text-xs focus:outline-none focus:border-neutral-900" />
 
-            <div class="flex items-center gap-1 bg-[#0A0B0A] border border-[#262C26] p-0.5 self-start md:self-auto rounded-none">
+            <div class="flex items-center gap-1 bg-neutral-100 p-0.5 rounded-lg self-start md:self-auto">
                 @foreach (var status in new[] { "Active", "Completed", "All" })
                 {
                     <button type="button"
                             @onclick="() => _statusFilter = status"
-                            class="px-2.5 py-1 font-pixel text-[11px] uppercase transition-colors cursor-pointer rounded-none @(_statusFilter == status ? "bg-[#CCFF00] text-[#0A0B0A]" : "text-[#8E988E] hover:text-[#EAEFEA]")">
+                            class="px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer @(_statusFilter == status ? "bg-white text-neutral-900 shadow-xs font-semibold" : "text-neutral-600 hover:text-neutral-900")">
                         @status
                     </button>
                 }
             </div>
         </div>
 
-        <div class="flex flex-wrap items-center gap-x-5 gap-y-2 pt-2.5 border-t border-[#222722]">
+        <div class="flex flex-wrap items-center gap-x-5 gap-y-2 pt-2.5 border-t border-neutral-100">
             @if (_viewMode == ViewMode.GroupedList)
             {
                 <div class="flex items-center gap-1">
-                    <span class="font-pixel text-[10px] uppercase text-[#8E988E] mr-1">Energy:</span>
+                    <span class="text-xs text-neutral-500 mr-1">Energy:</span>
                     <button type="button" @onclick="() => _energyFilter = null"
-                            class="px-2 py-1 font-pixel text-[10px] uppercase cursor-pointer rounded-none @(_energyFilter is null ? "bg-[#1A201A] text-[#CCFF00] border border-[#CCFF00]" : "text-[#8E988E] hover:text-[#EAEFEA] border border-transparent")">
+                            class="px-2 py-1 rounded-md text-xs font-medium cursor-pointer @(_energyFilter is null ? "bg-neutral-900 text-white" : "text-neutral-600 hover:bg-neutral-100")">
                         All
                     </button>
                     @foreach (var lvl in Enum.GetValues<EnergyLevel>())
                     {
                         <button type="button" @onclick="() => _energyFilter = lvl"
-                                class="px-2 py-1 font-pixel text-[10px] uppercase cursor-pointer rounded-none @(_energyFilter == lvl ? "bg-[#1A201A] text-[#CCFF00] border border-[#CCFF00]" : "text-[#8E988E] hover:text-[#EAEFEA] border border-transparent")">
+                                class="px-2 py-1 rounded-md text-xs font-medium cursor-pointer @(_energyFilter == lvl ? "bg-neutral-900 text-white" : "text-neutral-600 hover:bg-neutral-100")">
                             @lvl
                         </button>
                     }
@@ -112,30 +112,30 @@
             }
 
             <div class="flex items-center gap-1">
-                <span class="font-pixel text-[10px] uppercase text-[#8E988E] mr-1">Max Time:</span>
+                <span class="text-xs text-neutral-500 mr-1">Max Time:</span>
                 <button type="button" @onclick="() => _maxMinutesFilter = null"
-                        class="px-2 py-1 font-pixel text-[10px] uppercase cursor-pointer rounded-none @(_maxMinutesFilter is null ? "bg-[#1A201A] text-[#CCFF00] border border-[#CCFF00]" : "text-[#8E988E] hover:text-[#EAEFEA] border border-transparent")">
+                        class="px-2 py-1 rounded-md text-xs font-medium cursor-pointer @(_maxMinutesFilter is null ? "bg-neutral-900 text-white" : "text-neutral-600 hover:bg-neutral-100")">
                     Any
                 </button>
                 @foreach (var maxMins in new[] { 15, 30, 45, 60 })
                 {
                     <button type="button" @onclick="() => _maxMinutesFilter = maxMins"
-                            class="px-2 py-1 font-mono text-[11px] cursor-pointer rounded-none @(_maxMinutesFilter == maxMins ? "bg-[#1A201A] text-[#CCFF00] border border-[#CCFF00]" : "text-[#8E988E] hover:text-[#EAEFEA] border border-transparent")">
+                            class="px-2 py-1 rounded-md text-xs font-mono font-medium cursor-pointer @(_maxMinutesFilter == maxMins ? "bg-neutral-900 text-white" : "text-neutral-600 hover:bg-neutral-100")">
                         &le;@(maxMins)m
                     </button>
                 }
             </div>
 
             <div class="flex items-center gap-1">
-                <span class="font-pixel text-[10px] uppercase text-[#8E988E] mr-1">Effort:</span>
+                <span class="text-xs text-neutral-500 mr-1">Effort:</span>
                 <button type="button" @onclick="() => _effortFilter = null"
-                        class="px-2 py-1 font-pixel text-[10px] uppercase cursor-pointer rounded-none @(_effortFilter is null ? "bg-[#1A201A] text-[#CCFF00] border border-[#CCFF00]" : "text-[#8E988E] hover:text-[#EAEFEA] border border-transparent")">
+                        class="px-2 py-1 rounded-md text-xs font-medium cursor-pointer @(_effortFilter is null ? "bg-neutral-900 text-white" : "text-neutral-600 hover:bg-neutral-100")">
                     All
                 </button>
                 @foreach (var eff in Enum.GetValues<MentalEffort>())
                 {
                     <button type="button" @onclick="() => _effortFilter = eff"
-                            class="px-2 py-1 font-pixel text-[10px] uppercase cursor-pointer rounded-none @(_effortFilter == eff ? "bg-[#1A201A] text-[#CCFF00] border border-[#CCFF00]" : "text-[#8E988E] hover:text-[#EAEFEA] border border-transparent")">
+                            class="px-2 py-1 rounded-md text-xs font-medium cursor-pointer @(_effortFilter == eff ? "bg-neutral-900 text-white" : "text-neutral-600 hover:bg-neutral-100")">
                         @eff
                     </button>
                 }
@@ -144,7 +144,7 @@
             @if (HasActiveFilters)
             {
                 <button type="button" @onclick="ResetFilters"
-                        class="ml-auto font-pixel text-[10px] uppercase text-[#00E5FF] hover:underline cursor-pointer">
+                        class="ml-auto text-xs font-medium text-neutral-500 hover:text-neutral-900 cursor-pointer">
                     Clear
                 </button>
             }
@@ -157,9 +157,9 @@
         var list = FilteredTasks.ToList();
         if (list.Count == 0)
         {
-            <div class="bg-[#101210] border border-[#262C26] p-10 text-center rounded-none">
-                <p class="font-pixel text-sm uppercase text-[#EAEFEA]">No matching tasks.</p>
-                <p class="text-xs text-[#8E988E] mt-1">Adjust your filters or add a task above.</p>
+            <div class="bg-white rounded-xl border border-neutral-200 p-10 text-center">
+                <p class="text-sm font-medium text-neutral-700">No tasks match these filters.</p>
+                <p class="text-xs text-neutral-500 mt-1">Adjust your filters or add a task above.</p>
             </div>
         }
         else
@@ -173,30 +173,30 @@
                     var isCollapsed = _collapsedGroups.Contains(level);
                     var totalMins = groupTasks.Sum(t => t.EstimatedMinutes);
 
-                    <div class="bg-[#101210] border border-[#262C26] overflow-hidden rounded-none">
+                    <div class="bg-white rounded-xl border border-neutral-200 overflow-hidden">
                         <button type="button"
                                 @onclick="() => ToggleGroup(level)"
-                                class="w-full px-5 py-3 bg-[#0B0D0B] border-b border-[#222722] flex items-center justify-between text-left cursor-pointer hover:bg-[#141814] transition-colors">
+                                class="w-full px-5 py-3 bg-[#FAFAFA] border-b border-neutral-100 flex items-center justify-between text-left cursor-pointer hover:bg-neutral-100/70 transition-colors">
                             <div class="flex items-center gap-2.5">
                                 <SignalBars Level="@((int)level)" />
-                                <span class="font-pixel text-xs uppercase text-[#EAEFEA]">@level Energy</span>
-                                <span class="text-xs font-mono tabular-nums text-[#8E988E]">
+                                <span class="text-xs font-semibold text-neutral-900">@level Energy</span>
+                                <span class="text-xs font-mono tabular-nums text-neutral-400">
                                     @groupTasks.Count @(groupTasks.Count == 1 ? "task" : "tasks") / @FormatMinutes(totalMins)
                                 </span>
                             </div>
-                            <span class="font-pixel text-[10px] uppercase text-[#8E988E]">@(isCollapsed ? "[ + ]" : "[ - ]")</span>
+                            <span class="text-xs text-neutral-400">@(isCollapsed ? "Show" : "Hide")</span>
                         </button>
 
                         @if (!isCollapsed)
                         {
-                            <div class="divide-y divide-[#222722]">
+                            <div class="divide-y divide-neutral-100">
                                 @foreach (var task in groupTasks)
                                 {
-                                    <div class="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[#141814] transition-colors @(task.IsCompleted ? "opacity-55" : "")">
+                                    <div class="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-neutral-50/70 transition-colors @(task.IsCompleted ? "opacity-60" : "")">
                                         <div class="flex items-start gap-3 min-w-0">
                                             <button type="button"
                                                     @onclick="() => ToggleCompleteAsync(task.Id)"
-                                                    class="mt-0.5 w-4 h-4 border flex items-center justify-center shrink-0 transition-colors cursor-pointer rounded-none @(task.IsCompleted ? "bg-[#CCFF00] border-[#CCFF00] text-[#0A0B0A]" : "border-[#3A443A] hover:border-[#CCFF00]")">
+                                                    class="mt-0.5 w-4 h-4 rounded border flex items-center justify-center shrink-0 transition-colors cursor-pointer @(task.IsCompleted ? "bg-neutral-900 border-neutral-900 text-white" : "border-neutral-300 hover:border-neutral-900")">
                                                 @if (task.IsCompleted)
                                                 {
                                                     <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
@@ -208,23 +208,23 @@
                                             <div class="min-w-0">
                                                 <button type="button"
                                                         @onclick="() => UiState.OpenEditTaskDrawer(task)"
-                                                        class="text-sm font-medium text-[#EAEFEA] hover:text-[#CCFF00] text-left cursor-pointer @(task.IsCompleted ? "line-through text-[#8E988E]" : "")">
+                                                        class="text-sm font-medium text-neutral-900 hover:underline text-left cursor-pointer @(task.IsCompleted ? "line-through text-neutral-500" : "")">
                                                     @task.Title
                                                 </button>
-                                                <div class="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-[#8E988E] mt-1">
+                                                <div class="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-neutral-500 mt-1">
                                                     <span>@task.MentalEffort effort</span>
-                                                    <span class="text-[#566056]">/</span>
-                                                    <span class="font-mono tabular-nums text-[#00E5FF]">@task.EstimatedMinutes min</span>
-                                                    <span class="text-[#566056]">/</span>
+                                                    <span class="text-neutral-300">/</span>
+                                                    <span class="font-mono tabular-nums">@task.EstimatedMinutes min</span>
+                                                    <span class="text-neutral-300">/</span>
                                                     <span>@task.Category</span>
                                                     @if (task.Subtasks.Count > 0)
                                                     {
-                                                        <span class="text-[#566056]">/</span>
+                                                        <span class="text-neutral-300">/</span>
                                                         <span class="font-mono tabular-nums">@task.Subtasks.Count(s => s.IsCompleted)/@task.Subtasks.Count steps</span>
                                                     }
                                                     @if (task.DueDate.HasValue && !task.IsCompleted)
                                                     {
-                                                        <span class="text-[#566056]">/</span>
+                                                        <span class="text-neutral-300">/</span>
                                                         <span>Due @task.DueDate.Value.ToString("MMM d")</span>
                                                     }
                                                 </div>
@@ -236,13 +236,13 @@
                                             {
                                                 <button type="button"
                                                         @onclick="() => StartFocus(task)"
-                                                        class="px-2.5 py-1 border border-[#262C26] bg-[#0A0B0A] text-[#EAEFEA] hover:border-[#CCFF00] hover:text-[#CCFF00] font-pixel text-[11px] uppercase cursor-pointer rounded-none">
+                                                        class="px-2.5 py-1 rounded-md border border-neutral-200 text-neutral-700 hover:bg-neutral-100 text-xs font-medium cursor-pointer">
                                                     Focus
                                                 </button>
                                             }
                                             <button type="button"
                                                     @onclick="() => UiState.OpenEditTaskDrawer(task)"
-                                                    class="px-2.5 py-1 text-[#8E988E] hover:text-[#00E5FF] hover:bg-[#161A16] font-pixel text-[11px] uppercase cursor-pointer rounded-none">
+                                                    class="px-2.5 py-1 rounded-md text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 text-xs font-medium cursor-pointer">
                                                 Inspect
                                             </button>
                                         </div>
@@ -264,18 +264,18 @@
                 var colTasks = FilteredTasks.Where(t => t.EnergyLevel == level).ToList();
                 var totalMins = colTasks.Sum(t => t.EstimatedMinutes);
 
-                <div class="bg-[#0B0D0B] border border-[#262C26] p-3.5 space-y-3 rounded-none">
+                <div class="bg-[#FAFAFA] rounded-xl border border-neutral-200 p-3.5 space-y-3">
                     <div class="flex items-center justify-between px-1">
                         <div class="flex items-center gap-2">
                             <SignalBars Level="@((int)level)" />
-                            <h2 class="font-pixel text-xs uppercase text-[#EAEFEA]">@level</h2>
-                            <span class="text-[11px] font-mono tabular-nums text-[#8E988E]">@colTasks.Count</span>
+                            <h2 class="text-xs font-semibold text-neutral-900">@level Energy</h2>
+                            <span class="text-[11px] font-mono tabular-nums text-neutral-400">@colTasks.Count</span>
                         </div>
                         <div class="flex items-center gap-2">
-                            <span class="text-[11px] font-mono tabular-nums text-[#00E5FF]">@FormatMinutes(totalMins)</span>
+                            <span class="text-[11px] font-mono tabular-nums text-neutral-400">@FormatMinutes(totalMins)</span>
                             <button type="button"
                                     @onclick="() => UiState.OpenNewTaskDrawer(level)"
-                                    class="w-5 h-5 border border-[#262C26] bg-[#101210] text-[#CCFF00] hover:border-[#CCFF00] text-xs flex items-center justify-center cursor-pointer rounded-none"
+                                    class="w-5 h-5 rounded border border-neutral-200 bg-white text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 text-xs flex items-center justify-center cursor-pointer"
                                     title="Add @level energy task">
                                 +
                             </button>
@@ -284,8 +284,8 @@
 
                     @if (colTasks.Count == 0)
                     {
-                        <div class="border border-dashed border-[#262C26] p-6 text-center font-pixel text-[11px] uppercase text-[#566056]">
-                            Empty Slot
+                        <div class="rounded-lg border border-dashed border-neutral-200 p-6 text-center text-xs text-neutral-400">
+                            No tasks
                         </div>
                     }
                     else
@@ -293,16 +293,16 @@
                         <div class="space-y-2.5">
                             @foreach (var task in colTasks)
                             {
-                                <div class="bg-[#101210] border border-[#262C26] p-3.5 space-y-2.5 hover:border-[#3A443A] transition-colors rounded-none @(task.IsCompleted ? "opacity-55" : "")">
+                                <div class="bg-white rounded-lg border border-neutral-200 p-3.5 space-y-2.5 hover:border-neutral-300 transition-colors @(task.IsCompleted ? "opacity-60" : "")">
                                     <div class="flex items-start justify-between gap-2">
                                         <button type="button"
                                                 @onclick="() => UiState.OpenEditTaskDrawer(task)"
-                                                class="text-xs font-medium text-[#EAEFEA] hover:text-[#CCFF00] text-left leading-snug cursor-pointer @(task.IsCompleted ? "line-through text-[#8E988E]" : "")">
+                                                class="text-xs font-medium text-neutral-900 hover:underline text-left leading-snug cursor-pointer @(task.IsCompleted ? "line-through text-neutral-500" : "")">
                                             @task.Title
                                         </button>
                                         <button type="button"
                                                 @onclick="() => ToggleCompleteAsync(task.Id)"
-                                                class="mt-0.5 w-3.5 h-3.5 border flex items-center justify-center shrink-0 cursor-pointer rounded-none @(task.IsCompleted ? "bg-[#CCFF00] border-[#CCFF00] text-[#0A0B0A]" : "border-[#3A443A] hover:border-[#CCFF00]")">
+                                                class="mt-0.5 w-3.5 h-3.5 rounded border flex items-center justify-center shrink-0 cursor-pointer @(task.IsCompleted ? "bg-neutral-900 border-neutral-900 text-white" : "border-neutral-300 hover:border-neutral-900")">
                                             @if (task.IsCompleted)
                                             {
                                                 <svg class="w-2.5 h-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
@@ -312,8 +312,8 @@
                                         </button>
                                     </div>
 
-                                    <div class="flex items-center justify-between text-[11px] text-[#8E988E]">
-                                        <span>@task.MentalEffort / <span class="font-mono tabular-nums text-[#00E5FF]">@(task.EstimatedMinutes)m</span></span>
+                                    <div class="flex items-center justify-between text-[11px] text-neutral-500">
+                                        <span>@task.MentalEffort / <span class="font-mono tabular-nums">@(task.EstimatedMinutes)m</span></span>
                                         @if (task.Subtasks.Count > 0)
                                         {
                                             <span class="font-mono tabular-nums">@task.Subtasks.Count(s => s.IsCompleted)/@task.Subtasks.Count</span>
@@ -322,10 +322,10 @@
 
                                     @if (!task.IsCompleted)
                                     {
-                                        <div class="pt-2 border-t border-[#222722] flex items-center justify-between">
+                                        <div class="pt-2 border-t border-neutral-100 flex items-center justify-between">
                                             <button type="button"
                                                     @onclick="() => StartFocus(task)"
-                                                    class="font-pixel text-[10px] uppercase text-[#CCFF00] hover:underline cursor-pointer">
+                                                    class="text-[11px] font-medium text-neutral-700 hover:text-neutral-900 cursor-pointer">
                                                 Start Focus
                                             </button>
                                             <div class="flex items-center gap-1">
@@ -333,7 +333,7 @@
                                                 {
                                                     <button type="button"
                                                             @onclick="() => ShiftEnergyAsync(task, level - 1)"
-                                                            class="px-1.5 py-0.5 text-[11px] text-[#8E988E] hover:text-[#EAEFEA] hover:bg-[#161A16] cursor-pointer rounded-none"
+                                                            class="px-1.5 py-0.5 rounded text-[11px] text-neutral-400 hover:text-neutral-800 hover:bg-neutral-100 cursor-pointer"
                                                             title="Lower energy level">
                                                         &larr;
                                                     </button>
@@ -342,7 +342,7 @@
                                                 {
                                                     <button type="button"
                                                             @onclick="() => ShiftEnergyAsync(task, level + 1)"
-                                                            class="px-1.5 py-0.5 text-[11px] text-[#8E988E] hover:text-[#EAEFEA] hover:bg-[#161A16] cursor-pointer rounded-none"
+                                                            class="px-1.5 py-0.5 rounded text-[11px] text-neutral-400 hover:text-neutral-800 hover:bg-neutral-100 cursor-pointer"
                                                             title="Raise energy level">
                                                         &rarr;
                                                     </button>

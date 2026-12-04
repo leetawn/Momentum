@@ -8,14 +8,14 @@
 @inject AppUiStateService UiState
 @inject NavigationManager Nav
 
-<PageTitle>DASHBOARD // MOMENTUM</PageTitle>
+<PageTitle>Dashboard | Momentum</PageTitle>
 
 <div class="max-w-3xl mx-auto space-y-9">
-    <!-- Minimal CRT Header -->
+    <!-- Minimal Header -->
     <div>
-        <h1 class="font-pixel text-xl sm:text-2xl uppercase tracking-wide text-[#EAEFEA]">@Greeting</h1>
-        <p class="text-xs text-[#8E988E] mt-1.5 font-mono">
-            <span class="text-[#CCFF00] font-semibold tabular-nums">@ActiveCount</span> active tasks / <span class="text-[#00E5FF] font-semibold tabular-nums">@CompletedTodayCount</span> completed today
+        <h1 class="text-2xl font-semibold tracking-tight text-neutral-900">@Greeting</h1>
+        <p class="text-sm text-neutral-500 mt-1">
+            <span class="font-mono tabular-nums">@ActiveCount</span> active tasks / <span class="font-mono tabular-nums">@CompletedTodayCount</span> completed today
         </p>
     </div>
 
@@ -30,31 +30,31 @@
                          OnInspectTask="InspectTask"
                          OnCompleteTask="CompleteTaskAsync" />
 
-    <!-- Today at a Glance -->
-    <section class="bg-[#101210] border border-[#262C26] p-6 rounded-none">
+    <!-- Quiet Today Summary Strip -->
+    <section class="bg-white rounded-xl border border-neutral-200 p-6">
         <div class="flex items-center justify-between mb-4">
-            <h2 class="font-pixel text-xs uppercase tracking-wider text-[#EAEFEA]">Today at a Glance</h2>
-            <a href="/progress" class="font-pixel text-[11px] uppercase text-[#8E988E] hover:text-[#00E5FF] transition-colors">
-                Full Progress &gt;
+            <h2 class="text-sm font-semibold text-neutral-900">Today at a Glance</h2>
+            <a href="/progress" class="text-xs font-medium text-neutral-500 hover:text-neutral-900 transition-colors">
+                Full progress
             </a>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
             <div>
-                <span class="font-pixel text-[10px] uppercase text-[#8E988E]">Tasks Completed</span>
-                <p class="text-xl font-semibold font-mono tabular-nums text-[#EAEFEA] mt-1">@CompletedTodayCount</p>
+                <span class="text-xs text-neutral-500">Tasks Completed</span>
+                <p class="text-xl font-semibold font-mono tabular-nums text-neutral-900 mt-0.5">@CompletedTodayCount</p>
             </div>
             <div>
-                <span class="font-pixel text-[10px] uppercase text-[#8E988E]">Focus Logged</span>
-                <p class="text-xl font-semibold font-mono tabular-nums text-[#00E5FF] mt-1">@TotalFocusMinutes min</p>
+                <span class="text-xs text-neutral-500">Focus Logged</span>
+                <p class="text-xl font-semibold font-mono tabular-nums text-neutral-900 mt-0.5">@TotalFocusMinutes min</p>
             </div>
             <div>
-                <div class="flex items-center justify-between font-pixel text-[10px] uppercase text-[#8E988E]">
+                <div class="flex items-center justify-between text-xs text-neutral-500">
                     <span>Daily Goal</span>
-                    <span class="font-mono tabular-nums text-[#CCFF00]">@DailyGoalPercent%</span>
+                    <span class="font-mono tabular-nums">@DailyGoalPercent%</span>
                 </div>
-                <div class="h-2 w-full bg-[#0A0B0A] border border-[#262C26] overflow-hidden mt-2.5">
-                    <div style="width: @(DailyGoalPercent)%" class="h-full bg-[#CCFF00] transition-all duration-500"></div>
+                <div class="h-1.5 w-full rounded-full bg-neutral-100 overflow-hidden mt-3">
+                    <div style="width: @(DailyGoalPercent)%" class="h-full bg-neutral-900 rounded-full transition-all duration-500"></div>
                 </div>
             </div>
         </div>

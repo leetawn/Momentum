@@ -8,25 +8,29 @@
 @if (UiState.IsCommandPaletteOpen)
 {
     <div class="fixed inset-0 z-50 flex items-start justify-center px-4 pt-[12vh]">
-        <div @onclick="Close" class="fixed inset-0 bg-black/70"></div>
+        <!-- Backdrop -->
+        <div @onclick="Close" class="fixed inset-0 bg-neutral-950/25"></div>
 
-        <div class="relative z-10 w-full max-w-lg bg-[#101210] border-2 border-[#2A322A] shadow-[6px_6px_0px_#000000] overflow-hidden rounded-none"
+        <!-- Palette Modal -->
+        <div class="relative z-10 w-full max-w-lg bg-white rounded-xl border border-neutral-200 shadow-2xl overflow-hidden"
              @onkeydown="HandleKeyDown">
-            <div class="px-4 py-3 border-b border-[#222722] bg-[#0B0D0B] flex items-center gap-3">
-                <PixelArrow />
+            <div class="px-4 py-3 border-b border-neutral-100 flex items-center gap-3">
+                <svg class="w-4 h-4 text-neutral-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
                 <input id="cmd-palette-input"
                        type="text"
                        @bind="_query"
                        @bind:event="oninput"
                        placeholder="Type a command, switch energy, or search tasks..."
-                       class="flex-1 text-xs sm:text-sm text-[#EAEFEA] placeholder:text-[#566056] focus:outline-none bg-transparent font-mono" />
-                <span class="font-mono text-[10px] text-[#8E988E] px-1.5 py-0.5 border border-[#262C26] bg-[#0A0B0A]">ESC</span>
+                       class="flex-1 text-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-none bg-transparent" />
+                <span class="text-[11px] font-mono text-neutral-400 px-1.5 py-0.5 rounded border border-neutral-200">Esc</span>
             </div>
 
-            <div class="max-h-80 overflow-y-auto py-1 divide-y divide-[#1C211C]">
+            <div class="max-h-80 overflow-y-auto py-1.5 divide-y divide-neutral-100">
                 @if (Items.Count == 0)
                 {
-                    <div class="px-4 py-6 text-center text-xs text-[#8E988E]">
+                    <div class="px-4 py-6 text-center text-xs text-neutral-500">
                         No matching commands or tasks.
                     </div>
                 }
@@ -41,31 +45,23 @@
                         <button type="button"
                                 @onclick="() => ExecuteItemAsync(item)"
                                 @onmouseover="() => _selectedIndex = idx"
-                                class="w-full px-4 py-2.5 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer rounded-none @(isSelected ? "bg-[#181D18]" : "hover:bg-[#141814]")">
-                            <div class="flex items-center gap-2.5 min-w-0">
-                                <span class="w-3 flex items-center justify-center shrink-0">
-                                    @if (isSelected)
-                                    {
-                                        <PixelArrow />
-                                    }
-                                </span>
-                                <div class="min-w-0">
-                                    <p class="text-xs font-medium truncate @(isSelected ? "text-[#CCFF00]" : "text-[#EAEFEA]")">@item.Label</p>
-                                    @if (!string.IsNullOrEmpty(item.SubLabel))
-                                    {
-                                        <p class="text-[11px] text-[#8E988E] truncate mt-0.5">@item.SubLabel</p>
-                                    }
-                                </div>
+                                class="w-full px-4 py-2.5 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer @(isSelected ? "bg-neutral-100" : "hover:bg-neutral-50")">
+                            <div class="min-w-0">
+                                <p class="text-xs font-medium text-neutral-900 truncate">@item.Label</p>
+                                @if (!string.IsNullOrEmpty(item.SubLabel))
+                                {
+                                    <p class="text-[11px] text-neutral-500 truncate mt-0.5">@item.SubLabel</p>
+                                }
                             </div>
-                            <span class="font-pixel text-[10px] uppercase text-[#8E988E] shrink-0">@item.Hint</span>
+                            <span class="text-[11px] font-mono text-neutral-400 shrink-0">@item.Hint</span>
                         </button>
                     }
                 }
             </div>
 
-            <div class="px-4 py-2 bg-[#0B0D0B] border-t border-[#222722] flex items-center justify-between text-[10px] font-pixel uppercase text-[#566056]">
-                <span>UP/DOWN + ENTER</span>
-                <span>CTRL+K</span>
+            <div class="px-4 py-2 bg-[#FAFAFA] border-t border-neutral-100 flex items-center justify-between text-[11px] text-neutral-400">
+                <span>Use Up/Down arrows and Enter</span>
+                <span class="font-mono">Ctrl+K</span>
             </div>
         </div>
     </div>
@@ -125,7 +121,7 @@
             list.Add(new PaletteAction(
                 $"Create task: \"{q}\"",
                 $"Adds to backlog with {UiState.CurrentCheckIn.CurrentEnergy} energy",
-                "CREATE",
+                "Create",
                 async () =>
                 {
                     await Repository.AddTaskAsync(new TaskItem
@@ -138,13 +134,14 @@
                 }));
         }
 
+        // Matching active tasks
         var matchingTasks = _tasks
             .Where(t => !t.IsCompleted && (string.IsNullOrEmpty(q) || t.Title.Contains(q, StringComparison.OrdinalIgnoreCase)))
             .Take(string.IsNullOrEmpty(q) ? 3 : 6)
             .Select(t => new PaletteAction(
                 $"Focus: {t.Title}",
                 $"{t.EnergyLevel} energy / {t.MentalEffort} effort / {t.EstimatedMinutes}m",
-                "START",
+                "Start",
                 () =>
                 {
                     TimerService.SelectTask(t, autoStart: true);
@@ -153,20 +150,21 @@
                 }));
         list.AddRange(matchingTasks);
 
+        // Static commands filtered by query
         var staticCommands = new List<PaletteAction>
         {
-            new("New Task", "Open task inspector drawer", "ACTION", () => { UiState.OpenNewTaskDrawer(); return Task.CompletedTask; }),
-            new("Start 5-min Recovery Break", "Switch focus timer to recovery break", "BREAK", () => { TimerService.StartBreak(5, autoStart: true); Nav.NavigateTo("/focus"); return Task.CompletedTask; }),
-            new("Set Energy: Low", "Switch current check-in to Low energy", "STATE", () => { UiState.UpdateCheckIn(energy: EnergyLevel.Low); return Task.CompletedTask; }),
-            new("Set Energy: Medium", "Switch current check-in to Medium energy", "STATE", () => { UiState.UpdateCheckIn(energy: EnergyLevel.Medium); return Task.CompletedTask; }),
-            new("Set Energy: High", "Switch current check-in to High energy", "STATE", () => { UiState.UpdateCheckIn(energy: EnergyLevel.High); return Task.CompletedTask; }),
+            new("New Task", "Open task inspector drawer", "Action", () => { UiState.OpenNewTaskDrawer(); return Task.CompletedTask; }),
+            new("Start 5-min Recovery Break", "Switch focus timer to recovery break", "Break", () => { TimerService.StartBreak(5, autoStart: true); Nav.NavigateTo("/focus"); return Task.CompletedTask; }),
+            new("Set Energy: Low", "Switch current check-in to Low energy", "State", () => { UiState.UpdateCheckIn(energy: EnergyLevel.Low); return Task.CompletedTask; }),
+            new("Set Energy: Medium", "Switch current check-in to Medium energy", "State", () => { UiState.UpdateCheckIn(energy: EnergyLevel.Medium); return Task.CompletedTask; }),
+            new("Set Energy: High", "Switch current check-in to High energy", "State", () => { UiState.UpdateCheckIn(energy: EnergyLevel.High); return Task.CompletedTask; }),
             new("Go to Dashboard", "Energy check-in and recommendations", "/dashboard", () => { Nav.NavigateTo("/dashboard"); return Task.CompletedTask; }),
             new("Go to Tasks", "All tasks, grouped list, and energy columns", "/tasks", () => { Nav.NavigateTo("/tasks"); return Task.CompletedTask; }),
             new("Go to Focus", "Focus timer, subtasks, and brown noise", "/focus", () => { Nav.NavigateTo("/focus"); return Task.CompletedTask; }),
             new("Go to Progress", "7-day consistency and daily rhythm", "/progress", () => { Nav.NavigateTo("/progress"); return Task.CompletedTask; }),
             new("Account Settings", "Profile, daily focus goal, and Supabase status", "/settings", () => { Nav.NavigateTo("/settings"); return Task.CompletedTask; }),
             new("View Landing Page", "Open public Momentum overview", "/", () => { Nav.NavigateTo("/"); return Task.CompletedTask; }),
-            new("Sign Out", "End current workspace session", "LOGOUT", async () =>
+            new("Sign Out", "End current workspace session", "Logout", async () =>
             {
                 await JS.InvokeVoidAsync("momentum.submitAuth", "/api/auth/logout", new { });
                 await JS.InvokeVoidAsync("momentum.navigateHard", "/");

@@ -1,15 +1,15 @@
-<svg width="14" height="14" viewBox="0 0 14 14" shape-rendering="crispEdges" fill="none" class="inline-block shrink-0 @CssClass" aria-label="@Title" role="img">
+<svg width="14" height="14" viewBox="0 0 14 14" fill="none" class="inline-block shrink-0 @CssClass" aria-label="@Title" role="img">
     @if (!string.IsNullOrEmpty(Title))
     {
         <title>@Title</title>
     }
-    <rect x="1" y="9" width="3" height="4" fill="currentColor" opacity="@(Level >= 1 ? "1" : "0.22")" />
-    <rect x="5.5" y="5.5" width="3" height="7.5" fill="currentColor" opacity="@(Level >= 2 ? "1" : "0.22")" />
-    <rect x="10" y="2" width="3" height="11" fill="currentColor" opacity="@(Level >= 3 ? "1" : "0.22")" />
+    <rect x="1.5" y="9" width="2.2" height="3.5" rx="0.7" fill="currentColor" opacity="@(Level >= 1 ? "1" : "0.2")" />
+    <rect x="5.9" y="5.5" width="2.2" height="7" rx="0.7" fill="currentColor" opacity="@(Level >= 2 ? "1" : "0.2")" />
+    <rect x="10.3" y="2" width="2.2" height="10.5" rx="0.7" fill="currentColor" opacity="@(Level >= 3 ? "1" : "0.2")" />
 </svg>
 
 @code {
     [Parameter] public int Level { get; set; } = 2;
     [Parameter] public string? Title { get; set; }
-    [Parameter] public string CssClass { get; set; } = "text-[#CCFF00]";
+    [Parameter] public string CssClass { get; set; } = "text-neutral-700";
 }
