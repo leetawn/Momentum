@@ -1,79 +1,151 @@
 @page "/"
 @layout LandingLayout
 @inject TaskRecommendationService RecommendationService
+@inject NavigationManager Nav
 @inject IJSRuntime JS
 
-<PageTitle>Momentum | Energy-First Task Management</PageTitle>
+<PageTitle>MOMENTUM // Energy-First Task Management</PageTitle>
 
-<div class="max-w-5xl mx-auto px-5 sm:px-8 py-14 sm:py-20 space-y-20">
-    <!-- Hero Section -->
-    <section class="max-w-3xl space-y-6">
-        <p class="font-mono text-[11px] font-medium uppercase tracking-widest text-neutral-500">
-            Energy-First Productivity
-        </p>
+<div class="max-w-6xl mx-auto px-5 sm:px-8 py-10 sm:py-16 space-y-24">
+    <!-- Split Hero Modeled After CRT Reference -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-stretch min-h-[70vh] py-2">
+        <!-- Left Copy + Bottom Arcade Selector Menu -->
+        <div class="lg:col-span-6 flex flex-col justify-between py-2">
+            <div class="space-y-6">
+                <p class="font-pixel text-xs uppercase tracking-widest text-[#CCFF00]">
+                    [ SYS.01 // ENERGY-FIRST PRODUCTIVITY ]
+                </p>
 
-        <h1 class="text-4xl sm:text-5xl font-semibold tracking-tight text-neutral-900 leading-[1.1]">
-            Plan around your energy, not just your deadlines.
-        </h1>
+                <h1 class="font-pixel-display crt-glow text-2xl sm:text-3xl lg:text-[32px] leading-[1.42] uppercase text-[#EAEFEA]">
+                    CALM FOCUS.<br />
+                    WORK THAT<br />
+                    RISES WITH<br />
+                    YOUR ENERGY.
+                </h1>
 
-        <p class="text-base sm:text-lg text-neutral-600 leading-relaxed max-w-2xl">
-            Most task managers treat every hour the same. Momentum matches your backlog to how you feel, how much time you have, and the cognitive effort you can spare.
-        </p>
+                <p class="font-pixel uppercase text-xs sm:text-[13px] leading-relaxed tracking-wide text-[#B4C0B4] max-w-md">
+                    FROM FIRST CHECK-IN TO FINAL SPRINT, MOMENTUM MATCHES YOUR BACKLOG TO HOW YOU FEEL AND THE TIME YOU HAVE.
+                </p>
+            </div>
 
-        <div class="flex flex-wrap items-center gap-3 pt-2">
-            <a href="/signup"
-               class="px-5 py-2.5 rounded-lg bg-neutral-900 text-white text-sm font-medium hover:bg-neutral-800 transition-colors">
-                Get started free
-            </a>
-            <button type="button"
-                    disabled="@_demoLoading"
-                    @onclick="StartDemoAsync"
-                    class="px-5 py-2.5 rounded-lg border border-neutral-200 bg-white text-neutral-800 text-sm font-medium hover:bg-neutral-100 transition-colors cursor-pointer disabled:opacity-50">
-                @(_demoLoading ? "Opening demo..." : "Try live demo")
-            </button>
-            <a href="/login"
-               class="px-3 py-2.5 text-sm font-medium text-neutral-500 hover:text-neutral-900 transition-colors">
-                Sign in
-            </a>
+            <!-- Interactive Arcade Selector Menu -->
+            <div class="mt-12 pt-6 space-y-3 font-pixel text-sm sm:text-base uppercase tracking-wider">
+                <div class="flex items-center gap-3">
+                    <span class="w-4 flex items-center justify-center">
+                        @if (_activeMenuIndex == 0)
+                        {
+                            <PixelArrow />
+                        }
+                    </span>
+                    <a href="/signup"
+                       @onmouseover="() => _activeMenuIndex = 0"
+                       class="transition-colors @(_activeMenuIndex == 0 ? "text-[#EAEFEA] crt-glow" : "text-[#8E988E] hover:text-[#EAEFEA]")">
+                        START
+                    </a>
+                </div>
+
+                <div class="flex items-center gap-3">
+                    <span class="w-4 flex items-center justify-center">
+                        @if (_activeMenuIndex == 1)
+                        {
+                            <PixelArrow />
+                        }
+                    </span>
+                    <button type="button"
+                            disabled="@_demoLoading"
+                            @onmouseover="() => _activeMenuIndex = 1"
+                            @onclick="StartDemoAsync"
+                            class="uppercase text-left cursor-pointer transition-colors disabled:opacity-50 @(_activeMenuIndex == 1 ? "text-[#EAEFEA] crt-glow" : "text-[#8E988E] hover:text-[#EAEFEA]")">
+                        @(_demoLoading ? "LOADING DEMO..." : "DEMO WORKSPACE")
+                    </button>
+                </div>
+
+                <div class="flex items-center gap-3">
+                    <span class="w-4 flex items-center justify-center">
+                        @if (_activeMenuIndex == 2)
+                        {
+                            <PixelArrow />
+                        }
+                    </span>
+                    <a href="#preview"
+                       @onmouseover="() => _activeMenuIndex = 2"
+                       class="transition-colors @(_activeMenuIndex == 2 ? "text-[#EAEFEA] crt-glow" : "text-[#8E988E] hover:text-[#EAEFEA]")">
+                        OUR SYSTEM
+                    </a>
+                </div>
+
+                <div class="flex items-center gap-3">
+                    <span class="w-4 flex items-center justify-center">
+                        @if (_activeMenuIndex == 3)
+                        {
+                            <PixelArrow />
+                        }
+                    </span>
+                    <a href="/login"
+                       @onmouseover="() => _activeMenuIndex = 3"
+                       class="transition-colors @(_activeMenuIndex == 3 ? "text-[#EAEFEA] crt-glow" : "text-[#8E988E] hover:text-[#EAEFEA]")">
+                        SIGN IN
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Dithered Pixel Mountain Artwork -->
+        <div class="lg:col-span-6 flex flex-col justify-center">
+            <div class="border-2 border-[#262C26] bg-[#0A0B0A] p-2.5 rounded-none">
+                <div class="aspect-square w-full overflow-hidden bg-[#CCFF00]">
+                    <PixelArtScene Level="_heroEnergy" />
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-2.5 px-1 font-pixel text-[11px] uppercase tracking-wider text-[#8E988E]">
+                    <span>TERRAIN // @_heroEnergy.ToString().ToUpperInvariant() ENERGY</span>
+                    <div class="flex items-center gap-1">
+                        @foreach (var level in Enum.GetValues<EnergyLevel>())
+                        {
+                            var selected = _heroEnergy == level;
+                            <button type="button"
+                                    @onclick="() => _heroEnergy = level"
+                                    class="px-2 py-1 border transition-colors cursor-pointer rounded-none @(selected ? "border-[#CCFF00] text-[#CCFF00] bg-[#161A16]" : "border-[#262C26] text-[#8E988E] hover:text-[#EAEFEA]")">
+                                @level
+                            </button>
+                        }
+                    </div>
+                </div>
+            </div>
         </div>
     </section>
 
-    <!-- Interactive Product Preview Frame -->
+    <!-- Interactive Terminal Recommendation Preview -->
     <section id="preview" class="space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <span class="font-mono text-[11px] uppercase tracking-wider text-neutral-400">
-                Interactive Recommendation Preview
+            <span class="font-pixel text-xs uppercase tracking-wider text-[#CCFF00]">
+                LIVE ENGINE // RECOMMENDATION PREVIEW
             </span>
-            <span class="text-xs text-neutral-500">
-                Click an energy state and time window below to see live scoring.
+            <span class="font-mono text-xs text-[#8E988E]">
+                Toggle energy and available time below to score tasks in real time.
             </span>
         </div>
 
-        <div class="bg-white rounded-xl border border-neutral-200 shadow-sm overflow-hidden">
-            <!-- Window Chrome -->
-            <div class="h-10 px-4 border-b border-neutral-100 bg-[#FAFAFA] flex items-center justify-between">
-                <div class="flex items-center gap-1.5">
-                    <span class="w-2.5 h-2.5 rounded-full bg-neutral-300"></span>
-                    <span class="w-2.5 h-2.5 rounded-full bg-neutral-300"></span>
-                    <span class="w-2.5 h-2.5 rounded-full bg-neutral-300"></span>
-                </div>
-                <span class="font-mono text-[11px] text-neutral-400">momentum.app/dashboard</span>
-                <span class="font-mono text-[11px] text-neutral-400">Ctrl K</span>
+        <div class="bg-[#101210] border-2 border-[#262C26] rounded-none">
+            <!-- Terminal Header Bar -->
+            <div class="h-10 px-4 border-b border-[#262C26] bg-[#0D0F0D] flex items-center justify-between font-pixel text-[11px] uppercase tracking-wider text-[#8E988E]">
+                <span class="text-[#EAEFEA]">[X] MOMENTUM.EXE // STATE ENGINE</span>
+                <span class="hidden sm:inline">CTRL+K PALETTE READY</span>
             </div>
 
             <div class="p-6 sm:p-8 space-y-6">
-                <!-- Interactive Controls -->
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-5 pb-6 border-b border-neutral-100">
+                <!-- Controls -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pb-6 border-b border-[#262C26]">
                     <div>
-                        <span class="block text-xs font-medium text-neutral-500 mb-2">Current Energy</span>
-                        <div class="grid grid-cols-3 gap-1 p-1 rounded-lg bg-neutral-100">
+                        <span class="block font-pixel text-[11px] uppercase tracking-wider text-[#8E988E] mb-2">Current Energy</span>
+                        <div class="grid grid-cols-3 gap-1.5 bg-[#0A0B0A] p-1 border border-[#262C26]">
                             @foreach (var level in Enum.GetValues<EnergyLevel>())
                             {
                                 var selected = _previewCheckIn.CurrentEnergy == level;
                                 <button type="button"
                                         @onclick="() => SetPreviewEnergy(level)"
-                                        class="py-1.5 px-2 rounded-md text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer @(selected ? "bg-white text-neutral-900 shadow-xs font-semibold" : "text-neutral-600 hover:text-neutral-900")">
-                                    <SignalBars Level="@((int)level)" />
+                                        class="py-2 px-2 font-pixel text-xs uppercase inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer rounded-none @(selected ? "bg-[#161A16] text-[#CCFF00] border border-[#CCFF00]" : "text-[#8E988E] hover:text-[#EAEFEA] border border-transparent")">
+                                    <SignalBars Level="@((int)level)" CssClass="@(selected ? "text-[#CCFF00]" : "text-[#8E988E]")" />
                                     <span>@level</span>
                                 </button>
                             }
@@ -81,14 +153,14 @@
                     </div>
 
                     <div>
-                        <span class="block text-xs font-medium text-neutral-500 mb-2">Available Time</span>
-                        <div class="grid grid-cols-4 gap-1 p-1 rounded-lg bg-neutral-100">
+                        <span class="block font-pixel text-[11px] uppercase tracking-wider text-[#8E988E] mb-2">Available Time</span>
+                        <div class="grid grid-cols-4 gap-1.5 bg-[#0A0B0A] p-1 border border-[#262C26]">
                             @foreach (var mins in new[] { 15, 30, 45, 60 })
                             {
                                 var selected = _previewCheckIn.AvailableMinutes == mins;
                                 <button type="button"
                                         @onclick="() => SetPreviewMinutes(mins)"
-                                        class="py-1.5 px-2 rounded-md text-xs font-mono tabular-nums font-medium transition-colors cursor-pointer @(selected ? "bg-white text-neutral-900 shadow-xs font-semibold" : "text-neutral-600 hover:text-neutral-900")">
+                                        class="py-2 px-2 font-mono tabular-nums text-xs font-medium transition-colors cursor-pointer rounded-none @(selected ? "bg-[#161A16] text-[#CCFF00] border border-[#CCFF00]" : "text-[#8E988E] hover:text-[#EAEFEA] border border-transparent")">
                                     @(mins)m
                                 </button>
                             }
@@ -96,60 +168,61 @@
                     </div>
                 </div>
 
-                <!-- Live Top Recommendation + Playlist Split -->
                 @if (PreviewRecommendations.Count > 0)
                 {
                     var top = PreviewRecommendations[0];
                     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                        <div class="lg:col-span-7 border border-neutral-200 border-l-4 border-l-neutral-900 rounded-xl p-5 space-y-3">
-                            <div class="flex items-center justify-between text-xs text-neutral-500">
-                                <span class="font-semibold text-neutral-900 uppercase tracking-wider text-[11px]">Top Suggestion</span>
+                        <!-- Top Pick -->
+                        <div class="lg:col-span-7 bg-[#0A0B0A] border border-[#262C26] border-l-4 border-l-[#CCFF00] p-5 space-y-3 rounded-none">
+                            <div class="flex items-center justify-between text-xs">
+                                <span class="font-pixel uppercase tracking-wider text-[#CCFF00]">Top Suggestion</span>
                                 <div class="flex items-center gap-2">
-                                    <div class="w-10 h-1.5 rounded-full bg-neutral-200 overflow-hidden">
-                                        <div style="width: @(top.MatchScore)%" class="h-full bg-neutral-900 rounded-full"></div>
+                                    <div class="w-12 h-2 bg-[#161A16] border border-[#262C26]">
+                                        <div style="width: @(top.MatchScore)%" class="h-full bg-[#CCFF00]"></div>
                                     </div>
-                                    <span class="font-mono tabular-nums font-medium text-neutral-800">@top.MatchScore%</span>
+                                    <span class="font-mono tabular-nums font-semibold text-[#EAEFEA]">@top.MatchScore%</span>
                                 </div>
                             </div>
 
-                            <h3 class="text-base font-semibold text-neutral-900">@top.Task.Title</h3>
-                            <p class="text-xs text-neutral-500 leading-relaxed">@top.PrimaryReason</p>
+                            <h3 class="text-base font-semibold text-[#EAEFEA]">@top.Task.Title</h3>
+                            <p class="text-xs text-[#8E988E] leading-relaxed">@top.PrimaryReason</p>
 
-                            <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-neutral-500 pt-1">
-                                <span class="inline-flex items-center gap-1.5 text-neutral-800 font-medium">
+                            <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[#8E988E] pt-1">
+                                <span class="inline-flex items-center gap-1.5 text-[#EAEFEA]">
                                     <SignalBars Level="@((int)top.Task.EnergyLevel)" />
                                     <span>@top.Task.EnergyLevel energy</span>
                                 </span>
-                                <span class="text-neutral-300">/</span>
+                                <span class="text-[#566056]">/</span>
                                 <span>@top.Task.MentalEffort effort</span>
-                                <span class="text-neutral-300">/</span>
-                                <span class="font-mono tabular-nums">@(top.Task.EstimatedMinutes)m</span>
+                                <span class="text-[#566056]">/</span>
+                                <span class="font-mono tabular-nums text-[#00E5FF]">@(top.Task.EstimatedMinutes)m</span>
                             </div>
                         </div>
 
-                        <div class="lg:col-span-5 border border-neutral-200 rounded-xl p-5 space-y-3 bg-[#FAFAFA]">
+                        <!-- Proportional Playlist -->
+                        <div class="lg:col-span-5 bg-[#0A0B0A] border border-[#262C26] p-5 space-y-3 rounded-none">
                             <div class="flex items-center justify-between text-xs">
-                                <span class="font-semibold text-neutral-900">Window Playlist</span>
-                                <span class="font-mono tabular-nums text-neutral-500">@PreviewPlaylist.TotalMinutes/@(PreviewPlaylist.AvailableMinutes)m</span>
+                                <span class="font-pixel uppercase tracking-wider text-[#EAEFEA]">Window Playlist</span>
+                                <span class="font-mono tabular-nums text-[#00E5FF]">@PreviewPlaylist.TotalMinutes/@(PreviewPlaylist.AvailableMinutes)m</span>
                             </div>
 
-                            <div class="h-2.5 w-full rounded bg-neutral-200 overflow-hidden flex gap-0.5 p-0.5">
+                            <div class="h-3 w-full bg-[#161A16] border border-[#262C26] flex gap-0.5 p-0.5">
                                 @for (var i = 0; i < PreviewPlaylist.Tasks.Count; i++)
                                 {
                                     var item = PreviewPlaylist.Tasks[i];
                                     var denom = Math.Max(PreviewPlaylist.AvailableMinutes, PreviewPlaylist.TotalMinutes);
                                     var pct = denom <= 0 ? 0 : Math.Round((double)item.EstimatedMinutes / denom * 100.0, 1);
-                                    var shade = i == 0 ? "bg-neutral-900" : i == 1 ? "bg-neutral-600" : "bg-neutral-400";
-                                    <div style="width: @(pct.ToString(System.Globalization.CultureInfo.InvariantCulture))%" class="h-full @shade rounded-xs"></div>
+                                    var shade = i == 0 ? "bg-[#CCFF00]" : i == 1 ? "bg-[#00E5FF]" : "bg-[#EAEFEA]";
+                                    <div style="width: @(pct.ToString(System.Globalization.CultureInfo.InvariantCulture))%" class="h-full @shade"></div>
                                 }
                             </div>
 
-                            <div class="divide-y divide-neutral-200/70">
+                            <div class="divide-y divide-[#222722]">
                                 @foreach (var item in PreviewPlaylist.Tasks)
                                 {
                                     <div class="py-2 flex items-center justify-between gap-2 text-xs">
-                                        <span class="text-neutral-800 font-medium truncate">@item.Title</span>
-                                        <span class="font-mono tabular-nums text-neutral-500 shrink-0">@(item.EstimatedMinutes)m</span>
+                                        <span class="text-[#EAEFEA] truncate">@item.Title</span>
+                                        <span class="font-mono tabular-nums text-[#8E988E] shrink-0">@(item.EstimatedMinutes)m</span>
                                     </div>
                                 }
                             </div>
@@ -161,75 +234,77 @@
     </section>
 
     <!-- 3-Column Feature Architecture -->
-    <section id="how-it-works" class="space-y-5">
-        <h2 class="font-mono text-[11px] uppercase tracking-wider text-neutral-400">
-            How Momentum Works
+    <section id="how-it-works" class="space-y-4">
+        <h2 class="font-pixel text-xs uppercase tracking-wider text-[#8E988E]">
+            System Modules
         </h2>
 
-        <div class="bg-white rounded-xl border border-neutral-200 grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-neutral-200">
+        <div class="bg-[#101210] border-2 border-[#262C26] grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#262C26] rounded-none">
             <div class="p-6 space-y-2.5">
-                <span class="font-mono text-xs text-neutral-400">01</span>
-                <h3 class="text-sm font-semibold text-neutral-900">State Check-In</h3>
-                <p class="text-xs text-neutral-600 leading-relaxed">
-                    Rate your energy, available minutes, and cognitive bandwidth in three clicks. No rigid priority matrices or overdue guilt.
+                <span class="font-pixel text-xs text-[#CCFF00]">01 // CHECK-IN</span>
+                <h3 class="font-pixel text-sm uppercase text-[#EAEFEA]">Energy-First Triage</h3>
+                <p class="text-xs text-[#8E988E] leading-relaxed">
+                    Categorize tasks by energy demand, minutes required, and mental effort instead of rigid priority flags.
                 </p>
             </div>
 
             <div class="p-6 space-y-2.5">
-                <span class="font-mono text-xs text-neutral-400">02</span>
-                <h3 class="text-sm font-semibold text-neutral-900">Time-Boxed Playlists</h3>
-                <p class="text-xs text-neutral-600 leading-relaxed">
-                    Automatically pack active tasks into a 30, 45, or 60-minute slot with proportional visual blocks and one-click execution.
+                <span class="font-pixel text-xs text-[#00E5FF]">02 // PLAYLIST</span>
+                <h3 class="font-pixel text-sm uppercase text-[#EAEFEA]">Time-Boxed Windows</h3>
+                <p class="text-xs text-[#8E988E] leading-relaxed">
+                    Fill any 30, 45, or 60-minute gap automatically with a sequenced queue that respects cognitive bandwidth.
                 </p>
             </div>
 
             <div class="p-6 space-y-2.5">
-                <span class="font-mono text-xs text-neutral-400">03</span>
-                <h3 class="text-sm font-semibold text-neutral-900">Focus Studio and Rhythm</h3>
-                <p class="text-xs text-neutral-600 leading-relaxed">
-                    Work with a circular timer, built-in WebAudio brown noise, subtask checklists, distraction parking lot, and 7-day consistency analytics.
+                <span class="font-pixel text-xs text-[#EAEFEA]">03 // STUDIO</span>
+                <h3 class="font-pixel text-sm uppercase text-[#EAEFEA]">Focus and Rhythm</h3>
+                <p class="text-xs text-[#8E988E] leading-relaxed">
+                    Built-in countdown dial, WebAudio brown noise, subtask checklists, distraction parking lot, and 7-day consistency charts.
                 </p>
             </div>
         </div>
     </section>
 
-    <!-- Architecture & CTA Strip -->
-    <section id="architecture" class="bg-white rounded-xl border border-neutral-200 p-7 sm:p-9 flex flex-col md:flex-row md:items-center justify-between gap-6">
+    <!-- Bottom CTA Block -->
+    <section id="architecture" class="bg-[#101210] border-2 border-[#262C26] p-7 sm:p-9 flex flex-col md:flex-row md:items-center justify-between gap-6 rounded-none">
         <div class="space-y-2 max-w-xl">
-            <span class="font-mono text-[11px] uppercase tracking-wider text-neutral-400">
-                Built for Real Workflows and Supabase
+            <span class="font-pixel text-[11px] uppercase tracking-wider text-[#00E5FF]">
+                Supabase Schema and Multi-User Ready
             </span>
-            <h2 class="text-xl font-semibold tracking-tight text-neutral-900">
-                Start your workspace in seconds.
+            <h2 class="font-pixel text-lg sm:text-xl uppercase text-[#EAEFEA]">
+                Initialize Your Workspace.
             </h2>
-            <p class="text-xs sm:text-sm text-neutral-600 leading-relaxed">
-                Includes per-user workspace isolation, keyboard-first Ctrl+K command palette, and a ready-to-apply Supabase Postgres and RLS schema.
+            <p class="text-xs sm:text-sm text-[#8E988E] leading-relaxed">
+                Includes per-user isolation, Ctrl+K command palette, and a ready-to-apply Postgres + Row-Level Security schema in supabase/schema.sql.
             </p>
         </div>
 
         <div class="flex flex-wrap items-center gap-3 shrink-0">
             <a href="/signup"
-               class="px-4 py-2.5 rounded-lg bg-neutral-900 text-white text-xs font-medium hover:bg-neutral-800 transition-colors">
-                Create account
+               class="px-5 py-2.5 bg-[#CCFF00] text-[#0A0B0A] font-pixel text-xs uppercase tracking-wider hover:bg-[#D8FF33] transition-colors rounded-none">
+                Create Account
             </a>
             <button type="button"
                     disabled="@_demoLoading"
                     @onclick="StartDemoAsync"
-                    class="px-4 py-2.5 rounded-lg border border-neutral-200 bg-white text-neutral-700 text-xs font-medium hover:bg-neutral-50 transition-colors cursor-pointer disabled:opacity-50">
-                Explore demo
+                    class="px-5 py-2.5 border border-[#262C26] bg-[#0A0B0A] text-[#EAEFEA] font-pixel text-xs uppercase tracking-wider hover:border-[#00E5FF] transition-colors cursor-pointer disabled:opacity-50 rounded-none">
+                Demo Workspace
             </button>
         </div>
     </section>
 </div>
 
 @code {
+    private int _activeMenuIndex;
+    private EnergyLevel _heroEnergy = EnergyLevel.High;
+    private bool _demoLoading;
+
     private readonly UserCheckIn _previewCheckIn = new()
     {
-        CurrentEnergy = EnergyLevel.Medium,
-        AvailableMinutes = 45
+        CurrentEnergy = EnergyLevel.High,
+        AvailableMinutes = 60
     };
-
-    private bool _demoLoading;
 
     private static readonly List<TaskItem> PreviewTasks =
     [
@@ -283,7 +358,11 @@
     private PlaylistPlan PreviewPlaylist =>
         RecommendationService.BuildTimeBoxedPlaylist(PreviewTasks, _previewCheckIn);
 
-    private void SetPreviewEnergy(EnergyLevel level) => _previewCheckIn.CurrentEnergy = level;
+    private void SetPreviewEnergy(EnergyLevel level)
+    {
+        _previewCheckIn.CurrentEnergy = level;
+        _heroEnergy = level;
+    }
 
     private void SetPreviewMinutes(int minutes) => _previewCheckIn.AvailableMinutes = minutes;
 

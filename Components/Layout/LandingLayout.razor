@@ -1,48 +1,54 @@
 @inherits LayoutComponentBase
 @using System.Security.Claims
 
-<div class="min-h-screen flex flex-col bg-[#FAFAFA] text-neutral-900">
+<div class="min-h-screen flex flex-col bg-[#0A0B0A] text-[#EAEFEA] relative rounded-none">
+    <div class="crt-scanlines pointer-events-none fixed inset-0 z-50 opacity-40"></div>
+
     <!-- Top Public Navigation -->
-    <header class="sticky top-0 z-30 h-14 border-b border-neutral-200/80 bg-[#FAFAFA]/90 backdrop-blur-xs">
-        <div class="max-w-5xl mx-auto h-full px-5 sm:px-8 flex items-center justify-between gap-4">
-            <div class="flex items-center gap-7">
-                <a href="/" class="flex items-center gap-2.5">
-                    <div class="w-7 h-7 rounded-lg bg-neutral-900 text-white flex items-center justify-center">
-                        <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+    <header class="sticky top-0 z-30 h-14 border-b border-[#222722] bg-[#0A0B0A]/95">
+        <div class="max-w-6xl mx-auto h-full px-5 sm:px-8 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-8">
+                <a href="/" class="flex items-center gap-2.5 group">
+                    <div class="w-7 h-7 bg-[#CCFF00] text-[#0A0B0A] flex items-center justify-center rounded-none">
+                        <svg class="w-4 h-4" viewBox="0 0 16 16" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true">
+                            <rect x="8" y="1" width="3" height="3" />
+                            <rect x="6" y="4" width="3" height="2" />
+                            <rect x="4" y="6" width="8" height="3" />
+                            <rect x="7" y="9" width="3" height="2" />
+                            <rect x="5" y="11" width="3" height="4" />
                         </svg>
                     </div>
-                    <span class="font-semibold text-neutral-900 tracking-tight text-sm">Momentum</span>
+                    <span class="font-pixel text-[#EAEFEA] tracking-wider text-sm uppercase">Momentum</span>
                 </a>
 
-                <nav class="hidden md:flex items-center gap-5 text-xs font-medium text-neutral-500">
-                    <a href="#how-it-works" class="hover:text-neutral-900 transition-colors">How it works</a>
-                    <a href="#preview" class="hover:text-neutral-900 transition-colors">Workspace</a>
-                    <a href="#architecture" class="hover:text-neutral-900 transition-colors">Architecture</a>
+                <nav class="hidden md:flex items-center gap-6 font-pixel text-xs uppercase tracking-wider text-[#8E988E]">
+                    <a href="#preview" class="hover:text-[#CCFF00] transition-colors">Preview</a>
+                    <a href="#how-it-works" class="hover:text-[#CCFF00] transition-colors">System</a>
+                    <a href="#architecture" class="hover:text-[#CCFF00] transition-colors">Supabase</a>
                 </nav>
             </div>
 
             <AuthorizeView>
                 <Authorized Context="auth">
                     <div class="flex items-center gap-3">
-                        <span class="hidden sm:inline text-xs text-neutral-500 truncate max-w-[180px]">
+                        <span class="hidden sm:inline font-mono text-xs text-[#8E988E] truncate max-w-[180px]">
                             @auth.User.FindFirstValue(ClaimTypes.Email)
                         </span>
                         <a href="/dashboard"
-                           class="px-3.5 py-1.5 rounded-lg bg-neutral-900 text-white text-xs font-medium hover:bg-neutral-800 transition-colors">
+                           class="px-3.5 py-2 bg-[#CCFF00] text-[#0A0B0A] font-pixel text-xs uppercase tracking-wider hover:bg-[#D8FF33] transition-colors rounded-none">
                             Open Workspace
                         </a>
                     </div>
                 </Authorized>
                 <NotAuthorized>
-                    <div class="flex items-center gap-2">
+                    <div class="flex items-center gap-3">
                         <a href="/login"
-                           class="px-3 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:text-neutral-900 hover:bg-neutral-200/50 transition-colors">
-                            Sign in
+                           class="px-3 py-2 font-pixel text-xs uppercase tracking-wider text-[#8E988E] hover:text-[#EAEFEA] transition-colors rounded-none">
+                            Sign In
                         </a>
                         <a href="/signup"
-                           class="px-3.5 py-1.5 rounded-lg bg-neutral-900 text-white text-xs font-medium hover:bg-neutral-800 transition-colors">
-                            Get started
+                           class="px-3.5 py-2 bg-[#CCFF00] text-[#0A0B0A] font-pixel text-xs uppercase tracking-wider hover:bg-[#D8FF33] transition-colors rounded-none">
+                            Start
                         </a>
                     </div>
                 </NotAuthorized>
@@ -55,24 +61,24 @@
         @Body
     </main>
 
-    <!-- Minimal Footer -->
-    <footer class="border-t border-neutral-200/80 bg-white">
-        <div class="max-w-5xl mx-auto px-5 sm:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-neutral-500">
-            <div class="flex items-center gap-2">
-                <span class="font-semibold text-neutral-900">Momentum</span>
-                <span class="text-neutral-300">/</span>
-                <span>Energy-first task management</span>
+    <!-- Minimal Dark Footer -->
+    <footer class="border-t border-[#222722] bg-[#0D0F0D]">
+        <div class="max-w-6xl mx-auto px-5 sm:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#8E988E]">
+            <div class="flex items-center gap-2 font-pixel uppercase tracking-wider">
+                <span class="text-[#EAEFEA]">Momentum</span>
+                <span class="text-[#566056]">//</span>
+                <span>Energy-First Focus OS</span>
             </div>
-            <div class="flex items-center gap-5">
-                <a href="/login" class="hover:text-neutral-900 transition-colors">Sign in</a>
-                <a href="/signup" class="hover:text-neutral-900 transition-colors">Create account</a>
-                <a href="/dashboard" class="hover:text-neutral-900 transition-colors">Workspace</a>
+            <div class="flex items-center gap-6 font-pixel uppercase tracking-wider">
+                <a href="/login" class="hover:text-[#CCFF00] transition-colors">Sign In</a>
+                <a href="/signup" class="hover:text-[#CCFF00] transition-colors">Create Account</a>
+                <a href="/dashboard" class="hover:text-[#CCFF00] transition-colors">Workspace</a>
             </div>
         </div>
     </footer>
 </div>
 
 <div id="blazor-error-ui" data-nosnippet>
-    <span>An unhandled error has occurred.</span>
-    <a href="." class="underline font-medium">Reload</a>
+    <span>System fault encountered.</span>
+    <a href="." class="underline text-[#CCFF00]">Reload</a>
 </div>
