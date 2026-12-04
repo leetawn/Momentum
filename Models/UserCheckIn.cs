@@ -14,3 +14,12 @@ public class TaskRecommendation
     public string PrimaryReason { get; init; } = string.Empty;
     public List<string> MatchTags { get; init; } = [];
 }
+
+public class PlaylistPlan
+{
+    public IReadOnlyList<TaskItem> Tasks { get; init; } = [];
+    public int TotalMinutes { get; init; }
+    public int AvailableMinutes { get; init; }
+    public double UtilizationPercent =>
+        AvailableMinutes <= 0 ? 0 : Math.Clamp((double)TotalMinutes / AvailableMinutes * 100.0, 0, 100);
+}

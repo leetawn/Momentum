@@ -9,7 +9,17 @@
   }
 
   body {
-    @apply bg-neutral-50 text-neutral-900 selection:bg-neutral-200 selection:text-neutral-900;
+    @apply bg-[#FAFAFA] text-neutral-900 selection:bg-neutral-200 selection:text-neutral-900;
+  }
+}
+
+@layer utilities {
+  .font-mono {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
   }
 }
 
@@ -23,7 +33,7 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  @apply bg-neutral-300 rounded-full;
+  @apply bg-neutral-300/80 rounded-full;
 }
 
 ::-webkit-scrollbar-thumb:hover {

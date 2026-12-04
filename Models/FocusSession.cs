@@ -8,4 +8,5 @@ public class FocusSession
     public int DurationMinutes { get; set; }
     public EnergyLevel EnergyLevel { get; set; } = EnergyLevel.Medium;
     public DateTime CompletedAt { get; set; } = DateTime.Now;
+    public bool IsBreak { get; set; }
 }

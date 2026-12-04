@@ -23,6 +23,60 @@ public class TaskRecommendationService
         return scored;
     }
 
+    public PlaylistPlan BuildTimeBoxedPlaylist(
+        IEnumerable<TaskItem> tasks,
+        UserCheckIn checkIn,
+        int maxItems = 4)
+    {
+        var activeTasks = tasks.Where(t => !t.IsCompleted).ToList();
+        var available = Math.Max(5, checkIn.AvailableMinutes);
+
+        if (activeTasks.Count == 0)
+        {
+            return new PlaylistPlan
+            {
+                Tasks = [],
+                TotalMinutes = 0,
+                AvailableMinutes = available
+            };
+        }
+
+        // Rank all candidates by current energy and effort fit first
+        var candidates = activeTasks
+            .Select(t => ScoreTask(t, checkIn))
+            .OrderByDescending(r => r.MatchScore)
+            .ThenBy(r => r.Task.EstimatedMinutes)
+            .ToList();
+
+        var picked = new List<TaskItem>();
+        var remaining = available;
+
+        foreach (var rec in candidates)
+        {
+            if (picked.Count >= maxItems) break;
+
+            if (rec.Task.EstimatedMinutes <= remaining)
+            {
+                picked.Add(rec.Task);
+                remaining -= rec.Task.EstimatedMinutes;
+            }
+        }
+
+        // If nothing fit within the window, fall back to the shortest active task as a realistic starting block
+        if (picked.Count == 0)
+        {
+            var shortest = candidates.OrderBy(r => r.Task.EstimatedMinutes).First().Task;
+            picked.Add(shortest);
+        }
+
+        return new PlaylistPlan
+        {
+            Tasks = picked,
+            TotalMinutes = picked.Sum(t => t.EstimatedMinutes),
+            AvailableMinutes = available
+        };
+    }
+
     private static TaskRecommendation ScoreTask(TaskItem task, UserCheckIn checkIn)
     {
         var score = 0;

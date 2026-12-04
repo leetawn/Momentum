@@ -11,13 +11,19 @@ public interface ITaskRepository
 {
     event Action? OnDataChanged;
 
+    int DailyGoalMinutes { get; }
+    void SetDailyGoalMinutes(int minutes);
+
     Task<IReadOnlyList<TaskItem>> GetTasksAsync();
     Task<TaskItem?> GetTaskByIdAsync(Guid id);
     Task<TaskItem> AddTaskAsync(TaskItem task);
     Task<TaskItem> UpdateTaskAsync(TaskItem task);
     Task DeleteTaskAsync(Guid id);
     Task<TaskItem?> ToggleCompleteAsync(Guid id);
+    Task ToggleSubtaskAsync(Guid taskId, Guid subtaskId);
+    Task AddSubtaskAsync(Guid taskId, string title);
 
     Task<IReadOnlyList<FocusSession>> GetTodayFocusSessionsAsync();
+    Task<IReadOnlyList<FocusSession>> GetRecentFocusSessionsAsync(int days = 7);
     Task<FocusSession> LogFocusSessionAsync(FocusSession session);
 }

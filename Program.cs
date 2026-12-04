@@ -11,6 +11,7 @@ builder.Services.AddRazorComponents()
 builder.Services.AddSingleton<ITaskRepository, InMemoryTaskRepository>();
 builder.Services.AddSingleton<TaskRecommendationService>();
 builder.Services.AddScoped<FocusTimerService>();
+builder.Services.AddScoped<AppUiStateService>();
 
 var app = builder.Build();
 

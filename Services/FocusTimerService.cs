@@ -6,14 +6,18 @@ public class FocusTimerService : IDisposable
 {
     private readonly ITaskRepository _repository;
     private readonly System.Timers.Timer _timer;
+    private readonly List<TaskItem> _queuedTasks = [];
 
     public TaskItem? ActiveTask { get; private set; }
+    public IReadOnlyList<TaskItem> QueuedTasks => _queuedTasks;
     public string SessionLabel { get; private set; } = "Focus Session";
     public EnergyLevel SessionEnergy { get; private set; } = EnergyLevel.Medium;
     public int TotalSeconds { get; private set; } = 25 * 60;
     public int RemainingSeconds { get; private set; } = 25 * 60;
     public bool IsRunning { get; private set; }
     public bool IsCompletedState { get; private set; }
+    public bool IsBreakMode { get; private set; }
+    public bool AmbientSoundEnabled { get; set; }
 
     public double ProgressPercent =>
         TotalSeconds <= 0 ? 0 : Math.Clamp((double)(TotalSeconds - RemainingSeconds) / TotalSeconds * 100.0, 0, 100);
@@ -43,6 +47,7 @@ public class FocusTimerService : IDisposable
     public void SelectTask(TaskItem task, int? overrideMinutes = null, bool autoStart = false)
     {
         StopTimerInternal();
+        IsBreakMode = false;
         ActiveTask = task.Clone();
         SessionLabel = task.Title;
         SessionEnergy = task.EnergyLevel;
@@ -60,6 +65,87 @@ public class FocusTimerService : IDisposable
         NotifyStateChanged();
     }
 
+    public void StartPlaylist(IEnumerable<TaskItem> tasks, bool autoStart = true)
+    {
+        var list = tasks.Select(t => t.Clone()).ToList();
+        if (list.Count == 0) return;
+
+        _queuedTasks.Clear();
+        var first = list[0];
+        if (list.Count > 1)
+        {
+            _queuedTasks.AddRange(list.Skip(1));
+        }
+
+        SelectTask(first, autoStart: autoStart);
+    }
+
+    public void EnqueueTask(TaskItem task)
+    {
+        if (ActiveTask?.Id == task.Id || _queuedTasks.Any(t => t.Id == task.Id))
+            return;
+
+        _queuedTasks.Add(task.Clone());
+        NotifyStateChanged();
+    }
+
+    public void RemoveFromQueue(Guid taskId)
+    {
+        _queuedTasks.RemoveAll(t => t.Id == taskId);
+        NotifyStateChanged();
+    }
+
+    public void ClearQueue()
+    {
+        _queuedTasks.Clear();
+        NotifyStateChanged();
+    }
+
+    public bool AdvanceQueue(bool autoStart = false)
+    {
+        if (_queuedTasks.Count == 0) return false;
+
+        var next = _queuedTasks[0];
+        _queuedTasks.RemoveAt(0);
+        SelectTask(next, autoStart: autoStart);
+        return true;
+    }
+
+    public void StartBreak(int minutes = 5, bool autoStart = false)
+    {
+        StopTimerInternal();
+        IsBreakMode = true;
+        ActiveTask = null;
+        SessionLabel = "Recovery Break";
+        SessionEnergy = EnergyLevel.Low;
+        var clamped = Math.Clamp(minutes, 1, 30);
+        TotalSeconds = clamped * 60;
+        RemainingSeconds = TotalSeconds;
+        IsCompletedState = false;
+
+        if (autoStart)
+        {
+            IsRunning = true;
+            _timer.Start();
+        }
+
+        NotifyStateChanged();
+    }
+
+    public void SwitchToFocusMode(int minutes = 25)
+    {
+        StopTimerInternal();
+        IsBreakMode = false;
+        ActiveTask = null;
+        SessionLabel = "Focus Session";
+        SessionEnergy = EnergyLevel.Medium;
+        var clamped = Math.Clamp(minutes, 1, 180);
+        TotalSeconds = clamped * 60;
+        RemainingSeconds = TotalSeconds;
+        IsCompletedState = false;
+        NotifyStateChanged();
+    }
+
     public void SetPresetMinutes(int minutes)
     {
         StopTimerInternal();
@@ -73,6 +159,7 @@ public class FocusTimerService : IDisposable
     public void ClearTask()
     {
         StopTimerInternal();
+        IsBreakMode = false;
         ActiveTask = null;
         SessionLabel = "Focus Session";
         SessionEnergy = EnergyLevel.Medium;
@@ -110,6 +197,17 @@ public class FocusTimerService : IDisposable
         NotifyStateChanged();
     }
 
+    public async Task RefreshActiveTaskAsync()
+    {
+        if (ActiveTask is null) return;
+        var fresh = await _repository.GetTaskByIdAsync(ActiveTask.Id);
+        if (fresh is not null)
+        {
+            ActiveTask = fresh;
+            NotifyStateChanged();
+        }
+    }
+
     public async Task CompleteSessionAsync(bool markTaskComplete = false)
     {
         StopTimerInternal();
@@ -117,20 +215,20 @@ public class FocusTimerService : IDisposable
         var elapsedMinutes = Math.Max(1, (int)Math.Round((TotalSeconds - RemainingSeconds) / 60.0));
         if (RemainingSeconds == TotalSeconds)
         {
-            // User clicked finish immediately or testing: log planned duration
             elapsedMinutes = Math.Max(1, TotalSeconds / 60);
         }
 
         var session = await _repository.LogFocusSessionAsync(new FocusSession
         {
-            TaskId = ActiveTask?.Id,
-            TaskTitle = ActiveTask?.Title ?? SessionLabel,
+            TaskId = IsBreakMode ? null : ActiveTask?.Id,
+            TaskTitle = IsBreakMode ? "Recovery Break" : (ActiveTask?.Title ?? SessionLabel),
             DurationMinutes = elapsedMinutes,
-            EnergyLevel = ActiveTask?.EnergyLevel ?? SessionEnergy,
-            CompletedAt = DateTime.Now
+            EnergyLevel = IsBreakMode ? EnergyLevel.Low : (ActiveTask?.EnergyLevel ?? SessionEnergy),
+            CompletedAt = DateTime.Now,
+            IsBreak = IsBreakMode
         });
 
-        if (markTaskComplete && ActiveTask is not null && !ActiveTask.IsCompleted)
+        if (!IsBreakMode && markTaskComplete && ActiveTask is not null && !ActiveTask.IsCompleted)
         {
             await _repository.ToggleCompleteAsync(ActiveTask.Id);
             ActiveTask.IsCompleted = true;

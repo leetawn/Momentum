@@ -1,5 +1,19 @@
 namespace Momentum.Models;
 
+public class SubtaskItem
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public string Title { get; set; } = string.Empty;
+    public bool IsCompleted { get; set; }
+
+    public SubtaskItem Clone() => new()
+    {
+        Id = Id,
+        Title = Title,
+        IsCompleted = IsCompleted
+    };
+}
+
 public class TaskItem
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -14,6 +28,7 @@ public class TaskItem
     public DateTime? CompletedAt { get; set; }
     public int FocusMinutesSpent { get; set; }
     public DateTime? DueDate { get; set; }
+    public List<SubtaskItem> Subtasks { get; set; } = [];
 
     public TaskItem Clone() => new()
     {
@@ -28,6 +43,7 @@ public class TaskItem
         CreatedAt = CreatedAt,
         CompletedAt = CompletedAt,
         FocusMinutesSpent = FocusMinutesSpent,
-        DueDate = DueDate
+        DueDate = DueDate,
+        Subtasks = Subtasks.Select(s => s.Clone()).ToList()
     };
 }
