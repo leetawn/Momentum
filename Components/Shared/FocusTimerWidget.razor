@@ -3,18 +3,18 @@
 @inject ITaskRepository Repository
 @inject IJSRuntime JS
 
-<div class="bg-white rounded-xl border border-neutral-200 p-7 sm:p-8 flex flex-col items-center text-center">
-    <!-- Mode Switcher (Focus Block vs Recovery Break) -->
+<div class="bg-white rounded-xl border border-[#E6E4DD] p-7 sm:p-8 flex flex-col items-center text-center shadow-2xs">
+    <!-- Mode Switcher & Brown Noise -->
     <div class="w-full flex flex-wrap items-center justify-between gap-3 mb-6">
-        <div class="inline-flex items-center gap-1 p-1 rounded-lg bg-neutral-100">
+        <div class="inline-flex items-center gap-1 p-1 rounded-lg bg-[#F4F3EE]">
             <button type="button"
-                    @onclick="() => SwitchToFocus()"
-                    class="px-3 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer @(!TimerService.IsBreakMode ? "bg-white text-neutral-900 shadow-xs font-semibold" : "text-neutral-600 hover:text-neutral-900")">
+                    @onclick="SwitchToFocus"
+                    class="px-3 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer @(!TimerService.IsBreakMode ? "bg-white text-indigo-700 shadow-2xs font-semibold" : "text-stone-600 hover:text-stone-900")">
                 Focus Block
             </button>
             <button type="button"
                     @onclick="() => TimerService.StartBreak(5)"
-                    class="px-3 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer @(TimerService.IsBreakMode ? "bg-white text-neutral-900 shadow-xs font-semibold" : "text-neutral-600 hover:text-neutral-900")">
+                    class="px-3 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer @(TimerService.IsBreakMode ? "bg-white text-teal-700 shadow-2xs font-semibold" : "text-stone-600 hover:text-stone-900")">
                 Recovery Break
             </button>
         </div>
@@ -22,14 +22,14 @@
         <div class="flex items-center gap-2">
             <button type="button"
                     @onclick="ToggleAmbientNoiseAsync"
-                    class="px-2.5 py-1 rounded-lg border text-xs font-medium transition-colors cursor-pointer @(TimerService.AmbientSoundEnabled ? "bg-neutral-900 text-white border-neutral-900" : "border-neutral-200 text-neutral-600 hover:bg-neutral-50")">
+                    class="px-2.5 py-1 rounded-lg border text-xs font-medium transition-colors cursor-pointer @(TimerService.AmbientSoundEnabled ? "bg-teal-50 border-teal-300 text-teal-800" : "border-[#E2E0D8] text-stone-600 hover:bg-[#FAF9F6]")">
                 @(TimerService.AmbientSoundEnabled ? "Brown Noise: On" : "Brown Noise: Off")
             </button>
 
             @if (TimerService.ActiveTask is not null)
             {
                 <button type="button" @onclick="TimerService.ClearTask"
-                        class="text-xs font-medium text-neutral-400 hover:text-neutral-700 cursor-pointer">
+                        class="text-xs font-medium text-stone-400 hover:text-stone-700 cursor-pointer">
                     Clear
                 </button>
             }
@@ -38,19 +38,19 @@
 
     <!-- Active Session Label -->
     <div class="mb-5 max-w-md">
-        <p class="text-lg font-semibold text-neutral-900">
+        <p class="font-display text-lg font-semibold text-stone-900">
             @TimerService.SessionLabel
         </p>
         @if (TimerService.ActiveTask is not null && !TimerService.IsBreakMode)
         {
-            <p class="text-xs text-neutral-500 mt-1.5 inline-flex items-center gap-2">
+            <p class="text-xs text-stone-500 mt-1.5 inline-flex items-center gap-2">
                 <SignalBars Level="@((int)TimerService.ActiveTask.EnergyLevel)" />
-                <span>@TimerService.ActiveTask.EnergyLevel energy / @TimerService.ActiveTask.MentalEffort effort / <span class="font-mono tabular-nums">@(TimerService.ActiveTask.EstimatedMinutes)m</span></span>
+                <span>@TimerService.ActiveTask.EnergyLevel energy / @TimerService.ActiveTask.MentalEffort effort / <span class="font-mono tabular-nums text-indigo-600">@TimerService.ActiveTask.EstimatedMinutes min</span></span>
             </p>
         }
         else if (TimerService.IsBreakMode)
         {
-            <p class="text-xs text-neutral-500 mt-1.5">Step away from demanding decisions to restore energy.</p>
+            <p class="text-xs text-teal-700 mt-1.5">Step away from demanding decisions to restore energy.</p>
         }
     </div>
 
@@ -59,23 +59,23 @@
         <svg class="w-full h-full -rotate-90" viewBox="0 0 120 120">
             <circle cx="60" cy="60" r="52"
                     fill="none"
-                    stroke="#f5f5f5"
-                    stroke-width="5" />
+                    stroke="@(TimerService.IsBreakMode ? "#F0FDFA" : "#EEF2FF")"
+                    stroke-width="6" />
             <circle cx="60" cy="60" r="52"
                     fill="none"
-                    stroke="@(TimerService.IsCompletedState ? "#059669" : TimerService.IsBreakMode ? "#525252" : "#171717")"
-                    stroke-width="5"
+                    stroke="@(TimerService.IsCompletedState ? "#10B981" : TimerService.IsBreakMode ? "#0D9488" : "#4F46E5")"
+                    stroke-width="6"
                     stroke-linecap="round"
                     stroke-dasharray="@Circumference.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)"
                     stroke-dashoffset="@StrokeDashOffset.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)"
                     class="transition-all duration-500 ease-out" />
         </svg>
         <div class="absolute inset-0 flex flex-col items-center justify-center">
-            <span class="font-mono tabular-nums text-5xl font-semibold tracking-tight text-neutral-900">
+            <span class="font-mono tabular-nums text-4xl font-semibold tracking-tight text-stone-900">
                 @TimerService.FormattedRemaining
             </span>
-            <span class="text-xs text-neutral-400 mt-2">
-                @(TimerService.IsCompletedState ? "Complete" : TimerService.IsRunning ? (TimerService.IsBreakMode ? "Resting" : "In progress") : "Ready")
+            <span class="text-xs font-medium mt-1.5 @(TimerService.IsCompletedState ? "text-emerald-600" : TimerService.IsBreakMode ? "text-teal-600" : TimerService.IsRunning ? "text-indigo-600" : "text-stone-400")">
+                @(TimerService.IsCompletedState ? "Session logged" : TimerService.IsRunning ? (TimerService.IsBreakMode ? "Resting" : "In progress") : "Ready")
             </span>
         </div>
     </div>
@@ -88,7 +88,7 @@
             <button type="button"
                     disabled="@TimerService.IsRunning"
                     @onclick="() => TimerService.SetPresetMinutes(mins)"
-                    class="px-3 py-1.5 rounded-lg text-xs font-mono tabular-nums font-medium border transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed @(isCurrent ? "bg-neutral-900 border-neutral-900 text-white" : "border-neutral-200 text-neutral-600 hover:bg-neutral-50")">
+                    class="px-3 py-1.5 rounded-lg text-xs font-mono tabular-nums font-medium border transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed @(isCurrent ? (TimerService.IsBreakMode ? "bg-teal-600 border-teal-600 text-white" : "bg-indigo-600 border-indigo-600 text-white") : "border-[#E2E0D8] text-stone-600 hover:bg-[#FAF9F6]")">
                 @(mins)m
             </button>
         }
@@ -98,13 +98,13 @@
     <div class="flex flex-wrap items-center justify-center gap-2.5 mt-6 w-full max-w-sm">
         <button type="button"
                 @onclick="TimerService.ToggleStartPause"
-                class="flex-1 min-w-[130px] px-5 py-2.5 rounded-lg font-medium text-sm transition-colors cursor-pointer @(TimerService.IsRunning ? "bg-neutral-200 text-neutral-900 hover:bg-neutral-300" : "bg-neutral-900 text-white hover:bg-neutral-800")">
+                class="flex-1 min-w-[130px] px-5 py-2.5 rounded-lg font-medium text-sm transition-colors cursor-pointer @(TimerService.IsRunning ? "bg-amber-50 text-amber-800 border border-amber-300 hover:bg-amber-100" : (TimerService.IsBreakMode ? "bg-teal-600 text-white hover:bg-teal-700 shadow-xs" : "bg-indigo-600 text-white hover:bg-indigo-700 shadow-xs"))">
             @(TimerService.IsRunning ? "Pause" : TimerService.RemainingSeconds < TimerService.TotalSeconds && !TimerService.IsCompletedState ? "Resume" : "Start")
         </button>
 
         <button type="button"
                 @onclick="TimerService.Reset"
-                class="px-4 py-2.5 rounded-lg border border-neutral-200 text-neutral-600 hover:bg-neutral-50 text-sm font-medium transition-colors cursor-pointer">
+                class="px-4 py-2.5 rounded-lg border border-[#E2E0D8] text-stone-600 hover:bg-[#FAF9F6] text-sm font-medium transition-colors cursor-pointer">
             Reset
         </button>
     </div>
@@ -115,7 +115,7 @@
         {
             <button type="button"
                     @onclick="() => CompleteAsync(markTaskComplete: false)"
-                    class="flex-1 px-3 py-2 rounded-lg text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 text-xs font-medium transition-colors cursor-pointer">
+                    class="flex-1 px-3 py-2 rounded-lg text-stone-600 hover:text-stone-900 hover:bg-[#F4F3EE] text-xs font-medium transition-colors cursor-pointer">
                 Log Session
             </button>
         }
@@ -123,7 +123,7 @@
         {
             <button type="button"
                     @onclick="() => CompleteAsync(markTaskComplete: true)"
-                    class="flex-1 px-3 py-2 rounded-lg border border-neutral-200 text-neutral-800 hover:bg-neutral-50 text-xs font-medium transition-colors cursor-pointer">
+                    class="flex-1 px-3 py-2 rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-medium transition-colors cursor-pointer">
                 Finish and Complete
             </button>
         }
@@ -131,7 +131,7 @@
         {
             <button type="button"
                     @onclick="() => TimerService.AdvanceQueue(autoStart: true)"
-                    class="flex-1 px-3 py-2 rounded-lg border border-neutral-200 text-neutral-800 hover:bg-neutral-50 text-xs font-medium transition-colors cursor-pointer">
+                    class="flex-1 px-3 py-2 rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-medium transition-colors cursor-pointer">
                 Next in Queue
             </button>
         }
@@ -140,20 +140,20 @@
     <!-- Active Task Subtasks Checklist -->
     @if (TimerService.ActiveTask is not null && TimerService.ActiveTask.Subtasks.Count > 0 && !TimerService.IsBreakMode)
     {
-        <div class="mt-6 pt-5 border-t border-neutral-100 w-full max-w-md text-left space-y-2.5">
+        <div class="mt-6 pt-5 border-t border-[#EFECE6] w-full max-w-md text-left space-y-2.5">
             <div class="flex items-center justify-between text-xs">
-                <span class="font-semibold text-neutral-800">Session Steps</span>
-                <span class="font-mono tabular-nums text-neutral-400">
+                <span class="font-semibold text-stone-800">Session Steps</span>
+                <span class="font-mono tabular-nums text-indigo-600">
                     @TimerService.ActiveTask.Subtasks.Count(s => s.IsCompleted)/@TimerService.ActiveTask.Subtasks.Count
                 </span>
             </div>
-            <div class="divide-y divide-neutral-100 border border-neutral-200/80 rounded-lg">
+            <div class="divide-y divide-[#EFECE6] border border-[#E6E4DD] rounded-lg">
                 @foreach (var step in TimerService.ActiveTask.Subtasks)
                 {
                     <button type="button"
                             @onclick="() => ToggleSubtaskAsync(TimerService.ActiveTask.Id, step.Id)"
-                            class="w-full px-3 py-2 flex items-center gap-2.5 text-left hover:bg-neutral-50 transition-colors cursor-pointer">
-                        <span class="w-3.5 h-3.5 rounded border flex items-center justify-center shrink-0 @(step.IsCompleted ? "bg-neutral-900 border-neutral-900 text-white" : "border-neutral-300")">
+                            class="w-full px-3 py-2 flex items-center gap-2.5 text-left hover:bg-[#FAF9F6] transition-colors cursor-pointer">
+                        <span class="w-3.5 h-3.5 rounded border flex items-center justify-center shrink-0 @(step.IsCompleted ? "bg-emerald-600 border-emerald-600 text-white" : "border-stone-300")">
                             @if (step.IsCompleted)
                             {
                                 <svg class="w-2.5 h-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
@@ -161,7 +161,7 @@
                                 </svg>
                             }
                         </span>
-                        <span class="text-xs @(step.IsCompleted ? "line-through text-neutral-400" : "text-neutral-800")">
+                        <span class="text-xs @(step.IsCompleted ? "line-through text-stone-400" : "text-stone-800")">
                             @step.Title
                         </span>
                     </button>
@@ -172,7 +172,7 @@
 
     @if (!string.IsNullOrEmpty(_toastMessage))
     {
-        <div class="mt-5 w-full max-w-sm px-4 py-2.5 rounded-lg bg-neutral-100 text-neutral-800 text-xs font-medium">
+        <div class="mt-5 w-full max-w-sm px-4 py-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium">
             @_toastMessage
         </div>
     }
@@ -225,7 +225,7 @@
             {
                 await JS.InvokeVoidAsync("momentum.playCompletionChime");
             }
-            catch (JSDisconnectedException) { }
+            catch (Exception ex) when (ex is JSDisconnectedException or InvalidOperationException) { }
             StateHasChanged();
         });
     }
@@ -247,7 +247,7 @@
             {
                 await JS.InvokeVoidAsync("momentum.toggleBrownNoise", false);
             }
-            catch (JSDisconnectedException) { }
+            catch (Exception ex) when (ex is JSDisconnectedException or InvalidOperationException) { }
         }
     }
 }
