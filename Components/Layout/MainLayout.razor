@@ -2,6 +2,7 @@
 @implements IAsyncDisposable
 @inject FocusTimerService TimerService
 @inject ITaskRepository Repository
+@inject CurrentUserService CurrentUser
 @inject AppUiStateService UiState
 @inject NavigationManager Nav
 @inject IJSRuntime JS
@@ -12,7 +13,7 @@
         <div>
             <!-- Brand Header -->
             <div class="px-2 pb-3 lg:pb-4 flex items-center justify-between">
-                <a href="/" class="flex items-center gap-2.5">
+                <a href="/dashboard" class="flex items-center gap-2.5">
                     <div class="w-7 h-7 rounded-lg bg-neutral-900 text-white flex items-center justify-center">
                         <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
@@ -36,11 +37,23 @@
                          TimerText="@((TimerService.IsRunning || TimerService.ActiveTask is not null || TimerService.IsBreakMode) ? TimerService.FormattedRemaining : null)"
                          TimerRunning="TimerService.IsRunning"
                          OnNavigate="() => _mobileNavOpen = false" />
+
+                @if (_currentUser is not null)
+                {
+                    <div class="lg:hidden mt-3 pt-3 border-t border-neutral-200 flex items-center justify-between px-2">
+                        <a href="/settings" @onclick="() => _mobileNavOpen = false" class="text-xs font-medium text-neutral-700 truncate">
+                            @_currentUser.FullName
+                        </a>
+                        <button type="button" @onclick="SignOutAsync" class="text-xs text-neutral-500 hover:text-neutral-900 cursor-pointer">
+                            Sign out
+                        </button>
+                    </div>
+                }
             </nav>
         </div>
 
         <!-- Quiet Desktop Sidebar Footer -->
-        <div class="hidden lg:block space-y-3 pt-4 border-t border-neutral-200/70 px-2">
+        <div class="hidden lg:block space-y-3 pt-4 border-t border-neutral-200/70 px-1">
             @if (TimerService.IsRunning || TimerService.ActiveTask is not null || TimerService.IsBreakMode)
             {
                 <button @onclick="GoToFocus"
@@ -58,7 +71,7 @@
                 </button>
             }
 
-            <div class="space-y-1.5">
+            <div class="space-y-1.5 px-1">
                 <div class="flex items-center justify-between text-[11px]">
                     <span class="text-neutral-500">Daily focus</span>
                     <span class="font-mono tabular-nums text-neutral-700 font-medium">@_todayFocusMinutes/@(Repository.DailyGoalMinutes)m</span>
@@ -74,6 +87,31 @@
                     </span>
                 </div>
             </div>
+
+            @if (_currentUser is not null)
+            {
+                <div class="pt-3 border-t border-neutral-200/70 flex items-center justify-between gap-2 px-1">
+                    <a href="/settings" class="flex items-center gap-2 min-w-0 flex-1 group">
+                        <div class="w-6 h-6 rounded-full bg-neutral-900 text-white text-[10px] font-semibold flex items-center justify-center shrink-0">
+                            @_currentUser.Initials
+                        </div>
+                        <div class="min-w-0">
+                            <p class="text-xs font-medium text-neutral-800 group-hover:text-neutral-900 truncate">@_currentUser.FullName</p>
+                            <p class="text-[10px] text-neutral-400 truncate">@_currentUser.Email</p>
+                        </div>
+                    </a>
+
+                    <button type="button"
+                            @onclick="SignOutAsync"
+                            title="Sign out"
+                            aria-label="Sign out"
+                            class="p-1.5 rounded-md text-neutral-400 hover:text-neutral-900 hover:bg-neutral-200/60 transition-colors shrink-0 cursor-pointer">
+                        <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                        </svg>
+                    </button>
+                </div>
+            }
         </div>
     </aside>
 
@@ -127,7 +165,9 @@
     private bool _mobileNavOpen;
     private int _activeTaskCount;
     private int _todayFocusMinutes;
+    private AppUser? _currentUser;
     private DotNetObjectReference<MainLayout>? _selfRef;
+    private bool _hasInteractiveRendered;
 
     private int DailyGoalPercent =>
         Repository.DailyGoalMinutes <= 0
@@ -141,10 +181,11 @@
             var rel = Nav.ToBaseRelativePath(Nav.Uri).Split('?')[0].TrimEnd('/');
             return rel switch
             {
-                "" => "Dashboard",
+                "" or "dashboard" => "Dashboard",
                 "tasks" => "Tasks",
                 "focus" => "Focus",
                 "progress" => "Progress",
+                "settings" => "Settings",
                 _ => "Momentum"
             };
         }
@@ -156,6 +197,8 @@
         Repository.OnDataChanged += HandleDataChanged;
         UiState.OnChange += HandleUiChanged;
         Nav.LocationChanged += HandleLocationChanged;
+
+        _currentUser = await CurrentUser.GetCurrentUserAsync();
         await LoadSummaryAsync();
     }
 
@@ -163,6 +206,7 @@
     {
         if (firstRender)
         {
+            _hasInteractiveRendered = true;
             _selfRef = DotNetObjectReference.Create(this);
             await JS.InvokeVoidAsync("momentum.registerShortcuts", _selfRef);
         }
@@ -195,18 +239,27 @@
         _todayFocusMinutes = sessions.Sum(s => s.DurationMinutes);
     }
 
+    private async Task SignOutAsync()
+    {
+        await JS.InvokeVoidAsync("momentum.submitAuth", "/api/auth/logout", new { });
+        await JS.InvokeVoidAsync("momentum.navigateHard", "/");
+    }
+
     private void HandleTimerChanged()
     {
         _ = InvokeAsync(async () =>
         {
-            try
+            if (_hasInteractiveRendered)
             {
-                var title = TimerService.IsRunning
-                    ? $"{TimerService.FormattedRemaining} | {TimerService.SessionLabel}"
-                    : "Momentum";
-                await JS.InvokeVoidAsync("momentum.setDocumentTitle", title);
+                try
+                {
+                    var title = TimerService.IsRunning
+                        ? $"{TimerService.FormattedRemaining} | {TimerService.SessionLabel}"
+                        : "Momentum";
+                    await JS.InvokeVoidAsync("momentum.setDocumentTitle", title);
+                }
+                catch (Exception ex) when (ex is JSDisconnectedException or InvalidOperationException) { }
             }
-            catch (JSDisconnectedException) { }
             StateHasChanged();
         });
     }
@@ -240,11 +293,14 @@
         UiState.OnChange -= HandleUiChanged;
         Nav.LocationChanged -= HandleLocationChanged;
 
-        try
+        if (_hasInteractiveRendered)
         {
-            await JS.InvokeVoidAsync("momentum.unregisterShortcuts");
+            try
+            {
+                await JS.InvokeVoidAsync("momentum.unregisterShortcuts");
+            }
+            catch (Exception ex) when (ex is JSDisconnectedException or InvalidOperationException) { }
         }
-        catch (JSDisconnectedException) { }
 
         _selfRef?.Dispose();
     }

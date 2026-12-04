@@ -1,0 +1,190 @@
+@page "/settings"
+@attribute [Authorize]
+@implements IDisposable
+@inject CurrentUserService CurrentUser
+@inject IAuthService AuthService
+@inject ITaskRepository Repository
+@inject IJSRuntime JS
+
+<PageTitle>Settings | Momentum</PageTitle>
+
+<div class="max-w-2xl space-y-6">
+    <div>
+        <h1 class="text-2xl font-semibold tracking-tight text-neutral-900">Settings</h1>
+        <p class="text-sm text-neutral-500 mt-1">Manage your profile, workspace defaults, and Supabase integration status.</p>
+    </div>
+
+    <!-- Profile -->
+    <section class="bg-white rounded-xl border border-neutral-200 p-6 space-y-5">
+        <div class="flex items-center justify-between border-b border-neutral-100 pb-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-full bg-neutral-900 text-white text-xs font-semibold flex items-center justify-center shrink-0">
+                    @(_user?.Initials ?? "M")
+                </div>
+                <div>
+                    <h2 class="text-sm font-semibold text-neutral-900">@(_user?.FullName ?? "Momentum User")</h2>
+                    <p class="text-xs text-neutral-500">@(_user?.Email ?? "")</p>
+                </div>
+            </div>
+
+            @if (_user is not null)
+            {
+                <span class="font-mono text-[11px] text-neutral-400 hidden sm:inline">
+                    @_user.Id.ToString()[..8]
+                </span>
+            }
+        </div>
+
+        <div class="space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:items-center">
+                <label class="text-xs font-medium text-neutral-600">Display Name</label>
+                <div class="sm:col-span-2 flex items-center gap-2">
+                    <input type="text"
+                           @bind="_fullName"
+                           placeholder="Your name"
+                           class="flex-1 px-3 py-1.5 rounded-lg border border-neutral-200 text-sm focus:outline-none focus:border-neutral-900" />
+                    <button type="button"
+                            disabled="@_savingProfile"
+                            @onclick="SaveProfileAsync"
+                            class="px-3.5 py-1.5 rounded-lg bg-neutral-900 text-white text-xs font-medium hover:bg-neutral-800 transition-colors cursor-pointer disabled:opacity-50">
+                        @(_savingProfile ? "Saving..." : "Save")
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:items-center">
+                <span class="text-xs font-medium text-neutral-600">Email</span>
+                <span class="sm:col-span-2 text-xs text-neutral-500">@(_user?.Email ?? "")</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:items-center">
+                <span class="text-xs font-medium text-neutral-600">Account ID</span>
+                <span class="sm:col-span-2 font-mono text-[11px] text-neutral-500 break-all">@(_user?.Id.ToString() ?? "")</span>
+            </div>
+
+            @if (!string.IsNullOrEmpty(_profileNotice))
+            {
+                <p class="text-xs text-neutral-600 pt-1">@_profileNotice</p>
+            }
+        </div>
+    </section>
+
+    <!-- Workspace Defaults -->
+    <section class="bg-white rounded-xl border border-neutral-200 p-6 space-y-4">
+        <div>
+            <h2 class="text-sm font-semibold text-neutral-900">Workspace Defaults</h2>
+            <p class="text-xs text-neutral-500 mt-0.5">Configure your daily focus target across the dashboard and analytics.</p>
+        </div>
+
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-neutral-100">
+            <span class="text-xs font-medium text-neutral-700">Daily Focus Goal</span>
+            <div class="inline-flex items-center gap-1 p-1 rounded-lg bg-neutral-100 self-start sm:self-auto">
+                @foreach (var goal in new[] { 90, 120, 180, 240 })
+                {
+                    var selected = Repository.DailyGoalMinutes == goal;
+                    <button type="button"
+                            @onclick="() => Repository.SetDailyGoalMinutes(goal)"
+                            class="px-3 py-1 rounded-md text-xs font-mono tabular-nums font-medium transition-colors cursor-pointer @(selected ? "bg-white text-neutral-900 shadow-xs font-semibold" : "text-neutral-600 hover:text-neutral-900")">
+                        @(goal)m
+                    </button>
+                }
+            </div>
+        </div>
+    </section>
+
+    <!-- Supabase Readiness -->
+    <section class="bg-white rounded-xl border border-neutral-200 p-6 space-y-4">
+        <div class="flex items-center justify-between">
+            <div>
+                <h2 class="text-sm font-semibold text-neutral-900">Database and Auth Provider</h2>
+                <p class="text-xs text-neutral-500 mt-0.5">Prepared for Supabase Auth and Postgres with Row-Level Security.</p>
+            </div>
+            <span class="font-mono text-[11px] font-medium @(AuthService.IsSupabaseConfigured ? "text-emerald-700" : "text-neutral-500")">
+                @(AuthService.IsSupabaseConfigured ? "Supabase Configured" : "Local Memory Mode")
+            </span>
+        </div>
+
+        <div class="border border-neutral-200 rounded-lg divide-y divide-neutral-100 text-xs">
+            <div class="px-4 py-2.5 flex items-center justify-between gap-3">
+                <span class="text-neutral-500">Active Storage</span>
+                <span class="font-mono text-neutral-800">@(AuthService.IsSupabaseConfigured ? "Supabase Postgres" : "InMemoryDataStore")</span>
+            </div>
+            <div class="px-4 py-2.5 flex items-center justify-between gap-3">
+                <span class="text-neutral-500">Configuration Key</span>
+                <span class="font-mono text-neutral-700">appsettings.json / Supabase:Url</span>
+            </div>
+            <div class="px-4 py-2.5 flex items-center justify-between gap-3">
+                <span class="text-neutral-500">Schema Migration</span>
+                <span class="font-mono text-neutral-700">supabase/schema.sql</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- Session -->
+    <section class="bg-white rounded-xl border border-neutral-200 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+            <h2 class="text-sm font-semibold text-neutral-900">Session</h2>
+            <p class="text-xs text-neutral-500 mt-0.5">Sign out of your workspace on this browser.</p>
+        </div>
+
+        <button type="button"
+                @onclick="SignOutAsync"
+                class="px-4 py-2 rounded-lg border border-neutral-200 text-xs font-medium text-neutral-700 hover:bg-neutral-100 hover:text-neutral-900 transition-colors cursor-pointer self-start sm:self-auto">
+            Sign out
+        </button>
+    </section>
+</div>
+
+@code {
+    private AppUser? _user;
+    private string _fullName = string.Empty;
+    private string? _profileNotice;
+    private bool _savingProfile;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Repository.OnDataChanged += HandleDataChanged;
+        await Repository.GetTasksAsync();
+        _user = await CurrentUser.GetCurrentUserAsync();
+        _fullName = _user?.FullName ?? string.Empty;
+    }
+
+    private async Task SaveProfileAsync()
+    {
+        _profileNotice = null;
+        _savingProfile = true;
+
+        var res = await JS.InvokeAsync<AuthResult>("momentum.submitAuth", "/api/auth/profile", new
+        {
+            fullName = _fullName
+        });
+
+        if (res.Ok)
+        {
+            await JS.InvokeVoidAsync("momentum.navigateHard", "/settings");
+            return;
+        }
+
+        _profileNotice = res.Error ?? "Could not update profile.";
+        _savingProfile = false;
+    }
+
+    private async Task SignOutAsync()
+    {
+        await JS.InvokeAsync<AuthResult>("momentum.submitAuth", "/api/auth/logout", new { });
+        await JS.InvokeVoidAsync("momentum.navigateHard", "/");
+    }
+
+    private void HandleDataChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        Repository.OnDataChanged -= HandleDataChanged;
+    }
+
+    private sealed class AuthResult
+    {
+        public bool Ok { get; set; }
+        public string? Error { get; set; }
+    }
+}

@@ -4,6 +4,7 @@
 @inject ITaskRepository Repository
 @inject TaskRecommendationService RecommendationService
 @inject FocusTimerService TimerService
+@inject CurrentUserService CurrentUser
 @inject AppUiStateService UiState
 @inject NavigationManager Nav
 
@@ -65,6 +66,7 @@
     private List<FocusSession> _sessions = [];
     private IReadOnlyList<TaskRecommendation> _recommendations = [];
     private PlaylistPlan _playlist = new();
+    private AppUser? _currentUser;
     private UserCheckIn _checkIn => UiState.CurrentCheckIn;
 
     private int ActiveCount => _tasks.Count(t => !t.IsCompleted);
@@ -75,17 +77,25 @@
             ? 0
             : Math.Clamp((int)Math.Round((double)TotalFocusMinutes / Repository.DailyGoalMinutes * 100), 0, 100);
 
-    private static string Greeting => DateTime.Now.Hour switch
+    private string Greeting
     {
-        < 12 => "Good morning",
-        < 18 => "Good afternoon",
-        _ => "Good evening"
-    };
+        get
+        {
+            var baseGreeting = DateTime.Now.Hour switch
+            {
+                < 12 => "Good morning",
+                < 18 => "Good afternoon",
+                _ => "Good evening"
+            };
+            return _currentUser is null ? baseGreeting : $"{baseGreeting}, {_currentUser.FirstName}";
+        }
+    }
 
     protected override async Task OnInitializedAsync()
     {
         Repository.OnDataChanged += HandleDataChanged;
         UiState.OnChange += HandleUiChanged;
+        _currentUser = await CurrentUser.GetCurrentUserAsync();
         await LoadDataAsync();
     }
 

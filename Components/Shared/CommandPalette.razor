@@ -158,10 +158,17 @@
             new("Set Energy: Low", "Switch current check-in to Low energy", "State", () => { UiState.UpdateCheckIn(energy: EnergyLevel.Low); return Task.CompletedTask; }),
             new("Set Energy: Medium", "Switch current check-in to Medium energy", "State", () => { UiState.UpdateCheckIn(energy: EnergyLevel.Medium); return Task.CompletedTask; }),
             new("Set Energy: High", "Switch current check-in to High energy", "State", () => { UiState.UpdateCheckIn(energy: EnergyLevel.High); return Task.CompletedTask; }),
-            new("Go to Dashboard", "Energy check-in and recommendations", "/", () => { Nav.NavigateTo("/"); return Task.CompletedTask; }),
+            new("Go to Dashboard", "Energy check-in and recommendations", "/dashboard", () => { Nav.NavigateTo("/dashboard"); return Task.CompletedTask; }),
             new("Go to Tasks", "All tasks, grouped list, and energy columns", "/tasks", () => { Nav.NavigateTo("/tasks"); return Task.CompletedTask; }),
             new("Go to Focus", "Focus timer, subtasks, and brown noise", "/focus", () => { Nav.NavigateTo("/focus"); return Task.CompletedTask; }),
-            new("Go to Progress", "7-day consistency and daily rhythm", "/progress", () => { Nav.NavigateTo("/progress"); return Task.CompletedTask; })
+            new("Go to Progress", "7-day consistency and daily rhythm", "/progress", () => { Nav.NavigateTo("/progress"); return Task.CompletedTask; }),
+            new("Account Settings", "Profile, daily focus goal, and Supabase status", "/settings", () => { Nav.NavigateTo("/settings"); return Task.CompletedTask; }),
+            new("View Landing Page", "Open public Momentum overview", "/", () => { Nav.NavigateTo("/"); return Task.CompletedTask; }),
+            new("Sign Out", "End current workspace session", "Logout", async () =>
+            {
+                await JS.InvokeVoidAsync("momentum.submitAuth", "/api/auth/logout", new { });
+                await JS.InvokeVoidAsync("momentum.navigateHard", "/");
+            })
         };
 
         if (!string.IsNullOrEmpty(q))

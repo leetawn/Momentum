@@ -1,4 +1,5 @@
 @page "/focus"
+@attribute [Authorize]
 @implements IDisposable
 @inject ITaskRepository Repository
 @inject FocusTimerService TimerService
