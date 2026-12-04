@@ -6,62 +6,58 @@
 <PageTitle>Momentum | Work with your rhythm</PageTitle>
 
 <div class="max-w-6xl mx-auto px-6 sm:px-10 space-y-24 pb-16">
-    <!-- Hero Headline + Sage Stage Tablet Showcase -->
+    <!-- Hero Headline + Energy Alignment Showcase -->
     <section class="pt-8 sm:pt-12">
         <h1 class="font-serif text-5xl sm:text-7xl lg:text-[90px] font-normal leading-[0.96] tracking-[-0.03em] text-black text-center pb-10 sm:pb-14">
             Work with your rhythm.
         </h1>
 
-        <div class="bg-[#8E9C78] rounded-[28px] px-4 sm:px-12 pt-8 sm:pt-12 pb-0">
-            <div class="bg-black rounded-t-[24px] p-2.5 sm:p-3.5 pb-0 max-w-4xl mx-auto shadow-2xl">
-                <div class="relative h-[320px] sm:h-[440px] rounded-t-[16px] overflow-hidden bg-[#6B7F56]">
-                    <img src="https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1600&q=85"
-                         alt="Sunlit green rolling hillside"
-                         class="absolute inset-0 w-full h-full object-cover" />
-                    <div class="absolute inset-0 bg-black/20"></div>
+        <div class="relative h-[360px] sm:h-[460px] rounded-[28px] overflow-hidden bg-[#2C3522]">
+            <img src="https://images.unsplash.com/photo-1499750310107-5fef28a66643?auto=format&fit=crop&w=1600&q=85"
+                 alt="Warm wooden desk with open notepad, coffee mug, and laptop by natural window light"
+                 class="absolute inset-0 w-full h-full object-cover" />
+            <div class="absolute inset-0 bg-black/35"></div>
 
-                    <!-- Editorial Telemetry Overlay -->
-                    <div class="relative z-10 h-full flex flex-col justify-between p-5 sm:p-8 text-white">
-                        <div>
-                            <div class="text-[11px] text-white/80">
-                                Overview &rsaquo; Energy Alignment
-                            </div>
+            <!-- Editorial Telemetry Overlay -->
+            <div class="relative z-10 h-full flex flex-col justify-between p-6 sm:p-10 text-white">
+                <div>
+                    <div class="text-[11px] text-white/80">
+                        Overview &rsaquo; Energy Alignment
+                    </div>
 
-                            <div class="flex flex-wrap items-center justify-between gap-4 mt-3">
-                                <div class="flex items-baseline gap-2.5">
-                                    <span class="font-serif text-5xl sm:text-6xl font-normal tabular-nums">@HeroAlignmentPercent%</span>
-                                    <span class="font-serif text-lg sm:text-xl text-white/95">Energy Alignment</span>
-                                </div>
-
-                                <button type="button"
-                                        @onclick="CycleHeroEnergy"
-                                        class="px-4 py-1.5 rounded-full bg-white/20 hover:bg-white/30 backdrop-blur-xs text-white text-xs font-medium transition-colors cursor-pointer">
-                                    @_heroEnergy Energy &#9662;
-                                </button>
-                            </div>
-
-                            <div class="grid grid-cols-4 text-[11px] text-white/85 pt-5 mt-5 border-t border-white/30">
-                                <span>Morning</span>
-                                <span class="text-center">Midday</span>
-                                <span class="text-center">Afternoon</span>
-                                <span class="text-right">Evening</span>
-                            </div>
+                    <div class="flex flex-wrap items-center justify-between gap-4 mt-3">
+                        <div class="flex items-baseline gap-2.5">
+                            <span class="font-serif text-5xl sm:text-6xl font-normal tabular-nums">@HeroAlignmentPercent%</span>
+                            <span class="font-serif text-lg sm:text-xl text-white/95">Energy Alignment</span>
                         </div>
 
-                        <!-- Minimal White Vertical Stem Plot Over Landscape -->
-                        <svg viewBox="0 0 800 180" class="w-full h-36 sm:h-48 overflow-visible" aria-hidden="true">
-                            @for (var i = 0; i < StemPoints.Length; i++)
-                            {
-                                var pt = StemPoints[i];
-                                <g>
-                                    <line x1="@pt.X" y1="@pt.TopY" x2="@pt.X" y2="@pt.BottomY" stroke="#FFFFFF" stroke-opacity="0.85" stroke-width="1.4" />
-                                    <rect x="@(pt.X - 2.5)" y="@(pt.TopY - 2.5)" width="5" height="5" fill="#FFFFFF" />
-                                    <rect x="@(pt.X - 2.5)" y="@(pt.BottomY - 2.5)" width="5" height="5" fill="#FFFFFF" />
-                                </g>
-                            }
-                        </svg>
+                        <button type="button"
+                                @onclick="CycleHeroEnergy"
+                                class="px-4 py-1.5 rounded-full bg-white/20 hover:bg-white/30 backdrop-blur-xs text-white text-xs font-medium transition-colors cursor-pointer">
+                            @_heroEnergy Energy &#9662;
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-4 text-[11px] text-white/85 pt-5 mt-5 border-t border-white/30">
+                        <span>Morning</span>
+                        <span class="text-center">Midday</span>
+                        <span class="text-center">Afternoon</span>
+                        <span class="text-right">Evening</span>
                     </div>
                 </div>
+
+                <!-- Minimal White Vertical Stem Plot -->
+                <svg viewBox="0 0 800 180" class="w-full h-36 sm:h-48 overflow-visible" aria-hidden="true">
+                    @for (var i = 0; i < StemPoints.Length; i++)
+                    {
+                        var pt = StemPoints[i];
+                        <g>
+                            <line x1="@pt.X" y1="@pt.TopY" x2="@pt.X" y2="@pt.BottomY" stroke="#FFFFFF" stroke-opacity="0.85" stroke-width="1.4" />
+                            <rect x="@(pt.X - 2.5)" y="@(pt.TopY - 2.5)" width="5" height="5" fill="#FFFFFF" />
+                            <rect x="@(pt.X - 2.5)" y="@(pt.BottomY - 2.5)" width="5" height="5" fill="#FFFFFF" />
+                        </g>
+                    }
+                </svg>
             </div>
         </div>
     </section>
@@ -121,7 +117,7 @@
         </div>
     </section>
 
-    <!-- Editorial Split with Landscape Photography -->
+    <!-- Editorial Split with Workspace Photography -->
     <section id="how-it-works" class="border-t border-[#E9E9E9] pt-16 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
         <div class="lg:col-span-6 space-y-8">
             <div class="space-y-4">
@@ -155,8 +151,8 @@
 
         <div class="lg:col-span-6">
             <div class="rounded-[28px] overflow-hidden aspect-[4/4.3] bg-[#8E9C78]">
-                <img src="https://images.unsplash.com/photo-1501854140801-50d01698950b?auto=format&fit=crop&w=1400&q=85"
-                     alt="Sunlit green mountain valley"
+                <img src="https://images.unsplash.com/photo-1456324504439-367cee3b3c32?auto=format&fit=crop&w=1400&q=85"
+                     alt="Hands writing daily priorities in an open planner notebook beside morning coffee"
                      class="w-full h-full object-cover" />
             </div>
         </div>
