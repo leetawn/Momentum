@@ -196,16 +196,16 @@
 
         var staticCommands = new List<PaletteAction>
         {
-            new("New task", "Open task creation sheet", "Add", () => { UiState.OpenNewTaskDrawer(); return Task.CompletedTask; }),
+            new("Add task", "Open task creation modal", "Add", () => { UiState.OpenNewTaskDrawer(); return Task.CompletedTask; }),
             new("Take a 5-min break", "Switch focus timer to recovery", "Break", () => { TimerService.StartBreak(5, autoStart: true); Nav.NavigateTo("/focus"); return Task.CompletedTask; }),
             new("Set energy: Low", "Switch current check-in", "Energy", () => { UiState.UpdateCheckIn(energy: EnergyLevel.Low); return Task.CompletedTask; }),
             new("Set energy: Medium", "Switch current check-in", "Energy", () => { UiState.UpdateCheckIn(energy: EnergyLevel.Medium); return Task.CompletedTask; }),
             new("Set energy: High", "Switch current check-in", "Energy", () => { UiState.UpdateCheckIn(energy: EnergyLevel.High); return Task.CompletedTask; }),
             new("Dashboard", "Energy check-in and suggestions", "Page", () => { Nav.NavigateTo("/dashboard"); return Task.CompletedTask; }),
             new("Tasks", "All tasks and filters", "Page", () => { Nav.NavigateTo("/tasks"); return Task.CompletedTask; }),
-            new("Focus", "Timer, steps, and brown noise", "Page", () => { Nav.NavigateTo("/focus"); return Task.CompletedTask; }),
+            new("Focus", "Timer, steps, and ambient sound", "Page", () => { Nav.NavigateTo("/focus"); return Task.CompletedTask; }),
             new("Progress", "7-day consistency and rhythm", "Page", () => { Nav.NavigateTo("/progress"); return Task.CompletedTask; }),
-            new("Settings", "Profile and workspace defaults", "Page", () => { Nav.NavigateTo("/settings"); return Task.CompletedTask; }),
+            new("Profile & Settings", "Profile, daily goal, and sign out", "Page", () => { Nav.NavigateTo("/settings"); return Task.CompletedTask; }),
             new("Sign out", "End current session", "Account", async () =>
             {
                 await JS.InvokeVoidAsync("momentum.submitAuth", "/api/auth/logout", new { });

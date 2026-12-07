@@ -39,7 +39,15 @@
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-10 border-t border-[#E9E9E9] pt-8">
             <!-- Completed Today -->
             <div>
-                <h2 class="font-serif text-xl text-black mb-4">Completed today (@CompletedToday.Count)</h2>
+                <div class="flex items-center justify-between gap-3 mb-4">
+                    <h2 class="font-serif text-xl text-black">Completed today</h2>
+                    @if (CompletedToday.Count > 0)
+                    {
+                        <span class="px-2.5 py-0.5 rounded-full bg-[#F4F6F0] border border-[#E4E7DE] text-[11px] font-medium text-[#485C11] tabular-nums">
+                            @CompletedToday.Count @(CompletedToday.Count == 1 ? "task" : "tasks")
+                        </span>
+                    }
+                </div>
                 @if (CompletedToday.Count == 0)
                 {
                     <p class="text-xs text-[#6F6F6F] py-4">No tasks completed yet today.</p>
@@ -68,7 +76,15 @@
 
             <!-- Focus Sessions -->
             <div>
-                <h2 class="font-serif text-xl text-black mb-4">Today's focus log (@_todaySessions.Count)</h2>
+                <div class="flex items-center justify-between gap-3 mb-4">
+                    <h2 class="font-serif text-xl text-black">Today's focus log</h2>
+                    @if (_todaySessions.Count > 0)
+                    {
+                        <span class="px-2.5 py-0.5 rounded-full bg-[#F4F6F0] border border-[#E4E7DE] text-[11px] font-medium text-[#485C11] tabular-nums">
+                            @_todaySessions.Count @(_todaySessions.Count == 1 ? "session" : "sessions")
+                        </span>
+                    }
+                </div>
                 @if (_todaySessions.Count == 0)
                 {
                     <p class="text-xs text-[#6F6F6F] py-4">No focus sessions recorded yet today.</p>
@@ -98,11 +114,17 @@
 
         <!-- Post-Session Energy Reflections -->
         <section class="border-t border-[#E9E9E9] pt-8">
-            <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center justify-between gap-3 mb-4">
                 <div>
-                    <h2 class="font-serif text-xl text-black">Recent energy reflections (@_recentEnergyCheckIns.Count)</h2>
+                    <h2 class="font-serif text-xl text-black">Recent energy reflections</h2>
                     <p class="text-xs text-[#6F6F6F] mt-0.5">Logged directly after completed focus sessions.</p>
                 </div>
+                @if (_recentEnergyCheckIns.Count > 0)
+                {
+                    <span class="px-2.5 py-0.5 rounded-full bg-[#F4F6F0] border border-[#E4E7DE] text-[11px] font-medium text-[#485C11] tabular-nums shrink-0">
+                        @_recentEnergyCheckIns.Count logged
+                    </span>
+                }
             </div>
 
             @if (_recentEnergyCheckIns.Count == 0)

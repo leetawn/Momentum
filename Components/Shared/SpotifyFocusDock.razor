@@ -4,16 +4,16 @@
 
 <div class="border-t border-[#E9E9E9] pt-5 space-y-3">
     <div class="flex items-center justify-between gap-2">
-        <h2 class="font-serif text-lg text-black">Spotify focus dock</h2>
+        <h2 class="font-serif text-lg text-black">Focus music</h2>
         <button type="button"
                 @onclick="() => _showAddForm = !_showAddForm"
                 class="mm-btn-secondary">
-            @(_showAddForm ? "Close" : "+ Save link")
+            @(_showAddForm ? "Close" : "+ Add Spotify link")
         </button>
     </div>
 
     <div class="flex items-center justify-between gap-2 text-xs text-[#6F6F6F]">
-        <span>Auto-match playlist to task energy</span>
+        <span>Match music to task energy</span>
         <button type="button"
                 @onclick="ToggleAutoMatch"
                 class="px-3 py-1 rounded-full text-[11px] font-medium transition-colors cursor-pointer @(AudioService.AutoMatchEnergy ? "bg-[#DFECC6] text-[#1E2606]" : "bg-[#F4F6F0] text-[#6F6F6F]")">

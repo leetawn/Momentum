@@ -5,11 +5,11 @@
 @inject ITaskRepository Repository
 @inject IJSRuntime JS
 
-<PageTitle>Settings | Momentum</PageTitle>
+<PageTitle>Profile &amp; Settings | Momentum</PageTitle>
 
 <div class="max-w-2xl mx-auto space-y-10">
     <div>
-        <h1 class="font-serif text-4xl font-normal tracking-[-0.02em] text-black">Settings</h1>
+        <h1 class="font-serif text-4xl font-normal tracking-[-0.02em] text-black">Profile &amp; Settings</h1>
         <p class="text-sm text-[#6F6F6F] mt-1">Manage your profile, daily focus target, and account session.</p>
     </div>
 
@@ -101,6 +101,23 @@
             <p class="text-xs text-[#485C11] font-medium">@_goalNotice</p>
         }
     </section>
+
+    <!-- Session -->
+    <section class="border-t border-[#E9E9E9] pt-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+            <h2 class="font-serif text-xl text-black">Session</h2>
+            <p class="text-xs text-[#6F6F6F] mt-0.5">Sign out of your Momentum account on this browser.</p>
+        </div>
+
+        <button type="button"
+                @onclick="SignOutAsync"
+                class="px-5 py-2.5 rounded-full border border-[#CFD5C8] bg-white hover:bg-rose-50 hover:border-rose-300 hover:text-rose-700 text-xs font-semibold text-[#111111] transition-colors cursor-pointer self-start sm:self-auto inline-flex items-center gap-2">
+            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+            </svg>
+            <span>Sign out</span>
+        </button>
+    </section>
     }
 </div>
 
@@ -189,6 +206,12 @@
         {
             _savingGoal = false;
         }
+    }
+
+    private async Task SignOutAsync()
+    {
+        await JS.InvokeAsync<AuthResult>("momentum.submitAuth", "/api/auth/logout", new { });
+        await JS.InvokeVoidAsync("momentum.navigateHard", "/");
     }
 
     private void HandleDataChanged() => InvokeAsync(StateHasChanged);

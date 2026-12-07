@@ -233,13 +233,7 @@
 
         if (string.IsNullOrWhiteSpace(_fullName))
         {
-            _error = "Please enter your full name so we can personalize your workspace.";
-            ShowModal(
-                isSuccess: false,
-                badge: "Check your details",
-                title: "Enter your name.",
-                message: _error,
-                primaryText: "Fix details");
+            _error = "Please enter your full name.";
             return;
         }
 
@@ -247,36 +241,18 @@
         if (string.IsNullOrWhiteSpace(trimmedEmail) || !trimmedEmail.Contains('@') || !trimmedEmail.Contains('.'))
         {
             _error = "Please enter a valid email address (for example, you@example.com).";
-            ShowModal(
-                isSuccess: false,
-                badge: "Check your details",
-                title: "Enter a valid email.",
-                message: _error,
-                primaryText: "Fix details");
             return;
         }
 
         if (string.IsNullOrEmpty(_password) || _password.Length < 6)
         {
-            _error = "Your password needs at least 6 characters to keep your account secure.";
-            ShowModal(
-                isSuccess: false,
-                badge: "Check your details",
-                title: "Password is too short.",
-                message: _error,
-                primaryText: "Fix details");
+            _error = "Your password needs at least 6 characters.";
             return;
         }
 
         if (_password != _confirmPassword)
         {
-            _error = "The confirmation password does not match the password above. Use Show on either field to compare them.";
-            ShowModal(
-                isSuccess: false,
-                badge: "Check your details",
-                title: "Passwords do not match.",
-                message: _error,
-                primaryText: "Fix details");
+            _error = "Passwords do not match. Use Show on either field to compare them.";
             return;
         }
 
@@ -318,15 +294,17 @@
             _error = string.IsNullOrWhiteSpace(res.Error) ? "Could not create account." : res.Error;
             _submitting = false;
 
-            var alreadyExists = _error.Contains("already exists", StringComparison.OrdinalIgnoreCase);
-            ShowModal(
-                isSuccess: false,
-                badge: "Sign up failed",
-                title: "Could not create account.",
-                message: _error,
-                primaryText: "Try again",
-                secondaryText: alreadyExists ? "Log in instead" : null,
-                secondaryHref: alreadyExists ? LoginHref : null);
+            if (_error.Contains("already exists", StringComparison.OrdinalIgnoreCase))
+            {
+                ShowModal(
+                    isSuccess: false,
+                    badge: "Account exists",
+                    title: "This email is already registered.",
+                    message: "An account with this email already exists. Log in with your existing password or use a different email address.",
+                    primaryText: "Use another email",
+                    secondaryText: "Log in instead",
+                    secondaryHref: LoginHref);
+            }
         }
         catch (Exception ex) when (ex is JSDisconnectedException or InvalidOperationException or JSException)
         {

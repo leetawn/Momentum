@@ -8,6 +8,12 @@ public class FocusTimerService : IDisposable
     private readonly ILogger<FocusTimerService>? _logger;
     private readonly System.Timers.Timer _timer;
     private readonly List<TaskItem> _queuedTasks = [];
+    private TaskItem? _savedFocusTask;
+    private string _savedFocusLabel = "Focus Session";
+    private EnergyLevel _savedFocusEnergy = EnergyLevel.Medium;
+    private int _savedFocusTotalSeconds = 25 * 60;
+    private int _savedFocusRemainingSeconds = 25 * 60;
+    private bool _hasSavedFocusState;
 
     public TaskItem? ActiveTask { get; private set; }
     public IReadOnlyList<TaskItem> QueuedTasks => _queuedTasks;
@@ -49,6 +55,7 @@ public class FocusTimerService : IDisposable
     public void SelectTask(TaskItem task, int? overrideMinutes = null, bool autoStart = false)
     {
         StopTimerInternal();
+        _hasSavedFocusState = false;
         IsBreakMode = false;
         ActiveTask = task.Clone();
         SessionLabel = task.Title;
@@ -116,6 +123,16 @@ public class FocusTimerService : IDisposable
     public void StartBreak(int minutes = 5, bool autoStart = false)
     {
         StopTimerInternal();
+        if (!IsBreakMode && !IsCompletedState)
+        {
+            _savedFocusTask = ActiveTask?.Clone();
+            _savedFocusLabel = SessionLabel;
+            _savedFocusEnergy = SessionEnergy;
+            _savedFocusTotalSeconds = TotalSeconds;
+            _savedFocusRemainingSeconds = RemainingSeconds;
+            _hasSavedFocusState = true;
+        }
+
         IsBreakMode = true;
         ActiveTask = null;
         SessionLabel = "Recovery Break";
@@ -138,12 +155,26 @@ public class FocusTimerService : IDisposable
     {
         StopTimerInternal();
         IsBreakMode = false;
-        ActiveTask = null;
-        SessionLabel = "Focus Session";
-        SessionEnergy = EnergyLevel.Medium;
-        var clamped = Math.Clamp(minutes, 1, 180);
-        TotalSeconds = clamped * 60;
-        RemainingSeconds = TotalSeconds;
+
+        if (_hasSavedFocusState)
+        {
+            ActiveTask = _savedFocusTask?.Clone();
+            SessionLabel = _savedFocusLabel;
+            SessionEnergy = _savedFocusEnergy;
+            TotalSeconds = _savedFocusTotalSeconds;
+            RemainingSeconds = _savedFocusRemainingSeconds;
+            _hasSavedFocusState = false;
+        }
+        else
+        {
+            ActiveTask = null;
+            SessionLabel = "Focus Session";
+            SessionEnergy = EnergyLevel.Medium;
+            var clamped = Math.Clamp(minutes, 1, 180);
+            TotalSeconds = clamped * 60;
+            RemainingSeconds = TotalSeconds;
+        }
+
         IsCompletedState = false;
         NotifyStateChanged();
     }
@@ -161,6 +192,7 @@ public class FocusTimerService : IDisposable
     public void ClearTask()
     {
         StopTimerInternal();
+        _hasSavedFocusState = false;
         IsBreakMode = false;
         ActiveTask = null;
         SessionLabel = "Focus Session";

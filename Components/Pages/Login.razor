@@ -179,12 +179,6 @@
         if (string.IsNullOrWhiteSpace(_email) || string.IsNullOrWhiteSpace(_password))
         {
             _error = "Please enter both your email address and password to log in.";
-            ShowModal(
-                isSuccess: false,
-                badge: "Missing details",
-                title: "Enter your credentials.",
-                message: _error,
-                primaryText: "Back to form");
             return;
         }
 
@@ -222,16 +216,8 @@
                 return;
             }
 
-            _error = string.IsNullOrWhiteSpace(res.Error) ? "Log in failed." : res.Error;
+            _error = BuildLoginFailureMessage(string.IsNullOrWhiteSpace(res.Error) ? "Log in failed." : res.Error);
             _submitting = false;
-            ShowModal(
-                isSuccess: false,
-                badge: "Sign in failed",
-                title: "Could not log in.",
-                message: BuildLoginFailureMessage(_error),
-                primaryText: "Try again",
-                secondaryText: "Create an account",
-                secondaryHref: RegisterHref);
         }
         catch (Exception ex) when (ex is JSDisconnectedException or InvalidOperationException or JSException)
         {

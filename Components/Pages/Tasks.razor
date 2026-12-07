@@ -21,14 +21,14 @@
         <div class="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
             <button type="button"
                     @onclick="() => UiState.OpenNewTaskDrawer()"
-                    class="mm-btn-secondary">
-                Detailed task
+                    class="px-4 py-2 rounded-full bg-[#485C11] hover:bg-[#3A4B0D] text-white text-xs font-semibold transition-colors cursor-pointer">
+                + Add task
             </button>
 
             <button type="button"
                     @onclick="() => _showBrainDump = !_showBrainDump"
                     class="@(_showBrainDump ? "px-4 py-1.5 rounded-full text-xs font-semibold bg-[#DFECC6] text-[#1E2606] border border-[#485C11]/30 cursor-pointer" : "mm-btn-secondary")">
-                @(_showBrainDump ? "Close brain dump" : "Batch brain dump")
+                @(_showBrainDump ? "Close bulk add" : "Bulk add tasks")
             </button>
 
             <div class="inline-flex items-center gap-1 p-1 rounded-full bg-[#F4F6F0]">
@@ -52,8 +52,8 @@
         <div class="rounded-2xl border border-[#E4E7DE] bg-[#FAFBF8] p-5 space-y-3 mm-collapse-in">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
-                    <h2 class="font-serif text-lg text-black">Batch brain dump</h2>
-                    <p class="text-xs text-[#6F6F6F]">Paste one task per line with optional minutes or energy hints (for example: "Draft API spec 45m high" or "Triage inbox 15m low").</p>
+                    <h2 class="font-serif text-lg text-black">Bulk add tasks</h2>
+                    <p class="text-xs text-[#6F6F6F]">Paste one task per line with optional minutes or energy level (for example: "Draft API spec 45m high" or "Reply to emails 15m low").</p>
                 </div>
                 <span class="text-xs tabular-nums font-medium text-[#485C11] shrink-0">
                     @parsedPreview.Count detected
@@ -79,50 +79,6 @@
             </div>
         </div>
     }
-
-    <!-- Quick Add Row -->
-    <div class="rounded-2xl bg-[#F6F8F3] p-4 space-y-2">
-        <div class="flex flex-col md:flex-row gap-2.5">
-            <input type="text"
-                   maxlength="160"
-                   @bind="_quickTitle"
-                   @bind:event="oninput"
-                   @onkeydown="HandleQuickAddKeyDown"
-                   placeholder="Add a task and press Enter..."
-                   class="flex-1 px-4 py-2.5 rounded-full mm-field text-sm placeholder:text-[#8E8E8E]" />
-            <div class="flex flex-wrap items-center gap-2">
-                <select @bind="_quickEnergy" aria-label="Energy level" class="mm-select">
-                    <option value="@EnergyLevel.Low">Low energy</option>
-                    <option value="@EnergyLevel.Medium">Medium energy</option>
-                    <option value="@EnergyLevel.High">High energy</option>
-                </select>
-                <select @bind="_quickMinutes" aria-label="Estimated minutes" class="mm-select tabular-nums">
-                    <option value="10">10m</option>
-                    <option value="15">15m</option>
-                    <option value="25">25m</option>
-                    <option value="30">30m</option>
-                    <option value="45">45m</option>
-                    <option value="60">60m</option>
-                    <option value="90">90m</option>
-                </select>
-                <select @bind="_quickEffort" aria-label="Mental effort" class="mm-select">
-                    <option value="@MentalEffort.Light">Light effort</option>
-                    <option value="@MentalEffort.Moderate">Moderate effort</option>
-                    <option value="@MentalEffort.Deep">Deep effort</option>
-                </select>
-                <button type="button"
-                        disabled="@_isAdding"
-                        @onclick="QuickAddAsync"
-                        class="px-5 py-2.5 rounded-full bg-[#485C11] hover:bg-[#3A4B0D] text-white text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50">
-                    @(_isAdding ? "Adding..." : "Add")
-                </button>
-            </div>
-        </div>
-        @if (!string.IsNullOrEmpty(_quickValidation))
-        {
-            <p class="text-xs text-rose-600 px-1">@_quickValidation</p>
-        }
-    </div>
 
     <ErrorAlert Message="@_errorMessage" OnDismiss="() => _errorMessage = null" />
 
@@ -238,7 +194,7 @@
                 @if (_tasks.Count == 0)
                 {
                     <p class="font-serif text-xl text-black">No tasks yet.</p>
-                    <p class="text-xs text-[#6F6F6F] mt-1">Use the quick-add bar above or click + New task to create your first item.</p>
+                    <p class="text-xs text-[#6F6F6F] mt-1">Click + Add task or Bulk add tasks above to create your first item.</p>
                 }
                 else if (!HasActiveFilters && _statusFilter == "Active")
                 {
@@ -270,8 +226,11 @@
                             <div class="flex items-center gap-2.5">
                                 <SignalBars Level="@((int)level)" />
                                 <span class="font-serif text-xl text-black group-hover:text-[#485C11] transition-colors">@level energy</span>
+                                <span class="px-2.5 py-0.5 rounded-full bg-[#F4F6F0] border border-[#E4E7DE] text-[11px] font-medium text-[#485C11] tabular-nums">
+                                    @groupTasks.Count @(groupTasks.Count == 1 ? "task" : "tasks")
+                                </span>
                                 <span class="text-xs tabular-nums text-[#6F6F6F]">
-                                    (@groupTasks.Count / @FormatMinutes(totalMins))
+                                    @FormatMinutes(totalMins)
                                 </span>
                             </div>
                             <span class="mm-btn-secondary">@(isCollapsed ? "Show" : "Hide")</span>
@@ -447,21 +406,14 @@
     private ViewMode _viewMode = ViewMode.GroupedList;
     private readonly HashSet<EnergyLevel> _collapsedGroups = [];
     private bool _isLoading = true;
-    private bool _isAdding;
     private bool _showBrainDump;
     private bool _isImportingDump;
     private bool _isRollingOverdue;
     private string _brainDumpInput = string.Empty;
     private const string BrainDumpPlaceholder = "Design database schema 60m high\nReview two open PRs 30m\nReply to advisor email 15m low";
-    private string? _quickValidation;
     private string? _errorMessage;
 
     private int OverdueTasksCount => _tasks.Count(t => !t.IsCompleted && t.DueDate.HasValue && t.DueDate.Value.Date < DateTime.Today);
-
-    private string _quickTitle = string.Empty;
-    private EnergyLevel _quickEnergy = EnergyLevel.Medium;
-    private int _quickMinutes = 25;
-    private MentalEffort _quickEffort = MentalEffort.Moderate;
 
     private string _searchQuery = string.Empty;
     private string _statusFilter = "Active";
@@ -528,55 +480,6 @@
         if (!_collapsedGroups.Add(level))
         {
             _collapsedGroups.Remove(level);
-        }
-    }
-
-    private async Task QuickAddAsync()
-    {
-        _quickValidation = null;
-        _errorMessage = null;
-
-        var title = _quickTitle.Trim();
-        if (string.IsNullOrWhiteSpace(title))
-        {
-            _quickValidation = "Enter a task title before adding.";
-            return;
-        }
-
-        if (title.Length > 160)
-        {
-            _quickValidation = "Task title must be 160 characters or fewer.";
-            return;
-        }
-
-        _isAdding = true;
-        try
-        {
-            await Repository.AddTaskAsync(new TaskItem
-            {
-                Title = title,
-                EnergyLevel = _quickEnergy,
-                EstimatedMinutes = _quickMinutes,
-                MentalEffort = _quickEffort
-            });
-
-            _quickTitle = string.Empty;
-        }
-        catch
-        {
-            _errorMessage = "Could not add this task right now. Please try again.";
-        }
-        finally
-        {
-            _isAdding = false;
-        }
-    }
-
-    private async Task HandleQuickAddKeyDown(KeyboardEventArgs e)
-    {
-        if (e.Key == "Enter")
-        {
-            await QuickAddAsync();
         }
     }
 

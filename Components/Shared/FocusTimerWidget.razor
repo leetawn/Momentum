@@ -12,7 +12,7 @@
             <button type="button"
                     @onclick="SwitchToFocus"
                     class="px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors cursor-pointer @(!TimerService.IsBreakMode ? "bg-[#485C11] text-white" : "text-[#6F6F6F] hover:text-black")">
-                Focus Block
+                Focus
             </button>
             <button type="button"
                     @onclick="() => TimerService.StartBreak(5)"
@@ -23,7 +23,7 @@
 
         <div class="flex flex-wrap items-center justify-center gap-2">
             <div class="inline-flex items-center gap-0.5 p-1 rounded-full bg-white" role="group" aria-label="Ambient sound texture">
-                @foreach (var sound in new (string Key, string Label)[] { ("off", "Off"), ("brown", "Brown"), ("rain", "Rain"), ("drone", "Pad") })
+                @foreach (var sound in new (string Key, string Label)[] { ("off", "Off"), ("brown", "Brown noise"), ("rain", "Rain"), ("drone", "Ambient") })
                 {
                     var active = AudioService.AmbientMode == sound.Key;
                     <button type="button"

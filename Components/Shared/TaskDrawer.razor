@@ -6,14 +6,17 @@
 
 @if (_rendered || UiState.IsTaskDrawerOpen)
 {
-    <div class="fixed inset-0 z-40 flex justify-end">
-        <div @onclick="Close" class="fixed inset-0 bg-black/20 backdrop-blur-[1px] @(_closing ? "mm-backdrop-out" : "mm-backdrop-in")"></div>
+    <div class="fixed inset-0 z-50 flex items-center justify-center p-4"
+         role="dialog"
+         aria-modal="true"
+         aria-label="@(IsEditing ? "Edit task" : "Add task")">
+        <div @onclick="Close" class="fixed inset-0 bg-black/40 backdrop-blur-[2px] @(_closing ? "mm-backdrop-out" : "mm-backdrop-in")"></div>
 
-        <aside class="relative z-50 w-full max-w-md sm:my-3 sm:mr-3 bg-white sm:rounded-[24px] border border-[#E9E9E9] shadow-[0_24px_64px_rgba(0,0,0,0.12)] flex flex-col overflow-hidden @(_closing ? "mm-drawer-out" : "mm-drawer-in")">
+        <div class="relative z-10 w-full max-w-lg max-h-[88vh] bg-white rounded-[24px] border border-[#E9E9E9] shadow-[0_24px_64px_rgba(0,0,0,0.16)] flex flex-col overflow-hidden @(_closing ? "mm-modal-out" : "mm-modal-in")">
             <!-- Header -->
             <div class="px-6 py-4 border-b border-[#E9E9E9] flex items-center justify-between shrink-0">
                 <h2 class="font-serif text-xl text-black">
-                    @(IsEditing ? "Edit task" : "New task")
+                    @(IsEditing ? "Edit task" : "Add task")
                 </h2>
                 <button type="button" @onclick="Close"
                         class="p-1.5 rounded-full text-[#6F6F6F] hover:text-black hover:bg-[#F6F8F3] cursor-pointer"
@@ -220,11 +223,11 @@
                             disabled="@(_isSaving || _isDeleting)"
                             @onclick="SaveAsync"
                             class="px-5 py-2.5 rounded-full bg-[#485C11] hover:bg-[#3A4B0D] text-white text-xs font-semibold cursor-pointer transition-colors disabled:opacity-50">
-                        @(_isSaving ? "Saving..." : (IsEditing ? "Save task" : "Create task"))
+                        @(_isSaving ? "Saving..." : (IsEditing ? "Save task" : "Add task"))
                     </button>
                 </div>
             </div>
-        </aside>
+        </div>
     </div>
 }
 
@@ -307,7 +310,7 @@
     {
         try
         {
-            await Task.Delay(250, token);
+            await Task.Delay(230, token);
         }
         catch (TaskCanceledException)
         {

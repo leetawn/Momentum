@@ -36,29 +36,29 @@
 
         <!-- Right Rail: Distraction Parking Lot, Queue, Task Picker, Logged Today -->
         <div class="lg:col-span-5 space-y-6">
-            <!-- Distraction Parking Lot -->
+            <!-- Quick Capture -->
             <div class="border-t border-[#E9E9E9] pt-5 space-y-2.5">
                 <div class="flex items-center justify-between">
-                    <h2 class="font-serif text-lg text-black">Distraction parking lot</h2>
+                    <h2 class="font-serif text-lg text-black">Quick capture</h2>
                     @if (!string.IsNullOrEmpty(_parkedNotice))
                     {
                         <span class="text-xs font-medium text-[#485C11] mm-pop-in">@_parkedNotice</span>
                     }
                 </div>
-                <p class="text-xs text-[#6F6F6F]">Capture a stray thought without leaving focus. Saves straight to Tasks.</p>
+                <p class="text-xs text-[#6F6F6F]">Jot down a stray thought without losing focus. It saves straight to Tasks.</p>
                 <div class="flex items-center gap-2 pt-1">
                     <input type="text"
                            maxlength="160"
                            @bind="_brainDumpText"
                            @bind:event="oninput"
                            @onkeydown="HandleBrainDumpKeyDown"
-                           placeholder="Park a thought and press Enter..."
-                           class="flex-1 px-3.5 py-2 rounded-full border border-[#DCDCDC] text-xs focus:outline-none focus:border-[#485C11]" />
+                           placeholder="Write a quick note and press Enter..."
+                           class="flex-1 px-3.5 py-2 rounded-full mm-field text-xs placeholder:text-[#8E8E8E]" />
                     <button type="button"
                             disabled="@_isParking"
                             @onclick="ParkThoughtAsync"
-                            class="px-4 py-2 rounded-full bg-[#F4F6F0] hover:bg-[#DFECC6] text-xs font-medium text-[#1E2606] cursor-pointer transition-colors disabled:opacity-50">
-                        @(_isParking ? "Saving..." : "Park")
+                            class="mm-btn-secondary">
+                        @(_isParking ? "Saving..." : "Save")
                     </button>
                 </div>
                 @if (!string.IsNullOrEmpty(_parkedValidation))
@@ -69,12 +69,17 @@
 
             <SpotifyFocusDock />
 
-            <!-- Active Playlist Queue -->
+            <!-- Active Focus Queue -->
             @if (TimerService.QueuedTasks.Count > 0)
             {
                 <div class="border-t border-[#E9E9E9] pt-5 mm-collapse-in">
                     <div class="flex items-center justify-between mb-3">
-                        <h2 class="font-serif text-lg text-black">Up next (@TimerService.QueuedTasks.Count)</h2>
+                        <div class="flex items-center gap-2">
+                            <h2 class="font-serif text-lg text-black">Focus queue</h2>
+                            <span class="px-2.5 py-0.5 rounded-full bg-[#F4F6F0] border border-[#E4E7DE] text-[11px] font-medium text-[#485C11] tabular-nums">
+                                @TimerService.QueuedTasks.Count queued
+                            </span>
+                        </div>
                         <button type="button"
                                 @onclick="TimerService.ClearQueue"
                                 class="mm-btn-secondary">
@@ -107,7 +112,7 @@
 
             <!-- Task Picker -->
             <div class="border-t border-[#E9E9E9] pt-5">
-                <h2 class="font-serif text-lg text-black mb-3">Select or queue a task</h2>
+                <h2 class="font-serif text-lg text-black mb-3">Switch or queue a task</h2>
                 @if (!_activeTasks.Any())
                 {
                     <p class="text-xs text-[#6F6F6F]">No active tasks right now. Create a task or run an open focus session on the timer.</p>
@@ -222,7 +227,7 @@
         var title = _brainDumpText.Trim();
         if (string.IsNullOrWhiteSpace(title))
         {
-            _parkedValidation = "Enter a thought before parking it.";
+            _parkedValidation = "Enter a note before saving.";
             return;
         }
 
@@ -232,7 +237,7 @@
             await Repository.AddTaskAsync(new TaskItem
             {
                 Title = title,
-                Description = "Captured from Focus Distraction Parking Lot.",
+                Description = "Captured from Focus Studio quick capture.",
                 EnergyLevel = EnergyLevel.Low,
                 EstimatedMinutes = 15,
                 MentalEffort = MentalEffort.Light,
