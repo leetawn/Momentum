@@ -14,6 +14,8 @@ public class FocusTimerService : IDisposable
     private int _savedFocusTotalSeconds = 25 * 60;
     private int _savedFocusRemainingSeconds = 25 * 60;
     private bool _hasSavedFocusState;
+    private bool _isCompletingLocally;
+    private bool _disposed;
 
     public TaskItem? ActiveTask { get; private set; }
     public IReadOnlyList<TaskItem> QueuedTasks => _queuedTasks;
@@ -50,6 +52,7 @@ public class FocusTimerService : IDisposable
         _timer = new System.Timers.Timer(1000);
         _timer.AutoReset = true;
         _timer.Elapsed += async (_, _) => await HandleTickAsync();
+        _repository.OnDataChanged += HandleRepositoryDataChanged;
     }
 
     public void SelectTask(TaskItem task, int? overrideMinutes = null, bool autoStart = false)
@@ -245,33 +248,117 @@ public class FocusTimerService : IDisposable
     public async Task CompleteSessionAsync(bool markTaskComplete = false)
     {
         StopTimerInternal();
+        _isCompletingLocally = true;
 
-        var elapsedMinutes = Math.Max(1, (int)Math.Round((TotalSeconds - RemainingSeconds) / 60.0));
-        if (RemainingSeconds == TotalSeconds)
+        try
         {
-            elapsedMinutes = Math.Max(1, TotalSeconds / 60);
+            var elapsedMinutes = Math.Max(1, (int)Math.Round((TotalSeconds - RemainingSeconds) / 60.0));
+            if (RemainingSeconds == TotalSeconds)
+            {
+                elapsedMinutes = Math.Max(1, TotalSeconds / 60);
+            }
+
+            var session = await _repository.LogFocusSessionAsync(new FocusSession
+            {
+                TaskId = IsBreakMode ? null : ActiveTask?.Id,
+                TaskTitle = IsBreakMode ? "Recovery Break" : (ActiveTask?.Title ?? SessionLabel),
+                DurationMinutes = elapsedMinutes,
+                EnergyLevel = IsBreakMode ? EnergyLevel.Low : (ActiveTask?.EnergyLevel ?? SessionEnergy),
+                CompletedAt = DateTime.Now,
+                IsBreak = IsBreakMode
+            });
+
+            if (!IsBreakMode && markTaskComplete && ActiveTask is not null && !ActiveTask.IsCompleted)
+            {
+                await _repository.ToggleCompleteAsync(ActiveTask.Id);
+                ActiveTask.IsCompleted = true;
+            }
+
+            RemainingSeconds = 0;
+            IsCompletedState = true;
+            OnSessionCompleted?.Invoke(session);
+            NotifyStateChanged();
         }
-
-        var session = await _repository.LogFocusSessionAsync(new FocusSession
+        finally
         {
-            TaskId = IsBreakMode ? null : ActiveTask?.Id,
-            TaskTitle = IsBreakMode ? "Recovery Break" : (ActiveTask?.Title ?? SessionLabel),
-            DurationMinutes = elapsedMinutes,
-            EnergyLevel = IsBreakMode ? EnergyLevel.Low : (ActiveTask?.EnergyLevel ?? SessionEnergy),
-            CompletedAt = DateTime.Now,
-            IsBreak = IsBreakMode
-        });
-
-        if (!IsBreakMode && markTaskComplete && ActiveTask is not null && !ActiveTask.IsCompleted)
-        {
-            await _repository.ToggleCompleteAsync(ActiveTask.Id);
-            ActiveTask.IsCompleted = true;
+            _isCompletingLocally = false;
         }
+    }
 
-        RemainingSeconds = 0;
-        IsCompletedState = true;
-        OnSessionCompleted?.Invoke(session);
-        NotifyStateChanged();
+    private void HandleRepositoryDataChanged()
+    {
+        if (_disposed || _isCompletingLocally) return;
+        _ = SyncWithRepositoryAsync();
+    }
+
+    private async Task SyncWithRepositoryAsync()
+    {
+        try
+        {
+            var tasks = (await _repository.GetTasksAsync()).ToDictionary(t => t.Id);
+            var changed = false;
+
+            // Remove completed or deleted tasks from the queue and refresh any edited ones
+            for (var i = _queuedTasks.Count - 1; i >= 0; i--)
+            {
+                if (!tasks.TryGetValue(_queuedTasks[i].Id, out var freshQueued) || freshQueued.IsCompleted)
+                {
+                    _queuedTasks.RemoveAt(i);
+                    changed = true;
+                }
+                else
+                {
+                    _queuedTasks[i] = freshQueued.Clone();
+                }
+            }
+
+            // Clear saved paused focus state if that task was completed or deleted while on break
+            if (_hasSavedFocusState && _savedFocusTask is not null)
+            {
+                if (!tasks.TryGetValue(_savedFocusTask.Id, out var freshSaved) || freshSaved.IsCompleted)
+                {
+                    _savedFocusTask = null;
+                    _hasSavedFocusState = false;
+                    changed = true;
+                }
+                else
+                {
+                    _savedFocusTask = freshSaved.Clone();
+                    _savedFocusLabel = freshSaved.Title;
+                    _savedFocusEnergy = freshSaved.EnergyLevel;
+                }
+            }
+
+            // Sync the currently active focus task
+            if (!IsBreakMode && ActiveTask is not null && !IsCompletedState)
+            {
+                if (!tasks.TryGetValue(ActiveTask.Id, out var freshActive) || freshActive.IsCompleted)
+                {
+                    if (_queuedTasks.Count > 0)
+                    {
+                        AdvanceQueue(autoStart: false);
+                        return;
+                    }
+
+                    ClearTask();
+                    return;
+                }
+
+                ActiveTask = freshActive.Clone();
+                SessionLabel = freshActive.Title;
+                SessionEnergy = freshActive.EnergyLevel;
+                changed = true;
+            }
+
+            if (changed)
+            {
+                NotifyStateChanged();
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogWarning(ex, "Failed to sync focus timer with updated repository tasks.");
+        }
     }
 
     private async Task HandleTickAsync()
@@ -309,6 +396,8 @@ public class FocusTimerService : IDisposable
 
     public void Dispose()
     {
+        _disposed = true;
+        _repository.OnDataChanged -= HandleRepositoryDataChanged;
         _timer.Stop();
         _timer.Dispose();
     }
