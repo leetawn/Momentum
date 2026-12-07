@@ -11,77 +11,88 @@
         <p class="text-sm text-[#6F6F6F] mt-1">Review completed work, 7-day consistency, and focus rhythm.</p>
     </div>
 
-    <DailyProgressChart Tasks="_tasks"
-                        Sessions="_todaySessions"
-                        RecentSessions="_recentSessions"
-                        DailyGoalMinutes="Repository.DailyGoalMinutes"
-                        OnDailyGoalChanged="HandleGoalChanged" />
+    <ErrorAlert Message="@_errorMessage" OnDismiss="() => _errorMessage = null" />
 
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-10 border-t border-[#E9E9E9] pt-8">
-        <!-- Completed Today -->
-        <div>
-            <h2 class="font-serif text-xl text-black mb-4">Completed today (@CompletedToday.Count)</h2>
-            @if (CompletedToday.Count == 0)
-            {
-                <p class="text-xs text-[#6F6F6F] py-4">No tasks completed yet today.</p>
-            }
-            else
-            {
-                <div class="divide-y divide-[#E9E9E9] border-t border-[#E9E9E9]">
-                    @foreach (var task in CompletedToday)
-                    {
-                        <div class="py-3.5 flex items-center justify-between gap-3">
-                            <div class="min-w-0">
-                                <p class="text-sm font-medium text-[#111111] truncate">@task.Title</p>
-                                <p class="text-xs text-[#6F6F6F] mt-0.5 inline-flex items-center gap-1.5">
-                                    <SignalBars Level="@((int)task.EnergyLevel)" />
-                                    <span>@task.EnergyLevel energy / @task.MentalEffort effort</span>
-                                </p>
-                            </div>
-                            <span class="text-xs tabular-nums text-[#8E8E8E] shrink-0">
-                                @(task.CompletedAt?.ToString("h:mm tt"))
-                            </span>
-                        </div>
-                    }
-                </div>
-            }
-        </div>
+    @if (_isLoading)
+    {
+        <LoadingState Message="Loading progress analytics..." />
+    }
+    else
+    {
+        <DailyProgressChart Tasks="_tasks"
+                            Sessions="_todaySessions"
+                            RecentSessions="_recentSessions"
+                            DailyGoalMinutes="Repository.DailyGoalMinutes"
+                            OnDailyGoalChanged="HandleGoalChangedAsync" />
 
-        <!-- Focus Sessions -->
-        <div>
-            <h2 class="font-serif text-xl text-black mb-4">Today's focus log (@_todaySessions.Count)</h2>
-            @if (_todaySessions.Count == 0)
-            {
-                <p class="text-xs text-[#6F6F6F] py-4">No focus sessions recorded yet today.</p>
-            }
-            else
-            {
-                <div class="divide-y divide-[#E9E9E9] border-t border-[#E9E9E9]">
-                    @foreach (var session in _todaySessions.OrderByDescending(s => s.CompletedAt))
-                    {
-                        <div class="py-3.5 flex items-center justify-between gap-3">
-                            <div class="min-w-0">
-                                <p class="text-sm font-medium text-[#111111] truncate">@session.TaskTitle</p>
-                                <p class="text-xs text-[#6F6F6F] mt-0.5 inline-flex items-center gap-1.5">
-                                    <SignalBars Level="@((int)session.EnergyLevel)" />
-                                    <span>@session.EnergyLevel energy / <span class="tabular-nums">@session.CompletedAt.ToString("h:mm tt")</span></span>
-                                </p>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-10 border-t border-[#E9E9E9] pt-8">
+            <!-- Completed Today -->
+            <div>
+                <h2 class="font-serif text-xl text-black mb-4">Completed today (@CompletedToday.Count)</h2>
+                @if (CompletedToday.Count == 0)
+                {
+                    <p class="text-xs text-[#6F6F6F] py-4">No tasks completed yet today.</p>
+                }
+                else
+                {
+                    <div class="divide-y divide-[#E9E9E9] border-t border-[#E9E9E9]">
+                        @foreach (var task in CompletedToday)
+                        {
+                            <div class="py-3.5 flex items-center justify-between gap-3">
+                                <div class="min-w-0">
+                                    <p class="text-sm font-medium text-[#111111] truncate">@task.Title</p>
+                                    <p class="text-xs text-[#6F6F6F] mt-0.5 inline-flex items-center gap-1.5">
+                                        <SignalBars Level="@((int)task.EnergyLevel)" />
+                                        <span>@task.EnergyLevel energy / @task.MentalEffort effort</span>
+                                    </p>
+                                </div>
+                                <span class="text-xs tabular-nums text-[#8E8E8E] shrink-0">
+                                    @(task.CompletedAt?.ToString("h:mm tt"))
+                                </span>
                             </div>
-                            <span class="text-xs tabular-nums font-semibold text-[#485C11] shrink-0">
-                                @(session.DurationMinutes)m
-                            </span>
-                        </div>
-                    }
-                </div>
-            }
+                        }
+                    </div>
+                }
+            </div>
+
+            <!-- Focus Sessions -->
+            <div>
+                <h2 class="font-serif text-xl text-black mb-4">Today's focus log (@_todaySessions.Count)</h2>
+                @if (_todaySessions.Count == 0)
+                {
+                    <p class="text-xs text-[#6F6F6F] py-4">No focus sessions recorded yet today.</p>
+                }
+                else
+                {
+                    <div class="divide-y divide-[#E9E9E9] border-t border-[#E9E9E9]">
+                        @foreach (var session in _todaySessions.OrderByDescending(s => s.CompletedAt))
+                        {
+                            <div class="py-3.5 flex items-center justify-between gap-3">
+                                <div class="min-w-0">
+                                    <p class="text-sm font-medium text-[#111111] truncate">@session.TaskTitle</p>
+                                    <p class="text-xs text-[#6F6F6F] mt-0.5 inline-flex items-center gap-1.5">
+                                        <SignalBars Level="@((int)session.EnergyLevel)" />
+                                        <span>@session.EnergyLevel energy / <span class="tabular-nums">@session.CompletedAt.ToString("h:mm tt")</span></span>
+                                    </p>
+                                </div>
+                                <span class="text-xs tabular-nums font-semibold text-[#485C11] shrink-0">
+                                    @(session.DurationMinutes)m
+                                </span>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
         </div>
-    </div>
+    }
 </div>
 
 @code {
     private List<TaskItem> _tasks = [];
     private List<FocusSession> _todaySessions = [];
     private List<FocusSession> _recentSessions = [];
+    private bool _isLoading = true;
+    private string? _errorMessage;
 
     private List<TaskItem> CompletedToday => _tasks
         .Where(t => t.IsCompleted && t.CompletedAt?.Date == DateTime.Today)
@@ -96,14 +107,34 @@
 
     private async Task LoadDataAsync()
     {
-        _tasks = (await Repository.GetTasksAsync()).ToList();
-        _todaySessions = (await Repository.GetTodayFocusSessionsAsync()).ToList();
-        _recentSessions = (await Repository.GetRecentFocusSessionsAsync(7)).ToList();
+        try
+        {
+            _errorMessage = null;
+            _tasks = (await Repository.GetTasksAsync()).ToList();
+            _todaySessions = (await Repository.GetTodayFocusSessionsAsync()).ToList();
+            _recentSessions = (await Repository.GetRecentFocusSessionsAsync(7)).ToList();
+        }
+        catch
+        {
+            _errorMessage = "Could not load your progress history right now. Please try again.";
+        }
+        finally
+        {
+            _isLoading = false;
+        }
     }
 
-    private void HandleGoalChanged(int newGoal)
+    private async Task HandleGoalChangedAsync(int newGoal)
     {
-        Repository.SetDailyGoalMinutes(newGoal);
+        try
+        {
+            _errorMessage = null;
+            await Repository.SetDailyGoalMinutesAsync(newGoal);
+        }
+        catch
+        {
+            _errorMessage = "Could not save your daily goal.";
+        }
     }
 
     private void HandleDataChanged()

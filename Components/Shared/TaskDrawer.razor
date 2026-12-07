@@ -28,13 +28,14 @@
                 <div class="space-y-3">
                     <input id="drawer-task-title"
                            type="text"
+                           maxlength="160"
                            @bind="_draft.Title"
                            @bind:event="oninput"
                            placeholder="What needs your attention?"
                            class="w-full font-serif text-2xl text-black placeholder:text-[#B5B5B5] focus:outline-none border-b border-transparent focus:border-[#485C11] pb-1" />
-                    @if (_showValidationError)
+                    @if (!string.IsNullOrEmpty(_titleValidation))
                     {
-                        <p class="text-xs text-rose-600">Please enter a task title.</p>
+                        <p class="text-xs text-rose-600">@_titleValidation</p>
                     }
                     <textarea rows="2"
                               @bind="_draft.Description"
@@ -91,6 +92,10 @@
                                @bind="_draft.EstimatedMinutes"
                                class="w-16 px-2.5 py-1 rounded-full border border-[#DCDCDC] text-xs tabular-nums text-center focus:outline-none focus:border-[#485C11]" />
                     </div>
+                    @if (!string.IsNullOrEmpty(_durationValidation))
+                    {
+                        <p class="text-xs text-rose-600">@_durationValidation</p>
+                    }
                 </div>
 
                 <!-- Category & Due Date -->
@@ -174,26 +179,39 @@
                 </div>
             </div>
 
+            @if (!string.IsNullOrEmpty(_drawerError))
+            {
+                <div class="mx-6 mb-3 px-3.5 py-2.5 rounded-xl border border-rose-200 bg-rose-50 text-xs text-rose-700">
+                    @_drawerError
+                </div>
+            }
+
             <!-- Streamlined Footer Actions -->
             <div class="px-6 py-4 border-t border-[#E9E9E9] bg-[#FAFBF8] flex items-center justify-between gap-2 shrink-0">
                 <div>
                     @if (IsEditing)
                     {
-                        <button type="button" @onclick="DeleteAsync"
-                                class="text-xs font-medium text-[#6F6F6F] hover:text-rose-600 transition-colors cursor-pointer">
-                            Delete
+                        <button type="button"
+                                disabled="@(_isSaving || _isDeleting)"
+                                @onclick="DeleteAsync"
+                                class="text-xs font-medium text-[#6F6F6F] hover:text-rose-600 transition-colors cursor-pointer disabled:opacity-50">
+                            @(_isDeleting ? "Deleting..." : "Delete")
                         </button>
                     }
                 </div>
 
                 <div class="flex items-center gap-3">
-                    <button type="button" @onclick="Close"
-                            class="px-3 py-2 text-xs font-medium text-[#6F6F6F] hover:text-black cursor-pointer">
+                    <button type="button"
+                            disabled="@(_isSaving || _isDeleting)"
+                            @onclick="Close"
+                            class="px-3 py-2 text-xs font-medium text-[#6F6F6F] hover:text-black cursor-pointer disabled:opacity-50">
                         Cancel
                     </button>
-                    <button type="button" @onclick="SaveAsync"
-                            class="px-5 py-2.5 rounded-full bg-[#485C11] hover:bg-[#3A4B0D] text-white text-xs font-semibold cursor-pointer transition-colors">
-                        @(IsEditing ? "Save task" : "Create task")
+                    <button type="button"
+                            disabled="@(_isSaving || _isDeleting)"
+                            @onclick="SaveAsync"
+                            class="px-5 py-2.5 rounded-full bg-[#485C11] hover:bg-[#3A4B0D] text-white text-xs font-semibold cursor-pointer transition-colors disabled:opacity-50">
+                        @(_isSaving ? "Saving..." : (IsEditing ? "Save task" : "Create task"))
                     </button>
                 </div>
             </div>
@@ -204,7 +222,11 @@
 @code {
     private TaskItem _draft = new();
     private string _newSubtaskTitle = string.Empty;
-    private bool _showValidationError;
+    private string? _titleValidation;
+    private string? _durationValidation;
+    private string? _drawerError;
+    private bool _isSaving;
+    private bool _isDeleting;
     private Guid? _loadedTaskId;
     private bool _wasOpen;
     private bool _shouldFocusTitle;
@@ -244,7 +266,9 @@
                 _loadedTaskId = null;
             }
             _newSubtaskTitle = string.Empty;
-            _showValidationError = false;
+            _titleValidation = null;
+            _durationValidation = null;
+            _drawerError = null;
             _shouldFocusTitle = true;
         }
         _wasOpen = UiState.IsTaskDrawerOpen;
@@ -273,35 +297,80 @@
 
     private async Task SaveAsync()
     {
-        if (string.IsNullOrWhiteSpace(_draft.Title))
+        _titleValidation = null;
+        _durationValidation = null;
+        _drawerError = null;
+
+        var title = _draft.Title.Trim();
+        if (string.IsNullOrWhiteSpace(title))
         {
-            _showValidationError = true;
+            _titleValidation = "Please enter a task title.";
             return;
         }
 
-        _draft.Title = _draft.Title.Trim();
+        if (title.Length > 160)
+        {
+            _titleValidation = "Task title must be 160 characters or fewer.";
+            return;
+        }
+
+        if (_draft.EstimatedMinutes < 5 || _draft.EstimatedMinutes > 240)
+        {
+            _durationValidation = "Duration must be between 5 and 240 minutes.";
+            return;
+        }
+
+        _draft.Title = title;
         _draft.Description = _draft.Description.Trim();
-        _draft.EstimatedMinutes = Math.Clamp(_draft.EstimatedMinutes, 5, 240);
+        _isSaving = true;
 
-        if (IsEditing)
+        try
         {
-            await Repository.UpdateTaskAsync(_draft);
-        }
-        else
-        {
-            await Repository.AddTaskAsync(_draft);
-        }
+            if (IsEditing)
+            {
+                await Repository.UpdateTaskAsync(_draft);
+            }
+            else
+            {
+                await Repository.AddTaskAsync(_draft);
+            }
 
-        UiState.CloseTaskDrawer();
+            UiState.CloseTaskDrawer();
+        }
+        catch
+        {
+            _drawerError = "Could not save this task right now. Please try again.";
+        }
+        finally
+        {
+            _isSaving = false;
+        }
     }
 
     private async Task DeleteAsync()
     {
-        if (UiState.DrawerEditingTask is not null)
+        if (UiState.DrawerEditingTask is null)
+        {
+            UiState.CloseTaskDrawer();
+            return;
+        }
+
+        _drawerError = null;
+        _isDeleting = true;
+
+        try
         {
             await Repository.DeleteTaskAsync(UiState.DrawerEditingTask.Id);
+            UiState.CloseTaskDrawer();
         }
-        UiState.CloseTaskDrawer();
+        catch
+        {
+            _drawerError = "Could not delete this task right now. Please try again.";
+        }
+        finally
+        {
+            _isDeleting = false;
+        }
     }
 
     private void Close() => UiState.CloseTaskDrawer();

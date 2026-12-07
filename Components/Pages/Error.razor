@@ -1,30 +1,33 @@
 ﻿@page "/Error"
+@layout LandingLayout
 @using System.Diagnostics
 
-<PageTitle>Error</PageTitle>
+<PageTitle>Something went wrong | Momentum</PageTitle>
 
-<h1 class="text-danger">Error.</h1>
-<h2 class="text-danger">An error occurred while processing your request.</h2>
-
-@if (ShowRequestId)
-{
-    <p>
-        <strong>Request ID:</strong> <code>@RequestId</code>
+<div class="max-w-lg mx-auto px-6 py-24 text-center space-y-5">
+    <p class="text-xs font-medium text-[#485C11]">Unexpected error</p>
+    <h1 class="font-serif text-5xl font-normal tracking-[-0.02em] text-black">Something went wrong.</h1>
+    <p class="text-sm text-[#6F6F6F] leading-relaxed">
+        An unexpected error interrupted this request. Refreshing the page or returning home usually resolves it.
     </p>
-}
 
-<h3>Development Mode</h3>
-<p>
-    Swapping to <strong>Development</strong> environment will display more detailed information about the error that occurred.
-</p>
-<p>
-    <strong>The Development environment shouldn't be enabled for deployed applications.</strong>
-    It can result in displaying sensitive information from exceptions to end users.
-    For local debugging, enable the <strong>Development</strong> environment by setting the <strong>ASPNETCORE_ENVIRONMENT</strong> environment variable to <strong>Development</strong>
-    and restarting the app.
-</p>
+    @if (ShowRequestId)
+    {
+        <p class="text-xs text-[#8E8E8E]">
+            Reference ID: <span class="font-medium text-[#555555]">@RequestId</span>
+        </p>
+    }
 
-@code{
+    <div class="pt-3">
+        <a href="/"
+           class="inline-flex items-center gap-1.5 px-6 py-3 rounded-full bg-[#485C11] hover:bg-[#3A4B0D] text-white text-xs font-semibold transition-colors">
+            <span>Return home</span>
+            <span aria-hidden="true">&#8599;</span>
+        </a>
+    </div>
+</div>
+
+@code {
     [CascadingParameter]
     private HttpContext? HttpContext { get; set; }
 

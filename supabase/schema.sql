@@ -1,5 +1,5 @@
--- Momentum Supabase Postgres Schema
--- Auto-created at startup when ConnectionStrings:Supabase is configured.
+-- Momentum Supabase Postgres Schema & Row-Level Security (RLS)
+-- Automatically created and verified at startup when ConnectionStrings:Supabase / SUPABASE_DB_URL is configured.
 
 create table if not exists public.app_users (
     id uuid primary key,
@@ -51,3 +51,50 @@ create table if not exists public.focus_sessions (
 );
 
 create index if not exists idx_focus_sessions_user_date on public.focus_sessions (user_id, completed_at desc);
+
+-- Row-Level Security (RLS)
+alter table public.app_users enable row level security;
+alter table public.tasks enable row level security;
+alter table public.subtasks enable row level security;
+alter table public.focus_sessions enable row level security;
+
+-- Prevent unauthenticated PostgREST anon access to user accounts & password hashes
+do $$
+begin
+    if exists (select 1 from pg_roles where rolname = 'anon') then
+        revoke all on table public.app_users from anon;
+    end if;
+    if exists (select 1 from pg_roles where rolname = 'authenticated') then
+        revoke all on table public.app_users from authenticated;
+    end if;
+end
+$$;
+
+drop policy if exists "app_users_select_own" on public.app_users;
+create policy "app_users_select_own"
+    on public.app_users for select
+    using (id = coalesce(auth.uid(), nullif(current_setting('app.current_user_id', true), '')::uuid));
+
+drop policy if exists "app_users_update_own" on public.app_users;
+create policy "app_users_update_own"
+    on public.app_users for update
+    using (id = coalesce(auth.uid(), nullif(current_setting('app.current_user_id', true), '')::uuid))
+    with check (id = coalesce(auth.uid(), nullif(current_setting('app.current_user_id', true), '')::uuid));
+
+drop policy if exists "tasks_manage_own" on public.tasks;
+create policy "tasks_manage_own"
+    on public.tasks for all
+    using (user_id = coalesce(auth.uid(), nullif(current_setting('app.current_user_id', true), '')::uuid))
+    with check (user_id = coalesce(auth.uid(), nullif(current_setting('app.current_user_id', true), '')::uuid));
+
+drop policy if exists "subtasks_manage_own" on public.subtasks;
+create policy "subtasks_manage_own"
+    on public.subtasks for all
+    using (user_id = coalesce(auth.uid(), nullif(current_setting('app.current_user_id', true), '')::uuid))
+    with check (user_id = coalesce(auth.uid(), nullif(current_setting('app.current_user_id', true), '')::uuid));
+
+drop policy if exists "focus_sessions_manage_own" on public.focus_sessions;
+create policy "focus_sessions_manage_own"
+    on public.focus_sessions for all
+    using (user_id = coalesce(auth.uid(), nullif(current_setting('app.current_user_id', true), '')::uuid))
+    with check (user_id = coalesce(auth.uid(), nullif(current_setting('app.current_user_id', true), '')::uuid));

@@ -19,7 +19,15 @@
         </div>
     </div>
 
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+    <ErrorAlert Message="@_errorMessage" OnDismiss="() => _errorMessage = null" />
+
+    @if (_isLoading)
+    {
+        <LoadingState Message="Loading focus studio..." />
+    }
+    else
+    {
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         <!-- Main Timer -->
         <div class="lg:col-span-7">
             <FocusTimerWidget />
@@ -39,17 +47,23 @@
                 <p class="text-xs text-[#6F6F6F]">Capture a stray thought without leaving focus. Saves straight to Tasks.</p>
                 <div class="flex items-center gap-2 pt-1">
                     <input type="text"
+                           maxlength="160"
                            @bind="_brainDumpText"
                            @bind:event="oninput"
                            @onkeydown="HandleBrainDumpKeyDown"
                            placeholder="Park a thought and press Enter..."
                            class="flex-1 px-3.5 py-2 rounded-full border border-[#DCDCDC] text-xs focus:outline-none focus:border-[#485C11]" />
                     <button type="button"
+                            disabled="@_isParking"
                             @onclick="ParkThoughtAsync"
-                            class="px-4 py-2 rounded-full bg-[#F4F6F0] hover:bg-[#DFECC6] text-xs font-medium text-[#1E2606] cursor-pointer transition-colors">
-                        Park
+                            class="px-4 py-2 rounded-full bg-[#F4F6F0] hover:bg-[#DFECC6] text-xs font-medium text-[#1E2606] cursor-pointer transition-colors disabled:opacity-50">
+                        @(_isParking ? "Saving..." : "Park")
                     </button>
                 </div>
+                @if (!string.IsNullOrEmpty(_parkedValidation))
+                {
+                    <p class="text-[11px] text-rose-600">@_parkedValidation</p>
+                }
             </div>
 
             <!-- Active Playlist Queue -->
@@ -145,7 +159,8 @@
                 }
             </div>
         </div>
-    </div>
+        </div>
+    }
 </div>
 
 @code {
@@ -153,6 +168,10 @@
     private List<FocusSession> _sessions = [];
     private string _brainDumpText = string.Empty;
     private string? _parkedNotice;
+    private string? _parkedValidation;
+    private string? _errorMessage;
+    private bool _isLoading = true;
+    private bool _isParking;
 
     protected override async Task OnInitializedAsync()
     {
@@ -163,9 +182,21 @@
 
     private async Task LoadDataAsync()
     {
-        var allTasks = await Repository.GetTasksAsync();
-        _activeTasks = allTasks.Where(t => !t.IsCompleted).ToList();
-        _sessions = (await Repository.GetTodayFocusSessionsAsync()).ToList();
+        try
+        {
+            _errorMessage = null;
+            var allTasks = await Repository.GetTasksAsync();
+            _activeTasks = allTasks.Where(t => !t.IsCompleted).ToList();
+            _sessions = (await Repository.GetTodayFocusSessionsAsync()).ToList();
+        }
+        catch
+        {
+            _errorMessage = "Could not load focus studio data. Please try refreshing.";
+        }
+        finally
+        {
+            _isLoading = false;
+        }
     }
 
     private void HandleDataChanged()
@@ -181,20 +212,40 @@
 
     private async Task ParkThoughtAsync()
     {
-        if (string.IsNullOrWhiteSpace(_brainDumpText)) return;
+        _parkedValidation = null;
+        _parkedNotice = null;
 
-        await Repository.AddTaskAsync(new TaskItem
+        var title = _brainDumpText.Trim();
+        if (string.IsNullOrWhiteSpace(title))
         {
-            Title = _brainDumpText.Trim(),
-            Description = "Captured from Focus Distraction Parking Lot.",
-            EnergyLevel = EnergyLevel.Low,
-            EstimatedMinutes = 15,
-            MentalEffort = MentalEffort.Light,
-            Category = TaskCategory.Admin
-        });
+            _parkedValidation = "Enter a thought before parking it.";
+            return;
+        }
 
-        _brainDumpText = string.Empty;
-        _parkedNotice = "Saved to Tasks";
+        _isParking = true;
+        try
+        {
+            await Repository.AddTaskAsync(new TaskItem
+            {
+                Title = title,
+                Description = "Captured from Focus Distraction Parking Lot.",
+                EnergyLevel = EnergyLevel.Low,
+                EstimatedMinutes = 15,
+                MentalEffort = MentalEffort.Light,
+                Category = TaskCategory.Admin
+            });
+
+            _brainDumpText = string.Empty;
+            _parkedNotice = "Saved to Tasks";
+        }
+        catch
+        {
+            _errorMessage = "Could not save your parked thought right now.";
+        }
+        finally
+        {
+            _isParking = false;
+        }
     }
 
     private async Task HandleBrainDumpKeyDown(KeyboardEventArgs e)

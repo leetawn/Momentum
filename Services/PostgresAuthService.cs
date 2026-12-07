@@ -8,11 +8,16 @@ public sealed class PostgresAuthService : IAuthService
 {
     private readonly PostgresDatabase _db;
     private readonly WorkspaceStateNotifier _notifier;
+    private readonly ILogger<PostgresAuthService> _logger;
 
-    public PostgresAuthService(PostgresDatabase db, WorkspaceStateNotifier notifier)
+    public PostgresAuthService(
+        PostgresDatabase db,
+        WorkspaceStateNotifier notifier,
+        ILogger<PostgresAuthService> logger)
     {
         _db = db;
         _notifier = notifier;
+        _logger = logger;
     }
 
     public async Task<(bool Succeeded, string? Error, AppUser? User)> AuthenticateAsync(string email, string password)
@@ -24,38 +29,46 @@ public sealed class PostgresAuthService : IAuthService
 
         var normalizedEmail = email.Trim().ToLowerInvariant();
 
-        await using var conn = await _db.DataSource.OpenConnectionAsync();
-        await using var cmd = new NpgsqlCommand("""
-            select id, email, full_name, password_hash, daily_goal_minutes, created_at
-            from public.app_users
-            where email = @email
-            limit 1;
-            """, conn);
-        cmd.Parameters.AddWithValue("email", normalizedEmail);
-
-        await using var reader = await cmd.ExecuteReaderAsync();
-        if (!await reader.ReadAsync())
+        try
         {
-            return (false, "Invalid email or password.", null);
+            await using var conn = await _db.DataSource.OpenConnectionAsync();
+            await using var cmd = new NpgsqlCommand("""
+                select id, email, full_name, password_hash, daily_goal_minutes, created_at
+                from public.app_users
+                where email = @email
+                limit 1;
+                """, conn);
+            cmd.Parameters.AddWithValue("email", normalizedEmail);
+
+            await using var reader = await cmd.ExecuteReaderAsync();
+            if (!await reader.ReadAsync())
+            {
+                return (false, "Invalid email or password.", null);
+            }
+
+            var storedHash = reader.GetString(3);
+            if (!VerifyPassword(password, storedHash))
+            {
+                return (false, "Invalid email or password.", null);
+            }
+
+            var user = new AppUser
+            {
+                Id = reader.GetGuid(0),
+                Email = reader.GetString(1),
+                FullName = reader.GetString(2),
+                CreatedAt = reader.GetDateTime(5)
+            };
+            var dailyGoal = reader.GetInt32(4);
+            _notifier.SetCachedDailyGoal(user.Id, dailyGoal);
+
+            return (true, null, user);
         }
-
-        var storedHash = reader.GetString(3);
-        if (!VerifyPassword(password, storedHash))
+        catch (NpgsqlException ex)
         {
-            return (false, "Invalid email or password.", null);
+            _logger.LogError(ex, "Database error while authenticating user.");
+            return (false, "Unable to reach the database right now. Please try again.", null);
         }
-
-        var user = new AppUser
-        {
-            Id = reader.GetGuid(0),
-            Email = reader.GetString(1),
-            FullName = reader.GetString(2),
-            CreatedAt = reader.GetDateTime(5)
-        };
-        var dailyGoal = reader.GetInt32(4);
-        _notifier.SetCachedDailyGoal(user.Id, dailyGoal);
-
-        return (true, null, user);
     }
 
     public async Task<(bool Succeeded, string? Error, AppUser? User)> RegisterAsync(
@@ -111,59 +124,80 @@ public sealed class PostgresAuthService : IAuthService
         {
             return (false, "An account with this email already exists.", null);
         }
+        catch (NpgsqlException ex)
+        {
+            _logger.LogError(ex, "Database error while registering new user.");
+            return (false, "Unable to reach the database right now. Please try again.", null);
+        }
     }
 
     public async Task<AppUser?> GetUserByIdAsync(Guid userId)
     {
-        await using var conn = await _db.DataSource.OpenConnectionAsync();
-        await using var cmd = new NpgsqlCommand("""
-            select id, email, full_name, daily_goal_minutes, created_at
-            from public.app_users
-            where id = @id
-            limit 1;
-            """, conn);
-        cmd.Parameters.AddWithValue("id", userId);
-
-        await using var reader = await cmd.ExecuteReaderAsync();
-        if (!await reader.ReadAsync()) return null;
-
-        var user = new AppUser
+        try
         {
-            Id = reader.GetGuid(0),
-            Email = reader.GetString(1),
-            FullName = reader.GetString(2),
-            CreatedAt = reader.GetDateTime(4)
-        };
-        _notifier.SetCachedDailyGoal(user.Id, reader.GetInt32(3));
-        return user;
+            await using var conn = await _db.DataSource.OpenConnectionAsync();
+            await using var cmd = new NpgsqlCommand("""
+                select id, email, full_name, daily_goal_minutes, created_at
+                from public.app_users
+                where id = @id
+                limit 1;
+                """, conn);
+            cmd.Parameters.AddWithValue("id", userId);
+
+            await using var reader = await cmd.ExecuteReaderAsync();
+            if (!await reader.ReadAsync()) return null;
+
+            var user = new AppUser
+            {
+                Id = reader.GetGuid(0),
+                Email = reader.GetString(1),
+                FullName = reader.GetString(2),
+                CreatedAt = reader.GetDateTime(4)
+            };
+            _notifier.SetCachedDailyGoal(user.Id, reader.GetInt32(3));
+            return user;
+        }
+        catch (NpgsqlException ex)
+        {
+            _logger.LogWarning(ex, "Database error while loading user profile {UserId}.", userId);
+            return null;
+        }
     }
 
     public async Task<AppUser?> UpdateProfileAsync(Guid userId, string fullName)
     {
         if (string.IsNullOrWhiteSpace(fullName)) return null;
 
-        await using var conn = await _db.DataSource.OpenConnectionAsync();
-        await using var cmd = new NpgsqlCommand("""
-            update public.app_users
-            set full_name = @fullName
-            where id = @id
-            returning id, email, full_name, daily_goal_minutes, created_at;
-            """, conn);
-        cmd.Parameters.AddWithValue("id", userId);
-        cmd.Parameters.AddWithValue("fullName", fullName.Trim());
-
-        await using var reader = await cmd.ExecuteReaderAsync();
-        if (!await reader.ReadAsync()) return null;
-
-        var user = new AppUser
+        try
         {
-            Id = reader.GetGuid(0),
-            Email = reader.GetString(1),
-            FullName = reader.GetString(2),
-            CreatedAt = reader.GetDateTime(4)
-        };
-        _notifier.SetCachedDailyGoal(user.Id, reader.GetInt32(3));
-        return user;
+            await using var conn = await _db.DataSource.OpenConnectionAsync();
+            await using var cmd = new NpgsqlCommand("""
+                update public.app_users
+                set full_name = @fullName
+                where id = @id
+                returning id, email, full_name, daily_goal_minutes, created_at;
+                """, conn);
+            cmd.Parameters.AddWithValue("id", userId);
+            cmd.Parameters.AddWithValue("fullName", fullName.Trim());
+
+            await using var reader = await cmd.ExecuteReaderAsync();
+            if (!await reader.ReadAsync()) return null;
+
+            var user = new AppUser
+            {
+                Id = reader.GetGuid(0),
+                Email = reader.GetString(1),
+                FullName = reader.GetString(2),
+                CreatedAt = reader.GetDateTime(4)
+            };
+            _notifier.SetCachedDailyGoal(user.Id, reader.GetInt32(3));
+            return user;
+        }
+        catch (NpgsqlException ex)
+        {
+            _logger.LogError(ex, "Database error while updating user profile {UserId}.", userId);
+            return null;
+        }
     }
 
     private static string HashPassword(string password)

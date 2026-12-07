@@ -13,6 +13,15 @@
         <p class="text-sm text-[#6F6F6F] mt-1">Manage your profile, daily focus target, and account session.</p>
     </div>
 
+    <ErrorAlert Message="@_errorMessage" OnDismiss="() => _errorMessage = null" />
+
+    @if (_isLoading)
+    {
+        <LoadingState Message="Loading account settings..." />
+    }
+    else
+    {
+
     <!-- Profile -->
     <section class="border-t border-[#E9E9E9] pt-8 space-y-6">
         <div class="flex items-center gap-3.5">
@@ -30,6 +39,7 @@
                 <label class="text-xs font-medium text-[#6F6F6F]">Display name</label>
                 <div class="sm:col-span-2 flex items-center gap-2">
                     <input type="text"
+                           maxlength="80"
                            @bind="_fullName"
                            placeholder="Your name"
                            class="flex-1 px-3.5 py-2 rounded-xl border border-[#DCDCDC] text-sm focus:outline-none focus:border-[#485C11]" />
@@ -52,9 +62,13 @@
                 <span class="sm:col-span-2 text-xs text-[#6F6F6F] break-all">@(_user?.Id.ToString() ?? "")</span>
             </div>
 
-            @if (!string.IsNullOrEmpty(_profileNotice))
+            @if (!string.IsNullOrEmpty(_profileError))
             {
-                <p class="text-xs text-[#485C11] pt-1">@_profileNotice</p>
+                <p class="text-xs text-rose-600 pt-1">@_profileError</p>
+            }
+            else if (!string.IsNullOrEmpty(_profileNotice))
+            {
+                <p class="text-xs text-[#485C11] font-medium pt-1">@_profileNotice</p>
             }
         </div>
     </section>
@@ -73,13 +87,19 @@
                 {
                     var selected = Repository.DailyGoalMinutes == goal;
                     <button type="button"
-                            @onclick="() => Repository.SetDailyGoalMinutes(goal)"
-                            class="px-3.5 py-1 rounded-full text-xs tabular-nums font-medium transition-colors cursor-pointer @(selected ? "bg-white text-[#485C11] shadow-2xs font-semibold" : "text-[#6F6F6F] hover:text-black")">
+                            disabled="@_savingGoal"
+                            @onclick="() => SetGoalAsync(goal)"
+                            class="px-3.5 py-1 rounded-full text-xs tabular-nums font-medium transition-colors cursor-pointer disabled:opacity-50 @(selected ? "bg-white text-[#485C11] shadow-2xs font-semibold" : "text-[#6F6F6F] hover:text-black")">
                         @(goal)m
                     </button>
                 }
             </div>
         </div>
+
+        @if (!string.IsNullOrEmpty(_goalNotice))
+        {
+            <p class="text-xs text-[#485C11] font-medium">@_goalNotice</p>
+        }
     </section>
 
     <!-- Session -->
@@ -95,40 +115,94 @@
             Sign out
         </button>
     </section>
+    }
 </div>
 
 @code {
+    [SupplyParameterFromQuery(Name = "saved")]
+    public int? Saved { get; set; }
+
     private AppUser? _user;
     private string _fullName = string.Empty;
     private string? _profileNotice;
+    private string? _profileError;
+    private string? _goalNotice;
+    private string? _errorMessage;
+    private bool _isLoading = true;
     private bool _savingProfile;
+    private bool _savingGoal;
 
     protected override async Task OnInitializedAsync()
     {
         Repository.OnDataChanged += HandleDataChanged;
-        await Repository.GetTasksAsync();
-        _user = await CurrentUser.GetCurrentUserAsync();
-        _fullName = _user?.FullName ?? string.Empty;
+        if (Saved == 1)
+        {
+            _profileNotice = "Display name updated.";
+        }
+
+        try
+        {
+            await Repository.GetTasksAsync();
+            _user = await CurrentUser.GetCurrentUserAsync();
+            _fullName = _user?.FullName ?? string.Empty;
+        }
+        catch
+        {
+            _errorMessage = "Could not load account details. Please refresh or try again.";
+        }
+        finally
+        {
+            _isLoading = false;
+        }
     }
 
     private async Task SaveProfileAsync()
     {
         _profileNotice = null;
+        _profileError = null;
+
+        var trimmed = _fullName.Trim();
+        if (trimmed.Length < 2 || trimmed.Length > 80)
+        {
+            _profileError = "Display name must be between 2 and 80 characters.";
+            return;
+        }
+
         _savingProfile = true;
 
         var res = await JS.InvokeAsync<AuthResult>("momentum.submitAuth", "/api/auth/profile", new
         {
-            fullName = _fullName
+            fullName = trimmed
         });
 
         if (res.Ok)
         {
-            await JS.InvokeVoidAsync("momentum.navigateHard", "/settings");
+            await JS.InvokeVoidAsync("momentum.navigateHard", "/settings?saved=1");
             return;
         }
 
-        _profileNotice = res.Error ?? "Could not update profile.";
+        _profileError = res.Error ?? "Could not update profile.";
         _savingProfile = false;
+    }
+
+    private async Task SetGoalAsync(int goal)
+    {
+        _goalNotice = null;
+        _errorMessage = null;
+        _savingGoal = true;
+        try
+        {
+            await Repository.SetDailyGoalMinutesAsync(goal);
+            _goalNotice = $"Daily focus goal updated to {goal}m.";
+        }
+        catch
+        {
+            _errorMessage = "Could not save your daily focus goal.";
+        }
+        finally
+        {
+            _savingGoal = false;
+        }
     }
 
     private async Task SignOutAsync()

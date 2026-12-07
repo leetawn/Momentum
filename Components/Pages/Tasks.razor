@@ -31,9 +31,10 @@
     </div>
 
     <!-- Quick Add Row -->
-    <div class="rounded-2xl bg-[#F6F8F3] p-4">
+    <div class="rounded-2xl bg-[#F6F8F3] p-4 space-y-2">
         <div class="flex flex-col md:flex-row gap-2.5">
             <input type="text"
+                   maxlength="160"
                    @bind="_quickTitle"
                    @bind:event="oninput"
                    @onkeydown="HandleQuickAddKeyDown"
@@ -63,13 +64,20 @@
                     <option value="@MentalEffort.Deep">Deep Effort</option>
                 </select>
                 <button type="button"
+                        disabled="@_isAdding"
                         @onclick="QuickAddAsync"
-                        class="px-5 py-2.5 rounded-full bg-[#485C11] hover:bg-[#3A4B0D] text-white text-xs font-semibold transition-colors cursor-pointer">
-                    Add
+                        class="px-5 py-2.5 rounded-full bg-[#485C11] hover:bg-[#3A4B0D] text-white text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50">
+                    @(_isAdding ? "Adding..." : "Add")
                 </button>
             </div>
         </div>
+        @if (!string.IsNullOrEmpty(_quickValidation))
+        {
+            <p class="text-xs text-rose-600 px-1">@_quickValidation</p>
+        }
     </div>
+
+    <ErrorAlert Message="@_errorMessage" OnDismiss="() => _errorMessage = null" />
 
     <!-- Filter Bar -->
     <div class="border-t border-b border-[#E9E9E9] py-4 space-y-3">
@@ -152,7 +160,11 @@
     </div>
 
     <!-- Content Area -->
-    @if (_viewMode == ViewMode.GroupedList)
+    @if (_isLoading)
+    {
+        <LoadingState Message="Loading tasks..." />
+    }
+    else if (_viewMode == ViewMode.GroupedList)
     {
         var list = FilteredTasks.ToList();
         if (list.Count == 0)
@@ -370,6 +382,10 @@
     private List<TaskItem> _tasks = [];
     private ViewMode _viewMode = ViewMode.GroupedList;
     private readonly HashSet<EnergyLevel> _collapsedGroups = [];
+    private bool _isLoading = true;
+    private bool _isAdding;
+    private string? _quickValidation;
+    private string? _errorMessage;
 
     private string _quickTitle = string.Empty;
     private EnergyLevel _quickEnergy = EnergyLevel.Medium;
@@ -412,7 +428,19 @@
 
     private async Task LoadTasksAsync()
     {
-        _tasks = (await Repository.GetTasksAsync()).ToList();
+        try
+        {
+            _errorMessage = null;
+            _tasks = (await Repository.GetTasksAsync()).ToList();
+        }
+        catch
+        {
+            _errorMessage = "Could not load your tasks. Please refresh or try again.";
+        }
+        finally
+        {
+            _isLoading = false;
+        }
     }
 
     private void HandleDataChanged()
@@ -434,17 +462,43 @@
 
     private async Task QuickAddAsync()
     {
-        if (string.IsNullOrWhiteSpace(_quickTitle)) return;
+        _quickValidation = null;
+        _errorMessage = null;
 
-        await Repository.AddTaskAsync(new TaskItem
+        var title = _quickTitle.Trim();
+        if (string.IsNullOrWhiteSpace(title))
         {
-            Title = _quickTitle.Trim(),
-            EnergyLevel = _quickEnergy,
-            EstimatedMinutes = _quickMinutes,
-            MentalEffort = _quickEffort
-        });
+            _quickValidation = "Enter a task title before adding.";
+            return;
+        }
 
-        _quickTitle = string.Empty;
+        if (title.Length > 160)
+        {
+            _quickValidation = "Task title must be 160 characters or fewer.";
+            return;
+        }
+
+        _isAdding = true;
+        try
+        {
+            await Repository.AddTaskAsync(new TaskItem
+            {
+                Title = title,
+                EnergyLevel = _quickEnergy,
+                EstimatedMinutes = _quickMinutes,
+                MentalEffort = _quickEffort
+            });
+
+            _quickTitle = string.Empty;
+        }
+        catch
+        {
+            _errorMessage = "Could not add this task right now. Please try again.";
+        }
+        finally
+        {
+            _isAdding = false;
+        }
     }
 
     private async Task HandleQuickAddKeyDown(KeyboardEventArgs e)
@@ -457,12 +511,31 @@
 
     private async Task ShiftEnergyAsync(TaskItem task, EnergyLevel newLevel)
     {
-        var updated = task.Clone();
-        updated.EnergyLevel = newLevel;
-        await Repository.UpdateTaskAsync(updated);
+        try
+        {
+            _errorMessage = null;
+            var updated = task.Clone();
+            updated.EnergyLevel = newLevel;
+            await Repository.UpdateTaskAsync(updated);
+        }
+        catch
+        {
+            _errorMessage = "Could not update task energy level.";
+        }
     }
 
-    private Task ToggleCompleteAsync(Guid id) => Repository.ToggleCompleteAsync(id);
+    private async Task ToggleCompleteAsync(Guid id)
+    {
+        try
+        {
+            _errorMessage = null;
+            await Repository.ToggleCompleteAsync(id);
+        }
+        catch
+        {
+            _errorMessage = "Could not update task completion.";
+        }
+    }
 
     private void StartFocus(TaskItem task)
     {

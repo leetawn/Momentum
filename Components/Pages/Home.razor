@@ -19,7 +19,13 @@
         </p>
     </div>
 
-    @if (_loaded && _tasks.Count == 0)
+    <ErrorAlert Message="@_errorMessage" OnDismiss="() => _errorMessage = null" />
+
+    @if (!_loaded)
+    {
+        <LoadingState Message="Loading your workspace..." />
+    }
+    else if (_tasks.Count == 0)
     {
         <section class="border-t border-[#E9E9E9] pt-8">
             <div class="rounded-[24px] bg-[#F6F8F3] p-7 sm:p-9 space-y-5">
@@ -31,12 +37,18 @@
                 </div>
 
                 <form @onsubmit="CreateFirstTaskAsync" @onsubmit:preventDefault class="space-y-4">
-                    <input type="text"
-                           required
-                           @bind="_firstTaskTitle"
-                           @bind:event="oninput"
-                           placeholder="e.g., Draft project outline"
-                           class="w-full px-4 py-3 rounded-xl bg-white border border-[#CFD5C8] text-sm text-[#111111] placeholder:text-[#8E8E8E] focus:outline-none focus:border-[#485C11] focus:ring-2 focus:ring-[#DFECC6] transition-all" />
+                    <div>
+                        <input type="text"
+                               maxlength="160"
+                               @bind="_firstTaskTitle"
+                               @bind:event="oninput"
+                               placeholder="e.g., Draft project outline"
+                               class="w-full px-4 py-3 rounded-xl bg-white border border-[#CFD5C8] text-sm text-[#111111] placeholder:text-[#8E8E8E] focus:outline-none focus:border-[#485C11] focus:ring-2 focus:ring-[#DFECC6] transition-all" />
+                        @if (!string.IsNullOrEmpty(_firstTaskValidation))
+                        {
+                            <p class="text-xs text-rose-600 mt-1.5">@_firstTaskValidation</p>
+                        }
+                    </div>
 
                     <div class="flex flex-wrap items-center justify-between gap-4">
                         <div class="flex flex-wrap items-center gap-3">
@@ -72,8 +84,9 @@
                                 Open detailed editor
                             </button>
                             <button type="submit"
-                                    class="px-6 py-2.5 rounded-full bg-[#485C11] hover:bg-[#3A4B0D] text-white text-sm font-semibold transition-colors cursor-pointer">
-                                Add task
+                                    disabled="@_isCreatingFirstTask"
+                                    class="px-6 py-2.5 rounded-full bg-[#485C11] hover:bg-[#3A4B0D] text-white text-sm font-semibold transition-colors cursor-pointer disabled:opacity-50">
+                                @(_isCreatingFirstTask ? "Adding..." : "Add task")
                             </button>
                         </div>
                     </div>
@@ -81,7 +94,7 @@
             </div>
         </section>
     }
-    else if (_loaded)
+    else
     {
         <!-- Energy & Time Check-In -->
         <EnergyCheckInBar CheckIn="_checkIn" CheckInChanged="HandleCheckInChanged" />
@@ -135,6 +148,9 @@
     private PlaylistPlan _playlist = new();
     private AppUser? _currentUser;
     private bool _loaded;
+    private bool _isCreatingFirstTask;
+    private string? _firstTaskValidation;
+    private string? _errorMessage;
     private string _firstTaskTitle = string.Empty;
     private EnergyLevel _firstTaskEnergy = EnergyLevel.Medium;
     private int _firstTaskMinutes = 30;
@@ -172,32 +188,69 @@
 
     private async Task LoadDataAsync()
     {
-        _tasks = (await Repository.GetTasksAsync()).ToList();
-        _sessions = (await Repository.GetTodayFocusSessionsAsync()).ToList();
-        _loaded = true;
-        RefreshRecommendations();
+        try
+        {
+            _errorMessage = null;
+            _tasks = (await Repository.GetTasksAsync()).ToList();
+            _sessions = (await Repository.GetTodayFocusSessionsAsync()).ToList();
+            RefreshRecommendations();
+        }
+        catch
+        {
+            _errorMessage = "Could not load your workspace right now. Please refresh or try again.";
+        }
+        finally
+        {
+            _loaded = true;
+        }
     }
 
     private async Task CreateFirstTaskAsync()
     {
-        if (string.IsNullOrWhiteSpace(_firstTaskTitle)) return;
+        _firstTaskValidation = null;
+        _errorMessage = null;
 
-        var effort = _firstTaskEnergy switch
+        var title = _firstTaskTitle.Trim();
+        if (string.IsNullOrWhiteSpace(title))
         {
-            EnergyLevel.High => MentalEffort.Deep,
-            EnergyLevel.Low => MentalEffort.Light,
-            _ => MentalEffort.Moderate
-        };
+            _firstTaskValidation = "Please enter a task title first.";
+            return;
+        }
 
-        await Repository.AddTaskAsync(new TaskItem
+        if (title.Length > 160)
         {
-            Title = _firstTaskTitle.Trim(),
-            EnergyLevel = _firstTaskEnergy,
-            EstimatedMinutes = _firstTaskMinutes,
-            MentalEffort = effort
-        });
+            _firstTaskValidation = "Task title must be 160 characters or fewer.";
+            return;
+        }
 
-        _firstTaskTitle = string.Empty;
+        _isCreatingFirstTask = true;
+        try
+        {
+            var effort = _firstTaskEnergy switch
+            {
+                EnergyLevel.High => MentalEffort.Deep,
+                EnergyLevel.Low => MentalEffort.Light,
+                _ => MentalEffort.Moderate
+            };
+
+            await Repository.AddTaskAsync(new TaskItem
+            {
+                Title = title,
+                EnergyLevel = _firstTaskEnergy,
+                EstimatedMinutes = _firstTaskMinutes,
+                MentalEffort = effort
+            });
+
+            _firstTaskTitle = string.Empty;
+        }
+        catch
+        {
+            _errorMessage = "Could not save your task right now. Please try again.";
+        }
+        finally
+        {
+            _isCreatingFirstTask = false;
+        }
     }
 
     private void RefreshRecommendations()
@@ -244,7 +297,18 @@
         UiState.OpenEditTaskDrawer(task);
     }
 
-    private Task CompleteTaskAsync(TaskItem task) => Repository.ToggleCompleteAsync(task.Id);
+    private async Task CompleteTaskAsync(TaskItem task)
+    {
+        try
+        {
+            _errorMessage = null;
+            await Repository.ToggleCompleteAsync(task.Id);
+        }
+        catch
+        {
+            _errorMessage = "Could not update task completion. Please try again.";
+        }
+    }
 
     public void Dispose()
     {

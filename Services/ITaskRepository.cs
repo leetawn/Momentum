@@ -12,7 +12,7 @@ public interface ITaskRepository
     event Action? OnDataChanged;
 
     int DailyGoalMinutes { get; }
-    void SetDailyGoalMinutes(int minutes);
+    Task SetDailyGoalMinutesAsync(int minutes);
 
     Task<IReadOnlyList<TaskItem>> GetTasksAsync();
     Task<TaskItem?> GetTaskByIdAsync(Guid id);

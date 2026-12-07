@@ -1,15 +1,35 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.HttpOverrides;
 using Momentum.Components;
 using Momentum.Models;
 using Momentum.Services;
+using Npgsql;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Bind to cloud platform PORT when hosted inside containers (Render, Railway, Fly.io)
+var cloudPort = Environment.GetEnvironmentVariable("PORT");
+if (!string.IsNullOrWhiteSpace(cloudPort) &&
+    string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("ASPNETCORE_URLS")))
+{
+    builder.WebHost.UseUrls($"http://0.0.0.0:{cloudPort}");
+}
+
 // Add services to the container.
 builder.Services.AddRazorComponents()
-    .AddInteractiveServerComponents();
+    .AddInteractiveServerComponents(options =>
+    {
+        options.DetailedErrors = builder.Environment.IsDevelopment();
+    });
+
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.KnownIPNetworks.Clear();
+    options.KnownProxies.Clear();
+});
 
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
@@ -58,6 +78,7 @@ else
     builder.Services.AddScoped<ITaskRepository, InMemoryTaskRepository>();
 }
 
+builder.Services.AddSingleton<SupabaseOptions>();
 builder.Services.AddSingleton<TaskRecommendationService>();
 builder.Services.AddScoped<CurrentUserService>();
 builder.Services.AddScoped<FocusTimerService>();
@@ -65,10 +86,14 @@ builder.Services.AddScoped<AppUiStateService>();
 
 var app = builder.Build();
 
+app.Services.GetRequiredService<SupabaseOptions>().ValidatePublicAnonKey(app.Logger);
+
 if (usePostgres)
 {
     await app.Services.GetRequiredService<PostgresDatabase>().InitializeAsync();
 }
+
+app.UseForwardedHeaders();
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
@@ -125,6 +150,27 @@ app.MapPost("/api/auth/logout", async (HttpContext ctx) =>
 
     await ctx.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
     return Results.Ok(new AuthApiResponse(true, null));
+});
+
+app.MapGet("/healthz", async (IServiceProvider sp) =>
+{
+    if (!usePostgres)
+    {
+        return Results.Ok(new { status = "healthy", database = "memory" });
+    }
+
+    try
+    {
+        var db = sp.GetRequiredService<PostgresDatabase>();
+        await using var conn = await db.DataSource.OpenConnectionAsync();
+        await using var cmd = new NpgsqlCommand("select 1;", conn);
+        await cmd.ExecuteScalarAsync();
+        return Results.Ok(new { status = "healthy", database = "postgres" });
+    }
+    catch
+    {
+        return Results.Json(new { status = "unhealthy", database = "postgres" }, statusCode: 503);
+    }
 });
 
 app.MapStaticAssets();

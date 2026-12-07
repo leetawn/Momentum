@@ -1,0 +1,19 @@
+@if (!string.IsNullOrWhiteSpace(Message))
+{
+    <div class="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 flex items-center justify-between gap-3 text-xs text-rose-700" role="alert">
+        <span>@Message</span>
+        @if (OnDismiss.HasDelegate)
+        {
+            <button type="button"
+                    @onclick="OnDismiss"
+                    class="text-rose-600 hover:text-rose-900 font-medium cursor-pointer shrink-0">
+                Dismiss
+            </button>
+        }
+    </div>
+}
+
+@code {
+    [Parameter] public string? Message { get; set; }
+    [Parameter] public EventCallback OnDismiss { get; set; }
+}

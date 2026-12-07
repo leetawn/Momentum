@@ -101,9 +101,10 @@
             @if (!TimerService.IsBreakMode)
             {
                 <button type="button"
+                        disabled="@_isLogging"
                         @onclick="() => CompleteAsync(markTaskComplete: TimerService.ActiveTask is not null && !TimerService.ActiveTask.IsCompleted)"
-                        class="hover:text-[#485C11] font-medium transition-colors cursor-pointer">
-                    @(TimerService.ActiveTask is not null && !TimerService.ActiveTask.IsCompleted ? "Complete task" : "Log session")
+                        class="hover:text-[#485C11] font-medium transition-colors cursor-pointer disabled:opacity-50">
+                    @(_isLogging ? "Logging..." : TimerService.ActiveTask is not null && !TimerService.ActiveTask.IsCompleted ? "Complete task" : "Log session")
                 </button>
             }
             @if (TimerService.QueuedTasks.Count > 0)
@@ -156,12 +157,21 @@
             @_toastMessage
         </div>
     }
+
+    @if (!string.IsNullOrEmpty(_widgetError))
+    {
+        <div class="mt-4 w-full max-w-sm px-4 py-2.5 rounded-2xl border border-rose-200 bg-rose-50 text-rose-700 text-xs">
+            @_widgetError
+        </div>
+    }
 </div>
 
 @code {
     private const double Radius = 52;
     private const double Circumference = 2 * Math.PI * Radius;
     private string? _toastMessage;
+    private string? _widgetError;
+    private bool _isLogging;
 
     private double StrokeDashOffset => Circumference * (1.0 - TimerService.ProgressPercent / 100.0);
 
@@ -187,8 +197,16 @@
 
     private async Task ToggleSubtaskAsync(Guid taskId, Guid subtaskId)
     {
-        await Repository.ToggleSubtaskAsync(taskId, subtaskId);
-        await TimerService.RefreshActiveTaskAsync();
+        try
+        {
+            _widgetError = null;
+            await Repository.ToggleSubtaskAsync(taskId, subtaskId);
+            await TimerService.RefreshActiveTaskAsync();
+        }
+        catch
+        {
+            _widgetError = "Could not update step status right now.";
+        }
     }
 
     private void HandleStateChanged() => InvokeAsync(StateHasChanged);
@@ -212,7 +230,22 @@
 
     private async Task CompleteAsync(bool markTaskComplete)
     {
-        await TimerService.CompleteSessionAsync(markTaskComplete);
+        if (_isLogging) return;
+        _isLogging = true;
+        _widgetError = null;
+
+        try
+        {
+            await TimerService.CompleteSessionAsync(markTaskComplete);
+        }
+        catch
+        {
+            _widgetError = "Could not save this session to your log. Please try again.";
+        }
+        finally
+        {
+            _isLogging = false;
+        }
     }
 
     public async ValueTask DisposeAsync()

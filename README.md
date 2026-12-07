@@ -1,42 +1,51 @@
 # Momentum
 
-An energy-first task management, smart recommendation, focus studio, and progress analytics app built with **Blazor (.NET 10)** and **Tailwind CSS v4**.
+An energy-first task management, smart recommendation, focus studio, and progress analytics web app built with **Blazor Interactive Server (.NET 10)**, **Tailwind CSS v4**, and **Supabase Postgres**.
 
-Instead of organizing tasks solely by priority, **Momentum** lets you categorize tasks by **Energy Level**, **Estimated Time**, and **Mental Effort**, then recommends what to work on right now based on how you feel.
+Instead of organizing tasks solely by priority, **Momentum** tracks **Energy Level**, **Estimated Time**, and **Mental Effort**, then matches your next task or time-boxed playlist to how you actually feel.
 
-## Features
+## Core Features
 
-- **Product Landing Page (`/`):** Minimalist overview with a live interactive recommendation and time-boxed playlist preview, plus one-click demo access.
-- **Authentication (`/login`, `/signup`):** Cookie-backed sign in, registration, demo workspace (`demo@momentum.app` / `momentum123`), and sign out with protected workspace routes.
-- **Command Palette (`Ctrl+K` / `Cmd+K`):** Jump between views, switch your current energy state, start a 5-minute recovery break, search tasks, or quick-create tasks from anywhere.
-- **Dashboard & Time-Boxed Playlist (`/dashboard`):** Check in with your current energy, available time (15 to 90 min), and mental effort. Choose between **Single Next Step** or **Fill Window** playlist mode with a proportional timeline bar.
-- **Slide-Over Task Inspector & Subtasks:** Click any task to open the right-hand inspector drawer to edit properties and manage micro-steps/subtasks.
-- **Grouped List & Energy Columns (`/tasks`):** Switch between collapsible energy-grouped lists and a 3-column energy board with one-click energy shifting and multi-axis filters.
-- **Focus Studio (`/focus`):** Circular progress dial with `Focus Block` and `Recovery Break` modes, built-in WebAudio **Brown Noise** ambient sound, completion chime, live subtask checklist, session queue, and **Distraction Parking Lot** capture.
-- **7-Day Progress & Rhythm (`/progress`):** Configurable daily focus goal (90 to 240 min), 7-day consistency bar chart with target line, today's time-of-day rhythm chart, peak focus window detection, and energy distribution.
-- **Account & Provider Settings (`/settings`):** Update your display name, adjust your default daily focus goal, inspect Supabase connection readiness, and manage your session.
+- **Landing & Editorial Overview (`/`):** Clean, distraction-free entry page with an interactive `Energy Alignment` hero preview and prominent `Log in` / `Sign up` flows.
+- **Authentication (`/login`, `/register`):** Cookie-backed accounts (`Momentum.Auth`) with PBKDF2-SHA256 password hashing, optional 14-day persistence, password visibility toggles, and real-time validation.
+- **Dashboard & Time-Boxed Playlists (`/dashboard`):** Onboarding quick-start card for new accounts, energy/time/effort check-in bar, scored **Single Next Step** recommendations, and **Fill Window** task playlists.
+- **Tasks & Energy Board (`/tasks`):** Inline quick-add bar, slide-over task & subtask inspector (`TaskDrawer`), collapsible energy-grouped list, 3-column energy board, and multi-axis filters.
+- **Focus Studio (`/focus`):** Circular countdown dial, break mode, built-in Web Audio brown noise synthesizer, completion chime, live step checklist, queue management, and Distraction Parking Lot capture.
+- **Progress & Rhythm (`/progress`):** 7-day consistency bar chart, time-of-day focus distribution, energy mix bar, peak window analytics, and daily focus logs.
+- **Command Palette & Settings (`Ctrl+K`, `/settings`):** Quick jump/create palette, profile display name editing, and daily focus target configuration.
 
-## Getting Started
+## Architecture & Security
+
+- **UI / Services / Models separation:** Razor components under `Components/` delegate all data and auth operations to interfaces `IAuthService` and `ITaskRepository` with strongly typed models under `Models/`.
+- **Supabase Postgres Persistence & RLS:** `PostgresDatabase`, `PostgresAuthService`, and `PostgresTaskRepository` persist `app_users`, `tasks`, `subtasks`, and `focus_sessions` in Supabase Postgres. Startup schema setup applies `supabase/schema.sql`, enables Row-Level Security (`RLS`) across all tables, revokes `anon` access to `app_users`, and binds session context `app.current_user_id` on every user-scoped connection.
+- **No Committed Secrets:** Connection strings and keys are loaded strictly from `dotnet user-secrets` (`ConnectionStrings:Supabase`) or environment variables (`SUPABASE_DB_URL`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`). `SupabaseOptions` validates that configured client keys are public `anon` keys rather than `service_role` keys.
+
+## Running Locally
 
 ### Prerequisites
 
 - [.NET 10 SDK](https://dotnet.microsoft.com/)
 - [Node.js](https://nodejs.org/) (for Tailwind CSS v4 CLI)
 
-### Run Locally
+### Setup
 
 ```bash
 npm install
+dotnet user-secrets set "ConnectionStrings:Supabase" "postgresql://postgres:YOUR_PASSWORD@db.YOUR_PROJECT_REF.supabase.co:5432/postgres"
 dotnet run --launch-profile https
 ```
 
-`dotnet build` / `dotnet run` automatically compiles Tailwind CSS (`Styles/app.css` to `wwwroot/css/tailwind.css`).
+When no Postgres connection string is configured, Momentum falls back automatically to `InMemoryAuthService` and `InMemoryTaskRepository` for offline testing.
 
-## Supabase Integration (Ready for Next Phase)
+## Production Deployment (Docker / Render / Railway)
 
-User authentication and data persistence are abstracted behind [`Services/IAuthService.cs`](Services/IAuthService.cs) and [`Services/ITaskRepository.cs`](Services/ITaskRepository.cs) with per-user `UserId` isolation already enforced across tasks, subtasks, focus sessions, and daily goals.
+Momentum includes a multi-stage `Dockerfile` (building Tailwind CSS v4 and .NET 10), `render.yaml`, and a `/healthz` endpoint:
 
-To connect Supabase:
-1. Run [`supabase/schema.sql`](supabase/schema.sql) in the Supabase SQL Editor to create `profiles`, `tasks`, `subtasks`, `focus_sessions`, and Row-Level Security (`RLS`) policies.
-2. Add your project credentials in [`appsettings.json`](appsettings.json) under `Supabase:Url` and `Supabase:AnonKey`.
-3. Add the `Supabase` NuGet package, implement `SupabaseAuthService : IAuthService` and `SupabaseTaskRepository : ITaskRepository`, and swap their registrations in [`Program.cs`](Program.cs).
+1. Push this repository to GitHub (`main`).
+2. Create a Docker Web Service on **Render** (`render.yaml`) or **Railway** connected to the repository.
+3. Configure environment variables in the host dashboard (do not commit them):
+   - `ASPNETCORE_ENVIRONMENT=Production`
+   - `SUPABASE_DB_URL=postgresql://postgres:YOUR_PASSWORD@db.YOUR_PROJECT_REF.supabase.co:5432/postgres` (or use the Supabase Session Pooler URI)
+   - `SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co`
+   - `SUPABASE_ANON_KEY=YOUR_PUBLIC_ANON_KEY`
+4. Set health check path to `/healthz` (`200 OK` verifies database connectivity). Note that `PostgresDatabase` automatically routes through Supabase's IPv4 Supavisor pooler (`5432`) if direct IPv6 is unavailable inside container hosts.

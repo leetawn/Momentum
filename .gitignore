@@ -482,3 +482,8 @@ $RECYCLE.BIN/
 *.swp
 
 node_modules/
+
+# Local secret overrides
+.env.*
+!.env.example
+appsettings.*.local.json

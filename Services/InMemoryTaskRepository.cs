@@ -18,7 +18,7 @@ public class InMemoryTaskRepository : ITaskRepository, IDisposable
         _store.OnUserDataChanged += HandleStoreChanged;
     }
 
-    public async void SetDailyGoalMinutes(int minutes)
+    public async Task SetDailyGoalMinutesAsync(int minutes)
     {
         var userId = await _currentUser.GetUserIdAsync();
         if (userId.HasValue)

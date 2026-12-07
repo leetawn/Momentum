@@ -25,31 +25,24 @@ public sealed class PostgresTaskRepository : ITaskRepository, IDisposable
         _notifier.OnUserDataChanged += HandleUserDataChanged;
     }
 
-    public async void SetDailyGoalMinutes(int minutes)
+    public async Task SetDailyGoalMinutesAsync(int minutes)
     {
-        try
-        {
-            var userId = await _currentUser.GetUserIdAsync();
-            if (!userId.HasValue) return;
+        var userId = await _currentUser.GetUserIdAsync();
+        if (!userId.HasValue) return;
 
-            var clamped = Math.Clamp(minutes, 30, 480);
-            _notifier.SetCachedDailyGoal(userId.Value, clamped);
-            _notifier.Notify(userId.Value);
+        var clamped = Math.Clamp(minutes, 30, 480);
+        _notifier.SetCachedDailyGoal(userId.Value, clamped);
+        _notifier.Notify(userId.Value);
 
-            await using var conn = await _db.DataSource.OpenConnectionAsync();
-            await using var cmd = new NpgsqlCommand("""
-                update public.app_users
-                set daily_goal_minutes = @minutes
-                where id = @userId;
-                """, conn);
-            cmd.Parameters.AddWithValue("minutes", clamped);
-            cmd.Parameters.AddWithValue("userId", userId.Value);
-            await cmd.ExecuteNonQueryAsync();
-        }
-        catch
-        {
-            // Prevent unhandled async-void crash on transient circuit disposal.
-        }
+        await using var conn = await OpenUserConnectionAsync(userId.Value);
+        await using var cmd = new NpgsqlCommand("""
+            update public.app_users
+            set daily_goal_minutes = @minutes
+            where id = @userId;
+            """, conn);
+        cmd.Parameters.AddWithValue("minutes", clamped);
+        cmd.Parameters.AddWithValue("userId", userId.Value);
+        await cmd.ExecuteNonQueryAsync();
     }
 
     public async Task<IReadOnlyList<TaskItem>> GetTasksAsync()
@@ -57,7 +50,7 @@ public sealed class PostgresTaskRepository : ITaskRepository, IDisposable
         var userId = await _currentUser.GetUserIdAsync();
         if (!userId.HasValue) return [];
 
-        await using var conn = await _db.DataSource.OpenConnectionAsync();
+        await using var conn = await OpenUserConnectionAsync(userId.Value);
         await SyncDailyGoalAsync(conn, userId.Value);
 
         var tasks = new List<TaskItem>();
@@ -115,7 +108,7 @@ public sealed class PostgresTaskRepository : ITaskRepository, IDisposable
         var userId = await _currentUser.GetUserIdAsync();
         if (!userId.HasValue) return null;
 
-        await using var conn = await _db.DataSource.OpenConnectionAsync();
+        await using var conn = await OpenUserConnectionAsync(userId.Value);
         TaskItem? task = null;
 
         await using (var cmd = new NpgsqlCommand("""
@@ -172,7 +165,7 @@ public sealed class PostgresTaskRepository : ITaskRepository, IDisposable
         copy.UserId = userId.Value;
         copy.CreatedAt = DateTime.Now;
 
-        await using var conn = await _db.DataSource.OpenConnectionAsync();
+        await using var conn = await OpenUserConnectionAsync(userId.Value);
         await using var tx = await conn.BeginTransactionAsync();
 
         await using (var cmd = new NpgsqlCommand("""
@@ -207,7 +200,7 @@ public sealed class PostgresTaskRepository : ITaskRepository, IDisposable
         var copy = task.Clone();
         copy.UserId = userId.Value;
 
-        await using var conn = await _db.DataSource.OpenConnectionAsync();
+        await using var conn = await OpenUserConnectionAsync(userId.Value);
         await using var tx = await conn.BeginTransactionAsync();
 
         await using (var cmd = new NpgsqlCommand("""
@@ -251,7 +244,7 @@ public sealed class PostgresTaskRepository : ITaskRepository, IDisposable
         var userId = await _currentUser.GetUserIdAsync();
         if (!userId.HasValue) return;
 
-        await using var conn = await _db.DataSource.OpenConnectionAsync();
+        await using var conn = await OpenUserConnectionAsync(userId.Value);
         await using var cmd = new NpgsqlCommand("""
             delete from public.tasks
             where id = @id and user_id = @userId;
@@ -271,7 +264,7 @@ public sealed class PostgresTaskRepository : ITaskRepository, IDisposable
         var userId = await _currentUser.GetUserIdAsync();
         if (!userId.HasValue) return null;
 
-        await using var conn = await _db.DataSource.OpenConnectionAsync();
+        await using var conn = await OpenUserConnectionAsync(userId.Value);
         await using var cmd = new NpgsqlCommand("""
             update public.tasks
             set is_completed = not is_completed,
@@ -293,7 +286,7 @@ public sealed class PostgresTaskRepository : ITaskRepository, IDisposable
         var userId = await _currentUser.GetUserIdAsync();
         if (!userId.HasValue) return;
 
-        await using var conn = await _db.DataSource.OpenConnectionAsync();
+        await using var conn = await OpenUserConnectionAsync(userId.Value);
         await using var cmd = new NpgsqlCommand("""
             update public.subtasks
             set is_completed = not is_completed
@@ -317,7 +310,7 @@ public sealed class PostgresTaskRepository : ITaskRepository, IDisposable
         var userId = await _currentUser.GetUserIdAsync();
         if (!userId.HasValue) return;
 
-        await using var conn = await _db.DataSource.OpenConnectionAsync();
+        await using var conn = await OpenUserConnectionAsync(userId.Value);
         await using var cmd = new NpgsqlCommand("""
             insert into public.subtasks (id, task_id, user_id, title, is_completed, sort_order)
             select @id, @taskId, @userId, @title, false, coalesce(max(sort_order), -1) + 1
@@ -362,7 +355,7 @@ public sealed class PostgresTaskRepository : ITaskRepository, IDisposable
         session.UserId = userId.Value;
         session.CompletedAt = DateTime.Now;
 
-        await using var conn = await _db.DataSource.OpenConnectionAsync();
+        await using var conn = await OpenUserConnectionAsync(userId.Value);
         await using var tx = await conn.BeginTransactionAsync();
 
         await using (var cmd = new NpgsqlCommand("""
@@ -410,7 +403,7 @@ public sealed class PostgresTaskRepository : ITaskRepository, IDisposable
     {
         var list = new List<FocusSession>();
 
-        await using var conn = await _db.DataSource.OpenConnectionAsync();
+        await using var conn = await OpenUserConnectionAsync(userId);
         await using var cmd = new NpgsqlCommand("""
             select id, user_id, task_id, task_title, duration_minutes, energy_level, is_break, completed_at
             from public.focus_sessions
@@ -441,6 +434,25 @@ public sealed class PostgresTaskRepository : ITaskRepository, IDisposable
         }
 
         return list;
+    }
+
+    private async Task<NpgsqlConnection> OpenUserConnectionAsync(Guid userId)
+    {
+        var conn = await _db.DataSource.OpenConnectionAsync();
+        try
+        {
+            await using var cmd = new NpgsqlCommand(
+                "select set_config('app.current_user_id', @userId, false);",
+                conn);
+            cmd.Parameters.AddWithValue("userId", userId.ToString());
+            await cmd.ExecuteNonQueryAsync();
+            return conn;
+        }
+        catch
+        {
+            await conn.DisposeAsync();
+            throw;
+        }
     }
 
     private async Task SyncDailyGoalAsync(NpgsqlConnection conn, Guid userId)

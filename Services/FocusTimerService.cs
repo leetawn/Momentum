@@ -5,6 +5,7 @@ namespace Momentum.Services;
 public class FocusTimerService : IDisposable
 {
     private readonly ITaskRepository _repository;
+    private readonly ILogger<FocusTimerService>? _logger;
     private readonly System.Timers.Timer _timer;
     private readonly List<TaskItem> _queuedTasks = [];
 
@@ -36,9 +37,10 @@ public class FocusTimerService : IDisposable
     public event Action? OnStateChanged;
     public event Action<FocusSession>? OnSessionCompleted;
 
-    public FocusTimerService(ITaskRepository repository)
+    public FocusTimerService(ITaskRepository repository, ILogger<FocusTimerService>? logger = null)
     {
         _repository = repository;
+        _logger = logger;
         _timer = new System.Timers.Timer(1000);
         _timer.AutoReset = true;
         _timer.Elapsed += async (_, _) => await HandleTickAsync();
@@ -244,15 +246,24 @@ public class FocusTimerService : IDisposable
     {
         if (!IsRunning) return;
 
-        if (RemainingSeconds > 1)
+        try
         {
-            RemainingSeconds--;
-            NotifyStateChanged();
+            if (RemainingSeconds > 1)
+            {
+                RemainingSeconds--;
+                NotifyStateChanged();
+            }
+            else
+            {
+                RemainingSeconds = 0;
+                await CompleteSessionAsync(markTaskComplete: false);
+            }
         }
-        else
+        catch (Exception ex)
         {
-            RemainingSeconds = 0;
-            await CompleteSessionAsync(markTaskComplete: false);
+            _logger?.LogError(ex, "Error while processing focus timer tick.");
+            StopTimerInternal();
+            NotifyStateChanged();
         }
     }
 
