@@ -26,7 +26,9 @@
                 </a>
             </div>
 
-            @Body
+            <div @key="IsRegisterRoute" class="mm-auth-swap">
+                @Body
+            </div>
         </main>
 
         <footer class="text-xs text-[#6F6F6F]">
@@ -39,7 +41,7 @@
         <div class="h-full w-full rounded-[28px] overflow-hidden relative bg-[#8E9C78]">
             <img src="https://images.unsplash.com/photo-1524758631624-e2822e304c36?auto=format&fit=crop&w=1400&q=85"
                  alt="Sunlit studio workspace with forest green chairs and tall windows"
-                 class="absolute inset-0 w-full h-full object-cover" />
+                 class="absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-out hover:scale-[1.02]" />
             <div class="absolute inset-0 bg-black/35"></div>
             <div class="relative z-10 h-full flex flex-col justify-end p-10 space-y-2">
                 <p class="font-serif text-3xl text-white leading-snug max-w-sm">

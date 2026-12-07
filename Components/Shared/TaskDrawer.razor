@@ -4,12 +4,12 @@
 @inject SmartTaskHelper TaskHelper
 @inject IJSRuntime JS
 
-@if (UiState.IsTaskDrawerOpen)
+@if (_rendered || UiState.IsTaskDrawerOpen)
 {
     <div class="fixed inset-0 z-40 flex justify-end">
-        <div @onclick="Close" class="fixed inset-0 bg-black/20 backdrop-blur-[1px] transition-opacity"></div>
+        <div @onclick="Close" class="fixed inset-0 bg-black/20 backdrop-blur-[1px] @(_closing ? "mm-backdrop-out" : "mm-backdrop-in")"></div>
 
-        <aside class="relative z-50 w-full max-w-md sm:my-3 sm:mr-3 bg-white sm:rounded-[24px] border border-[#E9E9E9] shadow-[0_24px_64px_rgba(0,0,0,0.12)] flex flex-col overflow-hidden">
+        <aside class="relative z-50 w-full max-w-md sm:my-3 sm:mr-3 bg-white sm:rounded-[24px] border border-[#E9E9E9] shadow-[0_24px_64px_rgba(0,0,0,0.12)] flex flex-col overflow-hidden @(_closing ? "mm-drawer-out" : "mm-drawer-in")">
             <!-- Header -->
             <div class="px-6 py-4 border-b border-[#E9E9E9] flex items-center justify-between shrink-0">
                 <h2 class="font-serif text-xl text-black">
@@ -144,11 +144,11 @@
                         <div class="divide-y divide-[#E9E9E9] border-y border-[#E9E9E9]">
                             @foreach (var step in _draft.Subtasks)
                             {
-                                <div class="py-2.5 flex items-center justify-between gap-2.5">
+                                <div class="py-2.5 flex items-center justify-between gap-2.5 mm-collapse-in">
                                     <button type="button"
                                             @onclick="() => step.IsCompleted = !step.IsCompleted"
                                             class="flex items-center gap-2.5 min-w-0 flex-1 text-left cursor-pointer">
-                                        <span class="w-4 h-4 rounded-full border flex items-center justify-center shrink-0 @(step.IsCompleted ? "bg-[#485C11] border-[#485C11] text-white" : "border-[#C8C8C8]")">
+                                        <span class="w-4 h-4 rounded-full border flex items-center justify-center shrink-0 transition-colors @(step.IsCompleted ? "bg-[#485C11] border-[#485C11] text-white mm-check-pop" : "border-[#C8C8C8]")">
                                             @if (step.IsCompleted)
                                             {
                                                 <svg class="w-2.5 h-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
@@ -189,7 +189,7 @@
 
             @if (!string.IsNullOrEmpty(_drawerError))
             {
-                <div class="mx-6 mb-3 px-3.5 py-2.5 rounded-xl border border-rose-200 bg-rose-50 text-xs text-rose-700">
+                <div class="mx-6 mb-3 px-3.5 py-2.5 rounded-xl border border-rose-200 bg-rose-50 text-xs text-rose-700 mm-collapse-in">
                     @_drawerError
                 </div>
             }
@@ -237,6 +237,9 @@
     private bool _isDeleting;
     private Guid? _loadedTaskId;
     private bool _wasOpen;
+    private bool _rendered;
+    private bool _closing;
+    private CancellationTokenSource? _closeCts;
     private bool _shouldFocusTitle;
 
     private bool IsEditing => UiState.DrawerEditingTask is not null;
@@ -263,6 +266,9 @@
     {
         if (UiState.IsTaskDrawerOpen && (!_wasOpen || _loadedTaskId != UiState.DrawerEditingTask?.Id))
         {
+            CancelPendingClose();
+            _closing = false;
+            _rendered = true;
             if (UiState.DrawerEditingTask is not null)
             {
                 _draft = UiState.DrawerEditingTask.Clone();
@@ -279,8 +285,49 @@
             _drawerError = null;
             _shouldFocusTitle = true;
         }
+        else if (!UiState.IsTaskDrawerOpen && _wasOpen)
+        {
+            _closing = true;
+            StartCloseTimer();
+        }
         _wasOpen = UiState.IsTaskDrawerOpen;
         InvokeAsync(StateHasChanged);
+    }
+
+    private void StartCloseTimer()
+    {
+        CancelPendingClose();
+        var cts = new CancellationTokenSource();
+        _closeCts = cts;
+        _ = CompleteCloseAfterDelayAsync(cts.Token);
+    }
+
+    private async Task CompleteCloseAfterDelayAsync(CancellationToken token)
+    {
+        try
+        {
+            await Task.Delay(185, token);
+        }
+        catch (TaskCanceledException)
+        {
+            return;
+        }
+
+        if (token.IsCancellationRequested) return;
+        await InvokeAsync(() =>
+        {
+            _closing = false;
+            _rendered = false;
+            StateHasChanged();
+        });
+    }
+
+    private void CancelPendingClose()
+    {
+        if (_closeCts is null) return;
+        _closeCts.Cancel();
+        _closeCts.Dispose();
+        _closeCts = null;
     }
 
     private void AddSubtask()
@@ -409,6 +456,7 @@
 
     public void Dispose()
     {
+        CancelPendingClose();
         UiState.OnChange -= HandleUiStateChanged;
     }
 }

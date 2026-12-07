@@ -49,7 +49,7 @@
     <!-- Side-by-Side SVG Charts -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
         <!-- 7-Day Consistency Chart -->
-        <div class="rounded-[22px] bg-[#F6F8F3] p-6">
+        <div class="rounded-[22px] bg-[#F6F8F3] p-6 mm-card-lift">
             <div class="flex items-center justify-between mb-4">
                 <span class="font-serif text-lg text-black">7-day consistency</span>
                 <span class="text-xs tabular-nums text-[#485C11] font-medium">Goal: @(DailyGoalMinutes)m</span>
@@ -68,7 +68,8 @@
                       stroke="#485C11"
                       stroke-opacity="0.45"
                       stroke-width="1.2"
-                      stroke-dasharray="3 3" />
+                      stroke-dasharray="3 3"
+                      class="transition-all duration-500 ease-out" />
 
                 @for (var i = 0; i < WeeklyBuckets.Count; i++)
                 {
@@ -87,7 +88,9 @@
                               width="@barWidth.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)"
                               height="@barHeight.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)"
                               rx="5"
-                              fill="@fill" />
+                              fill="@fill"
+                              class="mm-bar-grow"
+                              style="animation-delay: @(i * 40)ms" />
                         @if (day.Minutes > 0)
                         {
                             @((MarkupString)$"<text x=\"{(x + barWidth / 2).ToString("F1", System.Globalization.CultureInfo.InvariantCulture)}\" y=\"{(y - 5).ToString("F1", System.Globalization.CultureInfo.InvariantCulture)}\" text-anchor=\"middle\" fill=\"#555555\" font-size=\"8.5\" font-weight=\"600\">{day.Minutes}m</text>")
@@ -99,7 +102,7 @@
         </div>
 
         <!-- Today's Time-of-Day Rhythm Chart -->
-        <div class="rounded-[22px] bg-[#F6F8F3] p-6">
+        <div class="rounded-[22px] bg-[#F6F8F3] p-6 mm-card-lift">
             <div class="flex items-center justify-between mb-4">
                 <span class="font-serif text-lg text-black">Today by time of day</span>
                 <span class="text-xs tabular-nums text-[#6F6F6F]">Peak: @(MaxBucketMinutes)m</span>
@@ -127,7 +130,9 @@
                               width="@barWidth.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)"
                               height="@barHeight.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)"
                               rx="5"
-                              fill="@fill" />
+                              fill="@fill"
+                              class="mm-bar-grow"
+                              style="animation-delay: @(i * 40)ms" />
                         @if (bucket.Minutes > 0)
                         {
                             @((MarkupString)$"<text x=\"{(x + barWidth / 2).ToString("F1", System.Globalization.CultureInfo.InvariantCulture)}\" y=\"{(y - 5).ToString("F1", System.Globalization.CultureInfo.InvariantCulture)}\" text-anchor=\"middle\" fill=\"#555555\" font-size=\"8.5\" font-weight=\"600\">{bucket.Minutes}m</text>")

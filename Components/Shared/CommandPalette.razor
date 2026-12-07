@@ -5,12 +5,12 @@
 @inject NavigationManager Nav
 @inject IJSRuntime JS
 
-@if (UiState.IsCommandPaletteOpen)
+@if (_rendered || UiState.IsCommandPaletteOpen)
 {
     <div class="fixed inset-0 z-50 flex items-start justify-center px-4 pt-[12vh]">
-        <div @onclick="Close" class="fixed inset-0 bg-black/20 backdrop-blur-[1px]"></div>
+        <div @onclick="Close" class="fixed inset-0 bg-black/20 backdrop-blur-[1px] @(_closing ? "mm-backdrop-out" : "mm-backdrop-in")"></div>
 
-        <div class="relative z-10 w-full max-w-lg bg-white rounded-[24px] border border-[#E9E9E9] shadow-[0_24px_64px_rgba(0,0,0,0.14)] overflow-hidden"
+        <div class="relative z-10 w-full max-w-lg bg-white rounded-[24px] border border-[#E9E9E9] shadow-[0_24px_64px_rgba(0,0,0,0.14)] overflow-hidden @(_closing ? "mm-modal-out" : "mm-modal-in")"
              @onkeydown="HandleKeyDown">
             <div class="px-5 py-3.5 border-b border-[#E9E9E9] flex items-center gap-3">
                 <svg class="w-4 h-4 text-[#6F6F6F] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
@@ -67,6 +67,10 @@
     private int _selectedIndex;
     private List<TaskItem> _tasks = [];
     private bool _shouldFocusInput;
+    private bool _rendered;
+    private bool _closing;
+    private bool _wasOpen;
+    private CancellationTokenSource? _closeCts;
 
     private List<PaletteAction> Items => BuildItems();
 
@@ -88,13 +92,59 @@
 
     private void HandleUiChanged()
     {
-        if (UiState.IsCommandPaletteOpen)
+        if (UiState.IsCommandPaletteOpen && !_wasOpen)
         {
+            CancelPendingClose();
+            _wasOpen = true;
+            _closing = false;
+            _rendered = true;
             _query = string.Empty;
             _selectedIndex = 0;
             _shouldFocusInput = true;
         }
+        else if (!UiState.IsCommandPaletteOpen && _wasOpen)
+        {
+            _wasOpen = false;
+            _closing = true;
+            StartCloseTimer();
+        }
         InvokeAsync(StateHasChanged);
+    }
+
+    private void StartCloseTimer()
+    {
+        CancelPendingClose();
+        var cts = new CancellationTokenSource();
+        _closeCts = cts;
+        _ = CompleteCloseAfterDelayAsync(cts.Token);
+    }
+
+    private async Task CompleteCloseAfterDelayAsync(CancellationToken token)
+    {
+        try
+        {
+            await Task.Delay(165, token);
+        }
+        catch (TaskCanceledException)
+        {
+            return;
+        }
+
+        if (token.IsCancellationRequested) return;
+        await InvokeAsync(() =>
+        {
+            _closing = false;
+            _rendered = false;
+            StateHasChanged();
+        });
+    }
+
+    private void CancelPendingClose()
+    {
+        if (_closeCts is null) return;
+        _closeCts.Cancel();
+        _closeCts.Dispose();
+        _closeCts = null;
     }
 
     private void HandleDataChanged()
@@ -213,6 +263,7 @@
 
     public void Dispose()
     {
+        CancelPendingClose();
         UiState.OnChange -= HandleUiChanged;
         Repository.OnDataChanged -= HandleDataChanged;
     }

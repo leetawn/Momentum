@@ -43,7 +43,7 @@
     @if (_showBrainDump)
     {
         var parsedPreview = TaskHelper.ParseBrainDump(_brainDumpInput);
-        <div class="rounded-2xl border border-[#E4E7DE] bg-[#FAFBF8] p-5 space-y-3">
+        <div class="rounded-2xl border border-[#E4E7DE] bg-[#FAFBF8] p-5 space-y-3 mm-collapse-in">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
                     <h2 class="font-serif text-lg text-black">Batch brain dump</h2>
@@ -125,7 +125,7 @@
 
     @if (!_isLoading && OverdueTasksCount > 0)
     {
-        <div class="rounded-2xl bg-[#FAF6EE] border border-[#E6DFC8] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="rounded-2xl bg-[#FAF6EE] border border-[#E6DFC8] px-4 py-3 flex flex-wrap items-center justify-between gap-3 mm-collapse-in">
             <span class="text-xs text-[#555555]">
                 You have <span class="font-semibold text-black tabular-nums">@OverdueTasksCount</span> overdue @(OverdueTasksCount == 1 ? "task" : "tasks") from earlier days.
             </span>
@@ -223,7 +223,10 @@
     {
         <LoadingState Message="Loading tasks..." />
     }
-    else if (_viewMode == ViewMode.GroupedList)
+    else
+    {
+    <div @key="_viewMode" class="mm-collapse-in">
+    @if (_viewMode == ViewMode.GroupedList)
     {
         var list = FilteredTasks.ToList();
         if (list.Count == 0)
@@ -280,7 +283,7 @@
                                         <div class="flex items-start gap-3.5 min-w-0">
                                             <button type="button"
                                                     @onclick="() => ToggleCompleteAsync(task.Id)"
-                                                    class="mt-0.5 w-4 h-4 rounded-full border flex items-center justify-center shrink-0 transition-colors cursor-pointer @(task.IsCompleted ? "bg-[#485C11] border-[#485C11] text-white" : "border-[#C8C8C8] hover:border-[#485C11]")">
+                                                    class="mt-0.5 w-4 h-4 rounded-full border flex items-center justify-center shrink-0 transition-colors cursor-pointer @(task.IsCompleted ? "bg-[#485C11] border-[#485C11] text-white mm-check-pop" : "border-[#C8C8C8] hover:border-[#485C11]")">
                                                 @if (task.IsCompleted)
                                                 {
                                                     <svg class="w-2.5 h-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
@@ -373,7 +376,7 @@
                         <div class="space-y-2.5">
                             @foreach (var task in colTasks)
                             {
-                                <div class="bg-white rounded-2xl border border-[#E9E9E9] p-4 space-y-2.5 hover:border-[#8E9C78] transition-colors @(task.IsCompleted ? "opacity-55" : "")">
+                                <div class="bg-white rounded-2xl border border-[#E9E9E9] p-4 space-y-2.5 hover:border-[#8E9C78] mm-card-lift @(task.IsCompleted ? "opacity-55" : "")">
                                     <div class="flex items-start justify-between gap-2">
                                         <button type="button"
                                                 @onclick="() => UiState.OpenEditTaskDrawer(task)"
@@ -382,7 +385,7 @@
                                         </button>
                                         <button type="button"
                                                 @onclick="() => ToggleCompleteAsync(task.Id)"
-                                                class="mt-0.5 w-3.5 h-3.5 rounded-full border flex items-center justify-center shrink-0 cursor-pointer @(task.IsCompleted ? "bg-[#485C11] border-[#485C11] text-white" : "border-[#C8C8C8] hover:border-[#485C11]")">
+                                                class="mt-0.5 w-3.5 h-3.5 rounded-full border flex items-center justify-center shrink-0 cursor-pointer @(task.IsCompleted ? "bg-[#485C11] border-[#485C11] text-white mm-check-pop" : "border-[#C8C8C8] hover:border-[#485C11]")">
                                             @if (task.IsCompleted)
                                             {
                                                 <svg class="w-2.5 h-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
@@ -437,6 +440,8 @@
                 </div>
             }
         </div>
+    }
+    </div>
     }
 </div>
 

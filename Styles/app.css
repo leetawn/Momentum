@@ -45,3 +45,309 @@
 #blazor-error-ui {
   @apply hidden fixed bottom-4 right-4 z-50 bg-[#1E2606] text-white px-4 py-3 rounded-xl shadow-lg text-sm flex items-center gap-3;
 }
+
+/* Momentum Editorial Motion System */
+@keyframes mm-backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes mm-backdrop-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes mm-modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes mm-modal-out {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(6px) scale(0.97);
+  }
+}
+
+@keyframes mm-gentle-nudge {
+  0%, 100% {
+    translate: 0 0;
+  }
+  25% {
+    translate: -3px 0;
+  }
+  55% {
+    translate: 3px 0;
+  }
+  80% {
+    translate: -1.5px 0;
+  }
+}
+
+@keyframes mm-check-draw {
+  from {
+    stroke-dashoffset: 24;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes mm-drawer-in {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes mm-drawer-out {
+  from {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+
+@keyframes mm-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes mm-auth-swap {
+  from {
+    opacity: 0;
+    transform: translateX(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes mm-collapse-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes mm-float-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes mm-pop-in {
+  from {
+    opacity: 0.35;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes mm-bar-grow {
+  from {
+    opacity: 0.45;
+    transform: scaleY(0);
+  }
+  to {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+}
+
+@keyframes mm-ring-breathe {
+  0%, 100% {
+    opacity: 0.28;
+  }
+  50% {
+    opacity: 0.7;
+  }
+}
+
+@keyframes mm-check-pop {
+  0% {
+    scale: 0.7;
+  }
+  60% {
+    scale: 1.12;
+  }
+  100% {
+    scale: 1;
+  }
+}
+
+.mm-backdrop-in {
+  animation: mm-backdrop-in 200ms ease-out both;
+}
+
+.mm-backdrop-out {
+  animation: mm-backdrop-out 165ms ease-in both;
+}
+
+.mm-modal-in {
+  animation: mm-modal-in 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.mm-modal-out {
+  animation: mm-modal-out 160ms ease-in both;
+}
+
+.mm-modal-alert {
+  animation:
+    mm-modal-in 240ms cubic-bezier(0.16, 1, 0.3, 1) both,
+    mm-gentle-nudge 340ms 210ms ease-in-out;
+}
+
+.mm-check-draw {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  animation: mm-check-draw 360ms 90ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.mm-drawer-in {
+  animation: mm-drawer-in 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.mm-drawer-out {
+  animation: mm-drawer-out 180ms ease-in both;
+}
+
+.mm-page-enter {
+  animation: mm-page-in 300ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.mm-stagger-1 {
+  animation-delay: 50ms;
+}
+
+.mm-stagger-2 {
+  animation-delay: 100ms;
+}
+
+.mm-stagger-3 {
+  animation-delay: 150ms;
+}
+
+.mm-auth-swap {
+  animation: mm-auth-swap 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.mm-collapse-in {
+  animation: mm-collapse-in 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.mm-float-up {
+  animation: mm-float-up 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.mm-pop-in {
+  animation: mm-pop-in 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.mm-bar-grow {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: mm-bar-grow 460ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.mm-ring-breathe {
+  animation: mm-ring-breathe 3.2s ease-in-out infinite;
+}
+
+.mm-check-pop {
+  animation: mm-check-pop 210ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mm-card-lift {
+  transition: translate 240ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 240ms ease, border-color 200ms ease;
+}
+
+.mm-card-lift:hover {
+  translate: 0 -2px;
+  box-shadow: 0 12px 28px rgba(24, 34, 10, 0.06);
+}
+
+button:not(:disabled) {
+  transition: scale 140ms cubic-bezier(0.22, 1, 0.36, 1), background-color 180ms ease, color 180ms ease, border-color 180ms ease, box-shadow 180ms ease, opacity 180ms ease;
+}
+
+button:not(:disabled):active {
+  scale: 0.975;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mm-backdrop-in,
+  .mm-backdrop-out,
+  .mm-modal-in,
+  .mm-modal-out,
+  .mm-modal-alert,
+  .mm-check-draw,
+  .mm-drawer-in,
+  .mm-drawer-out,
+  .mm-page-enter,
+  .mm-auth-swap,
+  .mm-collapse-in,
+  .mm-float-up,
+  .mm-pop-in,
+  .mm-bar-grow,
+  .mm-ring-breathe,
+  .mm-check-pop {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+  }
+
+  .mm-card-lift:hover,
+  button:not(:disabled):active {
+    translate: none !important;
+    scale: none !important;
+  }
+
+  * {
+    scroll-behavior: auto !important;
+  }
+}

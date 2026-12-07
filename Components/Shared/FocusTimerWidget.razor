@@ -75,6 +75,14 @@
     <!-- Editorial Circular Dial -->
     <div class="relative w-56 h-56 flex items-center justify-center my-2">
         <svg class="w-full h-full -rotate-90" viewBox="0 0 120 120">
+            @if (TimerService.IsRunning)
+            {
+                <circle cx="60" cy="60" r="56"
+                        fill="none"
+                        stroke="#8E9C78"
+                        stroke-width="1.2"
+                        class="mm-ring-breathe" />
+            }
             <circle cx="60" cy="60" r="52"
                     fill="none"
                     stroke="#E4E9DA"
@@ -162,7 +170,7 @@
                     <button type="button"
                             @onclick="() => ToggleSubtaskAsync(TimerService.ActiveTask.Id, step.Id)"
                             class="w-full px-4 py-2.5 flex items-center gap-2.5 text-left hover:bg-[#FAFBF8] transition-colors cursor-pointer first:rounded-t-2xl last:rounded-b-2xl">
-                        <span class="w-4 h-4 rounded-full border flex items-center justify-center shrink-0 @(step.IsCompleted ? "bg-[#485C11] border-[#485C11] text-white" : "border-[#C8C8C8]")">
+                        <span class="w-4 h-4 rounded-full border flex items-center justify-center shrink-0 transition-colors @(step.IsCompleted ? "bg-[#485C11] border-[#485C11] text-white mm-check-pop" : "border-[#C8C8C8]")">
                             @if (step.IsCompleted)
                             {
                                 <svg class="w-2.5 h-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
@@ -181,14 +189,14 @@
 
     @if (!string.IsNullOrEmpty(_toastMessage))
     {
-        <div class="mt-5 w-full max-w-sm px-4 py-2.5 rounded-full bg-[#DFECC6] text-[#1E2606] text-xs font-medium">
+        <div class="mt-5 w-full max-w-sm px-4 py-2.5 rounded-full bg-[#DFECC6] text-[#1E2606] text-xs font-medium mm-collapse-in">
             @_toastMessage
         </div>
     }
 
     @if (TimerService.IsCompletedState && !TimerService.IsBreakMode)
     {
-        <div class="mt-4 w-full max-w-sm rounded-2xl bg-white border border-[#E4E7DE] p-4 space-y-2.5">
+        <div class="mt-4 w-full max-w-sm rounded-2xl bg-white border border-[#E4E7DE] p-4 space-y-2.5 mm-collapse-in">
             @if (_reflectionLoggedLevel.HasValue)
             {
                 <p class="text-xs text-[#485C11] font-medium">
@@ -215,7 +223,7 @@
 
     @if (!string.IsNullOrEmpty(_widgetError))
     {
-        <div class="mt-4 w-full max-w-sm px-4 py-2.5 rounded-2xl border border-rose-200 bg-rose-50 text-rose-700 text-xs">
+        <div class="mt-4 w-full max-w-sm px-4 py-2.5 rounded-2xl border border-rose-200 bg-rose-50 text-rose-700 text-xs mm-collapse-in">
             @_widgetError
         </div>
     }

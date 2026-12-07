@@ -1,15 +1,36 @@
-@if (IsOpen)
+@implements IDisposable
+
+@if (_rendered || IsOpen)
 {
-    <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4"
+    <div class="fixed inset-0 z-50 flex items-center justify-center px-4"
          role="dialog"
          aria-modal="true"
          aria-labelledby="auth-modal-title"
+         tabindex="-1"
+         @onkeydown="HandleKeyDownAsync"
          @onclick="HandleBackdropClickAsync">
-        <div class="w-full max-w-md rounded-3xl bg-white border border-[#E9E9E9] p-6 sm:p-7 shadow-xl space-y-4"
+        <div class="fixed inset-0 bg-black/40 backdrop-blur-[2px] @(_closing ? "mm-backdrop-out" : "mm-backdrop-in")"
+             aria-hidden="true"></div>
+
+        <div class="relative z-10 w-full max-w-md rounded-3xl bg-white border border-[#E9E9E9] p-6 sm:p-7 shadow-xl space-y-4 @(_closing ? "mm-modal-out" : (IsSuccess ? "mm-modal-in" : "mm-modal-alert"))"
              @onclick:stopPropagation="true">
             <div class="flex items-center justify-between gap-3">
-                <span class="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-semibold tracking-wide @(IsSuccess ? "bg-[#DFECC6] text-[#1E2606]" : "bg-rose-50 text-rose-700 border border-rose-200")">
-                    @BadgeText
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold tracking-wide @(IsSuccess ? "bg-[#DFECC6] text-[#1E2606]" : "bg-rose-50 text-rose-700 border border-rose-200")">
+                    @if (IsSuccess)
+                    {
+                        <svg class="w-3.5 h-3.5 text-[#485C11]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path class="mm-check-draw" d="M5 13l4 4L19 7" />
+                        </svg>
+                    }
+                    else
+                    {
+                        <svg class="w-3.5 h-3.5 text-rose-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="12" cy="12" r="9" />
+                            <line x1="12" y1="8" x2="12" y2="12" />
+                            <line x1="12" y1="16" x2="12.01" y2="16" />
+                        </svg>
+                    }
+                    <span>@BadgeText</span>
                 </span>
 
                 @if (!IsSuccess && OnDismiss.HasDelegate)
@@ -66,10 +87,83 @@
     [Parameter] public string? SecondaryActionHref { get; set; }
     [Parameter] public EventCallback OnDismiss { get; set; }
 
+    private bool _rendered;
+    private bool _closing;
+    private bool _wasOpen;
+    private CancellationTokenSource? _closeCts;
+
+    protected override void OnParametersSet()
+    {
+        if (IsOpen && !_wasOpen)
+        {
+            CancelPendingClose();
+            _wasOpen = true;
+            _closing = false;
+            _rendered = true;
+        }
+        else if (!IsOpen && _wasOpen)
+        {
+            _wasOpen = false;
+            _closing = true;
+            StartCloseTimer();
+        }
+    }
+
+    private void StartCloseTimer()
+    {
+        CancelPendingClose();
+        var cts = new CancellationTokenSource();
+        _closeCts = cts;
+        _ = CompleteCloseAfterDelayAsync(cts.Token);
+    }
+
+    private async Task CompleteCloseAfterDelayAsync(CancellationToken token)
+    {
+        try
+        {
+            await Task.Delay(165, token);
+        }
+        catch (TaskCanceledException)
+        {
+            return;
+        }
+
+        if (token.IsCancellationRequested) return;
+        await InvokeAsync(() =>
+        {
+            _closing = false;
+            _rendered = false;
+            StateHasChanged();
+        });
+    }
+
+    private void CancelPendingClose()
+    {
+        if (_closeCts is null) return;
+        _closeCts.Cancel();
+        _closeCts.Dispose();
+        _closeCts = null;
+    }
+
     private Task HandleBackdropClickAsync()
     {
         return !IsSuccess && OnDismiss.HasDelegate
             ? OnDismiss.InvokeAsync()
             : Task.CompletedTask;
+    }
+
+    private Task HandleKeyDownAsync(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape" && !IsSuccess && OnDismiss.HasDelegate)
+        {
+            return OnDismiss.InvokeAsync();
+        }
+
+        return Task.CompletedTask;
+    }
+
+    public void Dispose()
+    {
+        CancelPendingClose();
     }
 }
