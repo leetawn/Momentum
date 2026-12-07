@@ -13,6 +13,7 @@
     -moz-osx-font-smoothing: grayscale;
     background-color: #FFFFFF;
     color: #111111;
+    scroll-behavior: smooth;
   }
 
   body {
@@ -68,22 +69,22 @@
 @keyframes mm-modal-in {
   from {
     opacity: 0;
-    transform: translateY(10px) scale(0.96);
+    transform: translate3d(0, 14px, 0) scale(0.975);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translate3d(0, 0, 0) scale(1);
   }
 }
 
 @keyframes mm-modal-out {
   from {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translate3d(0, 0, 0) scale(1);
   }
   to {
     opacity: 0;
-    transform: translateY(6px) scale(0.97);
+    transform: translate3d(0, 8px, 0) scale(0.98);
   }
 }
 
@@ -114,29 +115,29 @@
 @keyframes mm-drawer-in {
   from {
     opacity: 0;
-    transform: translateX(28px);
+    transform: translate3d(36px, 0, 0);
   }
   to {
     opacity: 1;
-    transform: translateX(0);
+    transform: translate3d(0, 0, 0);
   }
 }
 
 @keyframes mm-drawer-out {
   from {
     opacity: 1;
-    transform: translateX(0);
+    transform: translate3d(0, 0, 0);
   }
   to {
     opacity: 0;
-    transform: translateX(24px);
+    transform: translate3d(32px, 0, 0);
   }
 }
 
 @keyframes mm-page-in {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translate3d(0, 10px, 0);
   }
   to {
     opacity: 1;
@@ -156,7 +157,7 @@
 @keyframes mm-collapse-in {
   from {
     opacity: 0;
-    transform: translateY(-6px);
+    transform: translate3d(0, -6px, 0);
   }
   to {
     opacity: 1;
@@ -167,18 +168,18 @@
 @keyframes mm-float-up {
   from {
     opacity: 0;
-    transform: translateY(14px) scale(0.97);
+    transform: translate3d(0, 16px, 0) scale(0.975);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translate3d(0, 0, 0) scale(1);
   }
 }
 
 @keyframes mm-pop-in {
   from {
     opacity: 0.35;
-    transform: translateY(3px);
+    transform: translate3d(0, 4px, 0);
   }
   to {
     opacity: 1;
@@ -188,7 +189,7 @@
 
 @keyframes mm-bar-grow {
   from {
-    opacity: 0.45;
+    opacity: 0.35;
     transform: scaleY(0);
   }
   to {
@@ -199,19 +200,19 @@
 
 @keyframes mm-ring-breathe {
   0%, 100% {
-    opacity: 0.28;
+    opacity: 0.25;
   }
   50% {
-    opacity: 0.7;
+    opacity: 0.72;
   }
 }
 
 @keyframes mm-check-pop {
   0% {
-    scale: 0.7;
+    scale: 0.72;
   }
-  60% {
-    scale: 1.12;
+  55% {
+    scale: 1.1;
   }
   100% {
     scale: 1;
@@ -219,94 +220,102 @@
 }
 
 .mm-backdrop-in {
-  animation: mm-backdrop-in 200ms ease-out both;
+  will-change: opacity;
+  animation: mm-backdrop-in 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .mm-backdrop-out {
-  animation: mm-backdrop-out 165ms ease-in both;
+  will-change: opacity;
+  animation: mm-backdrop-out 220ms cubic-bezier(0.4, 0, 0.2, 1) both;
 }
 
 .mm-modal-in {
-  animation: mm-modal-in 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+  animation: mm-modal-in 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .mm-modal-out {
-  animation: mm-modal-out 160ms ease-in both;
+  will-change: transform, opacity;
+  animation: mm-modal-out 230ms cubic-bezier(0.4, 0, 0.2, 1) both;
 }
 
 .mm-modal-alert {
+  will-change: transform, opacity;
   animation:
-    mm-modal-in 240ms cubic-bezier(0.16, 1, 0.3, 1) both,
-    mm-gentle-nudge 340ms 210ms ease-in-out;
+    mm-modal-in 360ms cubic-bezier(0.22, 1, 0.36, 1) both,
+    mm-gentle-nudge 380ms 280ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .mm-check-draw {
   stroke-dasharray: 24;
   stroke-dashoffset: 24;
-  animation: mm-check-draw 360ms 90ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: mm-check-draw 460ms 120ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .mm-drawer-in {
-  animation: mm-drawer-in 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+  animation: mm-drawer-in 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .mm-drawer-out {
-  animation: mm-drawer-out 180ms ease-in both;
+  will-change: transform, opacity;
+  animation: mm-drawer-out 250ms cubic-bezier(0.4, 0, 0.2, 1) both;
 }
 
 .mm-page-enter {
-  animation: mm-page-in 300ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  animation: mm-page-in 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .mm-stagger-1 {
-  animation-delay: 50ms;
+  animation-delay: 70ms;
 }
 
 .mm-stagger-2 {
-  animation-delay: 100ms;
+  animation-delay: 140ms;
 }
 
 .mm-stagger-3 {
-  animation-delay: 150ms;
+  animation-delay: 210ms;
 }
 
 .mm-auth-swap {
-  animation: mm-auth-swap 220ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  animation: mm-auth-swap 320ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .mm-collapse-in {
-  animation: mm-collapse-in 220ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  animation: mm-collapse-in 320ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .mm-float-up {
-  animation: mm-float-up 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+  animation: mm-float-up 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .mm-pop-in {
-  animation: mm-pop-in 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: mm-pop-in 300ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .mm-bar-grow {
   transform-box: fill-box;
   transform-origin: bottom;
-  animation: mm-bar-grow 460ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: mm-bar-grow 640ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .mm-ring-breathe {
-  animation: mm-ring-breathe 3.2s ease-in-out infinite;
+  animation: mm-ring-breathe 3.6s ease-in-out infinite;
 }
 
 .mm-check-pop {
-  animation: mm-check-pop 210ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: mm-check-pop 280ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .mm-card-lift {
-  transition: translate 240ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 240ms ease, border-color 200ms ease;
+  transition: translate 300ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 300ms cubic-bezier(0.22, 1, 0.36, 1), border-color 240ms ease;
 }
 
 .mm-card-lift:hover {
   translate: 0 -2px;
-  box-shadow: 0 12px 28px rgba(24, 34, 10, 0.06);
+  box-shadow: 0 14px 32px rgba(24, 34, 10, 0.07);
 }
 
 /* Clear secondary actions, icon buttons, and custom dropdowns */
@@ -324,6 +333,7 @@
   color: #1E2606;
   cursor: pointer;
   white-space: nowrap;
+  transition: scale 180ms cubic-bezier(0.22, 1, 0.36, 1), background-color 220ms cubic-bezier(0.22, 1, 0.36, 1), border-color 220ms cubic-bezier(0.22, 1, 0.36, 1), color 220ms ease;
 }
 
 .mm-btn-secondary:hover {
@@ -409,12 +419,13 @@
   box-shadow: 0 0 0 3px #DFECC6;
 }
 
-button:not(:disabled) {
-  transition: scale 140ms cubic-bezier(0.22, 1, 0.36, 1), background-color 180ms ease, color 180ms ease, border-color 180ms ease, box-shadow 180ms ease, opacity 180ms ease;
+button:not(:disabled),
+a {
+  transition: scale 180ms cubic-bezier(0.22, 1, 0.36, 1), background-color 220ms cubic-bezier(0.22, 1, 0.36, 1), color 220ms cubic-bezier(0.22, 1, 0.36, 1), border-color 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease;
 }
 
 button:not(:disabled):active {
-  scale: 0.975;
+  scale: 0.98;
 }
 
 @media (prefers-reduced-motion: reduce) {
