@@ -1,7 +1,7 @@
 window.momentum = {
     dotNetRef: null,
     audioCtx: null,
-    noiseSource: null,
+    noiseNodes: [],
     noiseGain: null,
     keyHandler: null,
 
@@ -48,23 +48,34 @@ window.momentum = {
         });
     },
 
-    toggleBrownNoise: function (enable) {
+    stopAmbientNodes: function () {
+        for (const node of this.noiseNodes) {
+            try { if (typeof node.stop === 'function') node.stop(); } catch (_) {}
+            try { node.disconnect(); } catch (_) {}
+        }
+        this.noiseNodes = [];
+        if (this.noiseGain) {
+            try { this.noiseGain.disconnect(); } catch (_) {}
+            this.noiseGain = null;
+        }
+    },
+
+    setAmbientVolume: function (volumeFraction) {
+        if (!this.noiseGain || !this.audioCtx) return;
+        const clamped = Math.max(0.02, Math.min(1.0, Number(volumeFraction) || 0.5));
+        this.noiseGain.gain.setTargetAtTime(0.16 * clamped, this.audioCtx.currentTime, 0.05);
+    },
+
+    setAmbientSound: function (mode, volumeFraction) {
         try {
-            if (!enable) {
-                if (this.noiseSource) {
-                    try { this.noiseSource.stop(); } catch (_) {}
-                    this.noiseSource.disconnect();
-                    this.noiseSource = null;
-                }
-                if (this.noiseGain) {
-                    this.noiseGain.disconnect();
-                    this.noiseGain = null;
-                }
-                return false;
+            this.stopAmbientNodes();
+
+            if (!mode || mode === 'off') {
+                return 'off';
             }
 
             const AudioContextCtor = window.AudioContext || window.webkitAudioContext;
-            if (!AudioContextCtor) return false;
+            if (!AudioContextCtor) return 'off';
 
             if (!this.audioCtx) {
                 this.audioCtx = new AudioContextCtor();
@@ -73,45 +84,121 @@ window.momentum = {
                 this.audioCtx.resume();
             }
 
-            if (this.noiseSource) {
-                return true;
+            const clampedVol = Math.max(0.05, Math.min(1.0, Number(volumeFraction) || 0.5));
+            const masterGain = this.audioCtx.createGain();
+            masterGain.gain.value = 0.16 * clampedVol;
+            masterGain.connect(this.audioCtx.destination);
+            this.noiseGain = masterGain;
+
+            if (mode === 'brown') {
+                const bufferSize = this.audioCtx.sampleRate * 4;
+                const buffer = this.audioCtx.createBuffer(1, bufferSize, this.audioCtx.sampleRate);
+                const output = buffer.getChannelData(0);
+                let lastOut = 0.0;
+                for (let i = 0; i < bufferSize; i++) {
+                    const white = Math.random() * 2 - 1;
+                    output[i] = (lastOut + (0.02 * white)) / 1.02;
+                    lastOut = output[i];
+                    output[i] *= 2.8;
+                }
+
+                const source = this.audioCtx.createBufferSource();
+                source.buffer = buffer;
+                source.loop = true;
+
+                const filter = this.audioCtx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.value = 380;
+
+                source.connect(filter);
+                filter.connect(masterGain);
+                source.start(0);
+                this.noiseNodes.push(source, filter);
+                return 'brown';
             }
 
-            const bufferSize = this.audioCtx.sampleRate * 4;
-            const buffer = this.audioCtx.createBuffer(1, bufferSize, this.audioCtx.sampleRate);
-            const output = buffer.getChannelData(0);
+            if (mode === 'rain') {
+                const bufferSize = this.audioCtx.sampleRate * 4;
+                const buffer = this.audioCtx.createBuffer(1, bufferSize, this.audioCtx.sampleRate);
+                const output = buffer.getChannelData(0);
+                let b0 = 0, b1 = 0, b2 = 0;
+                for (let i = 0; i < bufferSize; i++) {
+                    const white = Math.random() * 2 - 1;
+                    b0 = 0.997 * b0 + white * 0.029;
+                    b1 = 0.985 * b1 + white * 0.032;
+                    b2 = 0.950 * b2 + white * 0.048;
+                    output[i] = (b0 + b1 + b2) * 0.9;
+                }
 
-            // Warm brownian noise
-            let lastOut = 0.0;
-            for (let i = 0; i < bufferSize; i++) {
-                const white = Math.random() * 2 - 1;
-                output[i] = (lastOut + (0.02 * white)) / 1.02;
-                lastOut = output[i];
-                output[i] *= 2.8;
+                const source = this.audioCtx.createBufferSource();
+                source.buffer = buffer;
+                source.loop = true;
+
+                const highpass = this.audioCtx.createBiquadFilter();
+                highpass.type = 'highpass';
+                highpass.frequency.value = 450;
+
+                const lowpass = this.audioCtx.createBiquadFilter();
+                lowpass.type = 'lowpass';
+                lowpass.frequency.value = 2600;
+
+                source.connect(highpass);
+                highpass.connect(lowpass);
+                lowpass.connect(masterGain);
+                source.start(0);
+                this.noiseNodes.push(source, highpass, lowpass);
+                return 'rain';
             }
 
-            const source = this.audioCtx.createBufferSource();
-            source.buffer = buffer;
-            source.loop = true;
+            if (mode === 'drone') {
+                const filter = this.audioCtx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.value = 420;
+                filter.connect(masterGain);
 
-            const filter = this.audioCtx.createBiquadFilter();
-            filter.type = 'lowpass';
-            filter.frequency.value = 380;
+                const osc1 = this.audioCtx.createOscillator();
+                osc1.type = 'sine';
+                osc1.frequency.value = 110;
+                const g1 = this.audioCtx.createGain();
+                g1.gain.value = 0.25;
+                osc1.connect(g1);
+                g1.connect(filter);
 
-            const gain = this.audioCtx.createGain();
-            gain.gain.value = 0.08;
+                const osc2 = this.audioCtx.createOscillator();
+                osc2.type = 'sine';
+                osc2.frequency.value = 165;
+                const g2 = this.audioCtx.createGain();
+                g2.gain.value = 0.14;
+                osc2.connect(g2);
+                g2.connect(filter);
 
-            source.connect(filter);
-            filter.connect(gain);
-            gain.connect(this.audioCtx.destination);
-            source.start(0);
+                osc1.start(0);
+                osc2.start(0);
+                this.noiseNodes.push(osc1, osc2, g1, g2, filter);
+                return 'drone';
+            }
 
-            this.noiseSource = source;
-            this.noiseGain = gain;
-            return true;
-        } catch (err) {
-            return false;
+            return 'off';
+        } catch (_) {
+            return 'off';
         }
+    },
+
+    toggleBrownNoise: function (enable) {
+        const result = this.setAmbientSound(enable ? 'brown' : 'off', 0.5);
+        return result !== 'off';
+    },
+
+    downloadTextFile: function (filename, content, mimeType) {
+        const blob = new Blob([content], { type: mimeType || 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = filename || 'export.csv';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
     },
 
     playCompletionChime: function () {

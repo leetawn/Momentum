@@ -9,9 +9,9 @@ Instead of organizing tasks solely by priority, **Momentum** tracks **Energy Lev
 - **Landing & Editorial Overview (`/`):** Clean, distraction-free entry page with an interactive `Energy Alignment` hero preview and prominent `Log in` / `Sign up` flows.
 - **Authentication (`/login`, `/register`):** Cookie-backed accounts (`Momentum.Auth`) with PBKDF2-SHA256 password hashing, optional 14-day persistence, password visibility toggles, and real-time validation.
 - **Dashboard & Time-Boxed Playlists (`/dashboard`):** Onboarding quick-start card for new accounts, energy/time/effort check-in bar, scored **Single Next Step** recommendations, and **Fill Window** task playlists.
-- **Tasks & Energy Board (`/tasks`):** Inline quick-add bar, slide-over task & subtask inspector (`TaskDrawer`), collapsible energy-grouped list, 3-column energy board, and multi-axis filters.
-- **Focus Studio (`/focus`):** Circular countdown dial, break mode, built-in Web Audio brown noise synthesizer, completion chime, live step checklist, queue management, and Distraction Parking Lot capture.
-- **Progress & Rhythm (`/progress`):** 7-day consistency bar chart, time-of-day focus distribution, energy mix bar, peak window analytics, and daily focus logs.
+- **Tasks & Energy Board (`/tasks`):** Inline quick-add bar, batch brain-dump parser (multi-line capture with automatic duration, category, energy, and effort inference), overdue task detection with 1-click roll-to-today, slide-over task & subtask inspector (`TaskDrawer`) with smart micro-step suggestions, collapsible energy-grouped list, 3-column energy board, and multi-axis filters.
+- **Focus Studio & Spotify Focus Player (`/focus`):** Circular countdown dial, break mode, multi-texture Web Audio soundscapes (`Brown`, `Rain`, `Pad`) with volume slider, Spotify focus dock with energy-matched presets and custom playlist links saved per user in Supabase, persistent floating mini-player across all pages, live step checklist, queue management, Distraction Parking Lot capture, and 1-tap post-session energy reflections.
+- **Progress & Rhythm (`/progress`):** 7-day consistency bar chart, focus streak counter, time-of-day focus distribution, energy mix bar, peak window analytics, recent energy reflections, daily focus logs, and CSV report export.
 - **Command Palette & Settings (`Ctrl+K`, `/settings`):** Quick jump/create palette, profile display name editing, and daily focus target configuration.
 
 ## Architecture & Security

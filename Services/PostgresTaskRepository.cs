@@ -396,6 +396,183 @@ public sealed class PostgresTaskRepository : ITaskRepository, IDisposable
         return session;
     }
 
+    public async Task<IReadOnlyList<SavedPlaylist>> GetSavedPlaylistsAsync()
+    {
+        var userId = await _currentUser.GetUserIdAsync();
+        if (!userId.HasValue) return [];
+
+        var list = new List<SavedPlaylist>();
+        await using var conn = await OpenUserConnectionAsync(userId.Value);
+        await using var cmd = new NpgsqlCommand("""
+            select id, user_id, name, spotify_embed_url, energy_level, created_at
+            from public.saved_playlists
+            where user_id = @userId
+            order by created_at desc;
+            """, conn);
+        cmd.Parameters.AddWithValue("userId", userId.Value);
+
+        await using var reader = await cmd.ExecuteReaderAsync();
+        while (await reader.ReadAsync())
+        {
+            list.Add(new SavedPlaylist
+            {
+                Id = reader.GetGuid(0),
+                UserId = reader.GetGuid(1),
+                Name = reader.GetString(2),
+                SpotifyEmbedUrl = reader.GetString(3),
+                EnergyLevel = (EnergyLevel)reader.GetInt16(4),
+                CreatedAt = reader.GetDateTime(5).ToLocalTime()
+            });
+        }
+
+        return list;
+    }
+
+    public async Task<SavedPlaylist> AddSavedPlaylistAsync(SavedPlaylist playlist)
+    {
+        var userId = await _currentUser.GetUserIdAsync();
+        if (!userId.HasValue) return playlist;
+
+        var entry = new SavedPlaylist
+        {
+            Id = playlist.Id == Guid.Empty ? Guid.NewGuid() : playlist.Id,
+            UserId = userId.Value,
+            Name = playlist.Name.Trim(),
+            SpotifyEmbedUrl = playlist.SpotifyEmbedUrl.Trim(),
+            EnergyLevel = playlist.EnergyLevel,
+            CreatedAt = DateTime.Now
+        };
+
+        await using var conn = await OpenUserConnectionAsync(userId.Value);
+        await using var cmd = new NpgsqlCommand("""
+            insert into public.saved_playlists (id, user_id, name, spotify_embed_url, energy_level, created_at)
+            values (@id, @userId, @name, @url, @energyLevel, @createdAt);
+            """, conn);
+        cmd.Parameters.AddWithValue("id", entry.Id);
+        cmd.Parameters.AddWithValue("userId", entry.UserId);
+        cmd.Parameters.AddWithValue("name", entry.Name);
+        cmd.Parameters.AddWithValue("url", entry.SpotifyEmbedUrl);
+        cmd.Parameters.AddWithValue("energyLevel", NpgsqlDbType.Smallint, (short)entry.EnergyLevel);
+        cmd.Parameters.AddWithValue("createdAt", NpgsqlDbType.TimestampTz, ToUtc(entry.CreatedAt));
+        await cmd.ExecuteNonQueryAsync();
+
+        _notifier.Notify(userId.Value);
+        return entry;
+    }
+
+    public async Task DeleteSavedPlaylistAsync(Guid id)
+    {
+        var userId = await _currentUser.GetUserIdAsync();
+        if (!userId.HasValue) return;
+
+        await using var conn = await OpenUserConnectionAsync(userId.Value);
+        await using var cmd = new NpgsqlCommand("""
+            delete from public.saved_playlists
+            where id = @id and user_id = @userId;
+            """, conn);
+        cmd.Parameters.AddWithValue("id", id);
+        cmd.Parameters.AddWithValue("userId", userId.Value);
+
+        if (await cmd.ExecuteNonQueryAsync() > 0)
+        {
+            _notifier.Notify(userId.Value);
+        }
+    }
+
+    public async Task<IReadOnlyList<EnergyCheckInEntry>> GetRecentEnergyCheckInsAsync(int days = 7)
+    {
+        var userId = await _currentUser.GetUserIdAsync();
+        if (!userId.HasValue) return [];
+
+        var startLocal = DateTime.Today.AddDays(-(Math.Max(1, days) - 1));
+        var endLocal = DateTime.Today.AddDays(1);
+        var list = new List<EnergyCheckInEntry>();
+
+        await using var conn = await OpenUserConnectionAsync(userId.Value);
+        await using var cmd = new NpgsqlCommand("""
+            select id, user_id, energy_level, note, recorded_at
+            from public.energy_checkins
+            where user_id = @userId
+              and recorded_at >= @startUtc
+              and recorded_at < @endUtc
+            order by recorded_at desc;
+            """, conn);
+        cmd.Parameters.AddWithValue("userId", userId.Value);
+        cmd.Parameters.AddWithValue("startUtc", NpgsqlDbType.TimestampTz, ToUtc(startLocal));
+        cmd.Parameters.AddWithValue("endUtc", NpgsqlDbType.TimestampTz, ToUtc(endLocal));
+
+        await using var reader = await cmd.ExecuteReaderAsync();
+        while (await reader.ReadAsync())
+        {
+            list.Add(new EnergyCheckInEntry
+            {
+                Id = reader.GetGuid(0),
+                UserId = reader.GetGuid(1),
+                EnergyLevel = (EnergyLevel)reader.GetInt16(2),
+                Note = reader.GetString(3),
+                RecordedAt = reader.GetDateTime(4).ToLocalTime()
+            });
+        }
+
+        return list;
+    }
+
+    public async Task<EnergyCheckInEntry> LogEnergyCheckInAsync(EnergyLevel level, string note = "")
+    {
+        var userId = await _currentUser.GetUserIdAsync();
+        var entry = new EnergyCheckInEntry
+        {
+            Id = Guid.NewGuid(),
+            UserId = userId ?? Guid.Empty,
+            EnergyLevel = level,
+            Note = note.Trim(),
+            RecordedAt = DateTime.Now
+        };
+        if (!userId.HasValue) return entry;
+
+        await using var conn = await OpenUserConnectionAsync(userId.Value);
+        await using var cmd = new NpgsqlCommand("""
+            insert into public.energy_checkins (id, user_id, energy_level, note, recorded_at)
+            values (@id, @userId, @energyLevel, @note, @recordedAt);
+            """, conn);
+        cmd.Parameters.AddWithValue("id", entry.Id);
+        cmd.Parameters.AddWithValue("userId", entry.UserId);
+        cmd.Parameters.AddWithValue("energyLevel", NpgsqlDbType.Smallint, (short)entry.EnergyLevel);
+        cmd.Parameters.AddWithValue("note", entry.Note);
+        cmd.Parameters.AddWithValue("recordedAt", NpgsqlDbType.TimestampTz, ToUtc(entry.RecordedAt));
+        await cmd.ExecuteNonQueryAsync();
+
+        _notifier.Notify(userId.Value);
+        return entry;
+    }
+
+    public async Task<int> RollOverdueTasksToTodayAsync()
+    {
+        var userId = await _currentUser.GetUserIdAsync();
+        if (!userId.HasValue) return 0;
+
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        await using var conn = await OpenUserConnectionAsync(userId.Value);
+        await using var cmd = new NpgsqlCommand("""
+            update public.tasks
+            set due_date = @today
+            where user_id = @userId
+              and is_completed = false
+              and due_date is not null
+              and due_date < @today;
+            """, conn);
+        cmd.Parameters.AddWithValue("today", NpgsqlDbType.Date, today);
+        cmd.Parameters.AddWithValue("userId", userId.Value);
+
+        var rows = await cmd.ExecuteNonQueryAsync();
+        if (rows > 0)
+        {
+            _notifier.Notify(userId.Value);
+        }
+
+        return rows;
+    }
+
     private async Task<IReadOnlyList<FocusSession>> QueryFocusSessionsAsync(
         Guid userId,
         DateTime startLocal,

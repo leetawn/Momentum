@@ -80,8 +80,10 @@ else
 
 builder.Services.AddSingleton<SupabaseOptions>();
 builder.Services.AddSingleton<TaskRecommendationService>();
+builder.Services.AddSingleton<SmartTaskHelper>();
 builder.Services.AddScoped<CurrentUserService>();
 builder.Services.AddScoped<FocusTimerService>();
+builder.Services.AddScoped<FocusAudioService>();
 builder.Services.AddScoped<AppUiStateService>();
 
 var app = builder.Build();

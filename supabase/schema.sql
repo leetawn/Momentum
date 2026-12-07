@@ -52,11 +52,34 @@ create table if not exists public.focus_sessions (
 
 create index if not exists idx_focus_sessions_user_date on public.focus_sessions (user_id, completed_at desc);
 
+create table if not exists public.saved_playlists (
+    id uuid primary key,
+    user_id uuid not null references public.app_users (id) on delete cascade,
+    name text not null,
+    spotify_embed_url text not null,
+    energy_level smallint not null default 2 check (energy_level in (1, 2, 3)),
+    created_at timestamptz not null default now()
+);
+
+create index if not exists idx_saved_playlists_user on public.saved_playlists (user_id, created_at desc);
+
+create table if not exists public.energy_checkins (
+    id uuid primary key,
+    user_id uuid not null references public.app_users (id) on delete cascade,
+    energy_level smallint not null default 2 check (energy_level in (1, 2, 3)),
+    note text not null default '',
+    recorded_at timestamptz not null default now()
+);
+
+create index if not exists idx_energy_checkins_user_date on public.energy_checkins (user_id, recorded_at desc);
+
 -- Row-Level Security (RLS)
 alter table public.app_users enable row level security;
 alter table public.tasks enable row level security;
 alter table public.subtasks enable row level security;
 alter table public.focus_sessions enable row level security;
+alter table public.saved_playlists enable row level security;
+alter table public.energy_checkins enable row level security;
 
 -- Prevent unauthenticated PostgREST anon access to user accounts & password hashes
 do $$
@@ -96,5 +119,17 @@ create policy "subtasks_manage_own"
 drop policy if exists "focus_sessions_manage_own" on public.focus_sessions;
 create policy "focus_sessions_manage_own"
     on public.focus_sessions for all
+    using (user_id = coalesce(auth.uid(), nullif(current_setting('app.current_user_id', true), '')::uuid))
+    with check (user_id = coalesce(auth.uid(), nullif(current_setting('app.current_user_id', true), '')::uuid));
+
+drop policy if exists "saved_playlists_manage_own" on public.saved_playlists;
+create policy "saved_playlists_manage_own"
+    on public.saved_playlists for all
+    using (user_id = coalesce(auth.uid(), nullif(current_setting('app.current_user_id', true), '')::uuid))
+    with check (user_id = coalesce(auth.uid(), nullif(current_setting('app.current_user_id', true), '')::uuid));
+
+drop policy if exists "energy_checkins_manage_own" on public.energy_checkins;
+create policy "energy_checkins_manage_own"
+    on public.energy_checkins for all
     using (user_id = coalesce(auth.uid(), nullif(current_setting('app.current_user_id', true), '')::uuid))
     with check (user_id = coalesce(auth.uid(), nullif(current_setting('app.current_user_id', true), '')::uuid));

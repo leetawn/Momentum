@@ -3,6 +3,7 @@
 @implements IDisposable
 @inject ITaskRepository Repository
 @inject FocusTimerService TimerService
+@inject FocusAudioService AudioService
 
 <PageTitle>Focus | Momentum</PageTitle>
 
@@ -66,6 +67,8 @@
                 }
             </div>
 
+            <SpotifyFocusDock />
+
             <!-- Active Playlist Queue -->
             @if (TimerService.QueuedTasks.Count > 0)
             {
@@ -116,7 +119,7 @@
                             var isSelected = TimerService.ActiveTask?.Id == task.Id;
                             <div class="py-2.5 flex items-center justify-between gap-2 @(isSelected ? "bg-[#F6F8F3] px-2.5 rounded-xl" : "")">
                                 <button type="button"
-                                        @onclick="() => TimerService.SelectTask(task, autoStart: false)"
+                                        @onclick="() => SelectTaskForFocus(task)"
                                         class="text-left min-w-0 flex-1 cursor-pointer">
                                     <p class="text-xs font-medium text-[#111111] truncate">@task.Title</p>
                                     <p class="text-[11px] text-[#6F6F6F] mt-0.5 inline-flex items-center gap-1.5">
@@ -254,6 +257,12 @@
         {
             await ParkThoughtAsync();
         }
+    }
+
+    private void SelectTaskForFocus(TaskItem task)
+    {
+        TimerService.SelectTask(task, autoStart: false);
+        AudioService.OnTaskFocusStarted(task.EnergyLevel);
     }
 
     public void Dispose()

@@ -4,6 +4,7 @@
 @inject ITaskRepository Repository
 @inject TaskRecommendationService RecommendationService
 @inject FocusTimerService TimerService
+@inject FocusAudioService AudioService
 @inject CurrentUserService CurrentUser
 @inject AppUiStateService UiState
 @inject NavigationManager Nav
@@ -283,12 +284,17 @@
     private void StartFocusForTask(TaskItem task)
     {
         TimerService.SelectTask(task, autoStart: true);
+        AudioService.OnTaskFocusStarted(task.EnergyLevel);
         Nav.NavigateTo("/focus");
     }
 
     private void StartPlaylist(IReadOnlyList<TaskItem> playlistTasks)
     {
         TimerService.StartPlaylist(playlistTasks, autoStart: true);
+        if (playlistTasks.Count > 0)
+        {
+            AudioService.OnTaskFocusStarted(playlistTasks[0].EnergyLevel);
+        }
         Nav.NavigateTo("/focus");
     }
 

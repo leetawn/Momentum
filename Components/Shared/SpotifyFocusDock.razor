@@ -1,0 +1,212 @@
+@implements IDisposable
+@inject ITaskRepository Repository
+@inject FocusAudioService AudioService
+
+<div class="border-t border-[#E9E9E9] pt-5 space-y-3">
+    <div class="flex items-center justify-between gap-2">
+        <h2 class="font-serif text-lg text-black">Spotify focus dock</h2>
+        <button type="button"
+                @onclick="() => _showAddForm = !_showAddForm"
+                class="text-xs font-medium text-[#485C11] hover:underline cursor-pointer">
+            @(_showAddForm ? "Close" : "+ Save link")
+        </button>
+    </div>
+
+    <div class="flex items-center justify-between gap-2 text-xs text-[#6F6F6F]">
+        <span>Auto-match playlist to task energy</span>
+        <button type="button"
+                @onclick="ToggleAutoMatch"
+                class="px-3 py-1 rounded-full text-[11px] font-medium transition-colors cursor-pointer @(AudioService.AutoMatchEnergy ? "bg-[#DFECC6] text-[#1E2606]" : "bg-[#F4F6F0] text-[#6F6F6F]")">
+            @(AudioService.AutoMatchEnergy ? "On" : "Off")
+        </button>
+    </div>
+
+    @if (!string.IsNullOrEmpty(_errorMessage))
+    {
+        <div class="px-3 py-2 rounded-xl border border-rose-200 bg-rose-50 text-[11px] text-rose-700">
+            @_errorMessage
+        </div>
+    }
+
+    @if (_showAddForm)
+    {
+        <form @onsubmit="SavePlaylistAsync" @onsubmit:preventDefault class="rounded-2xl bg-[#F6F8F3] p-3.5 space-y-2.5">
+            <input type="text"
+                   maxlength="80"
+                   @bind="_newName"
+                   @bind:event="oninput"
+                   placeholder="Playlist or album name"
+                   class="w-full px-3 py-2 rounded-xl bg-white border border-[#E4E7DE] text-xs focus:outline-none focus:border-[#485C11]" />
+
+            <input type="text"
+                   @bind="_newUrl"
+                   @bind:event="oninput"
+                   placeholder="https://open.spotify.com/playlist/..."
+                   class="w-full px-3 py-2 rounded-xl bg-white border border-[#E4E7DE] text-xs focus:outline-none focus:border-[#485C11]" />
+
+            <div class="flex items-center justify-between gap-2">
+                <select @bind="_newEnergy"
+                        class="px-3 py-1.5 rounded-full bg-white border border-[#E4E7DE] text-[11px] font-medium text-[#111111]">
+                    <option value="@EnergyLevel.Low">Low Energy</option>
+                    <option value="@EnergyLevel.Medium">Medium Energy</option>
+                    <option value="@EnergyLevel.High">High Energy</option>
+                </select>
+
+                <button type="submit"
+                        disabled="@_isSaving"
+                        class="px-4 py-1.5 rounded-full bg-[#485C11] hover:bg-[#3A4B0D] text-white text-[11px] font-semibold cursor-pointer disabled:opacity-50">
+                    @(_isSaving ? "Saving..." : "Save")
+                </button>
+            </div>
+        </form>
+    }
+
+    <!-- Curated Energy Presets -->
+    <div class="grid grid-cols-2 gap-2">
+        @foreach (var preset in FocusAudioService.BuiltInPresets)
+        {
+            var isActive = AudioService.IsPlayerOpen && string.Equals(AudioService.ActiveEmbedUrl, preset.EmbedUrl, StringComparison.Ordinal);
+            <button type="button"
+                    @onclick="() => AudioService.PlayPreset(preset)"
+                    class="p-3 rounded-2xl text-left transition-colors cursor-pointer border @(isActive ? "bg-[#DFECC6] border-[#485C11]/30" : "bg-[#F6F8F3] border-transparent hover:bg-[#EDF1E5]")">
+                <div class="flex items-center justify-between gap-1">
+                    <span class="text-xs font-semibold text-[#111111] truncate">@preset.Title</span>
+                    <span class="text-[10px] text-[#485C11] font-medium shrink-0">@preset.EnergyLevel</span>
+                </div>
+                <p class="text-[11px] text-[#6F6F6F] truncate mt-0.5">@preset.Subtitle</p>
+            </button>
+        }
+    </div>
+
+    <!-- User's Saved Spotify Links -->
+    @if (_savedPlaylists.Count > 0)
+    {
+        <div class="divide-y divide-[#E9E9E9] border-t border-[#E9E9E9] pt-1">
+            @foreach (var item in _savedPlaylists)
+            {
+                var isActive = AudioService.IsPlayerOpen && string.Equals(AudioService.ActiveEmbedUrl, item.SpotifyEmbedUrl, StringComparison.Ordinal);
+                <div class="py-2 flex items-center justify-between gap-2">
+                    <button type="button"
+                            @onclick="() => AudioService.PlayCustom(item.Name, item.SpotifyEmbedUrl)"
+                            class="text-left min-w-0 flex-1 cursor-pointer">
+                        <p class="text-xs font-medium truncate @(isActive ? "text-[#485C11] font-semibold" : "text-[#111111] hover:text-[#485C11]")">
+                            @item.Name
+                        </p>
+                        <p class="text-[10px] text-[#6F6F6F]">@item.EnergyLevel energy</p>
+                    </button>
+                    <button type="button"
+                            @onclick="() => DeletePlaylistAsync(item.Id)"
+                            class="text-xs text-[#8E8E8E] hover:text-rose-600 px-1.5 cursor-pointer"
+                            title="Remove saved link">
+                        &times;
+                    </button>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private List<SavedPlaylist> _savedPlaylists = [];
+    private bool _showAddForm;
+    private bool _isSaving;
+    private string _newName = string.Empty;
+    private string _newUrl = string.Empty;
+    private EnergyLevel _newEnergy = EnergyLevel.Medium;
+    private string? _errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Repository.OnDataChanged += HandleDataChanged;
+        AudioService.OnChange += HandleAudioChanged;
+        await LoadPlaylistsAsync();
+    }
+
+    private async Task LoadPlaylistsAsync()
+    {
+        try
+        {
+            _savedPlaylists = (await Repository.GetSavedPlaylistsAsync()).ToList();
+        }
+        catch
+        {
+            _errorMessage = "Could not load saved Spotify links.";
+        }
+    }
+
+    private async Task SavePlaylistAsync()
+    {
+        _errorMessage = null;
+        var name = _newName.Trim();
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            _errorMessage = "Please enter a name for this playlist.";
+            return;
+        }
+
+        if (!FocusAudioService.TryBuildSpotifyEmbedUrl(_newUrl, out var embedUrl))
+        {
+            _errorMessage = "Enter a valid Spotify playlist, album, or track URL.";
+            return;
+        }
+
+        _isSaving = true;
+        try
+        {
+            var created = await Repository.AddSavedPlaylistAsync(new SavedPlaylist
+            {
+                Name = name,
+                SpotifyEmbedUrl = embedUrl,
+                EnergyLevel = _newEnergy
+            });
+
+            _newName = string.Empty;
+            _newUrl = string.Empty;
+            _showAddForm = false;
+            AudioService.PlayCustom(created.Name, created.SpotifyEmbedUrl);
+        }
+        catch
+        {
+            _errorMessage = "Could not save Spotify link right now.";
+        }
+        finally
+        {
+            _isSaving = false;
+        }
+    }
+
+    private async Task DeletePlaylistAsync(Guid id)
+    {
+        try
+        {
+            _errorMessage = null;
+            await Repository.DeleteSavedPlaylistAsync(id);
+        }
+        catch
+        {
+            _errorMessage = "Could not remove saved playlist.";
+        }
+    }
+
+    private void ToggleAutoMatch()
+    {
+        AudioService.AutoMatchEnergy = !AudioService.AutoMatchEnergy;
+    }
+
+    private void HandleDataChanged()
+    {
+        _ = InvokeAsync(async () =>
+        {
+            await LoadPlaylistsAsync();
+            StateHasChanged();
+        });
+    }
+
+    private void HandleAudioChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        Repository.OnDataChanged -= HandleDataChanged;
+        AudioService.OnChange -= HandleAudioChanged;
+    }
+}

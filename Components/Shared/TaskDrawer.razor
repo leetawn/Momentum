@@ -1,6 +1,7 @@
 @implements IDisposable
 @inject AppUiStateService UiState
 @inject ITaskRepository Repository
+@inject SmartTaskHelper TaskHelper
 @inject IJSRuntime JS
 
 @if (UiState.IsTaskDrawerOpen)
@@ -121,14 +122,21 @@
 
                 <!-- Subtasks -->
                 <div class="pt-4 border-t border-[#E9E9E9] space-y-3">
-                    <div class="flex items-center justify-between">
-                        <span class="text-xs font-medium text-[#6F6F6F]">Steps</span>
-                        @if (_draft.Subtasks.Count > 0)
-                        {
-                            <span class="text-xs tabular-nums text-[#6F6F6F]">
-                                @_draft.Subtasks.Count(s => s.IsCompleted) of @_draft.Subtasks.Count
-                            </span>
-                        }
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-medium text-[#6F6F6F]">Steps</span>
+                            @if (_draft.Subtasks.Count > 0)
+                            {
+                                <span class="text-xs tabular-nums text-[#6F6F6F]">
+                                    @_draft.Subtasks.Count(s => s.IsCompleted) of @_draft.Subtasks.Count
+                                </span>
+                            }
+                        </div>
+                        <button type="button"
+                                @onclick="SuggestSteps"
+                                class="text-xs font-medium text-[#485C11] hover:underline cursor-pointer">
+                            Suggest steps
+                        </button>
                     </div>
 
                     @if (_draft.Subtasks.Count > 0)
@@ -280,6 +288,30 @@
         if (string.IsNullOrWhiteSpace(_newSubtaskTitle)) return;
         _draft.Subtasks.Add(new SubtaskItem { Title = _newSubtaskTitle.Trim() });
         _newSubtaskTitle = string.Empty;
+    }
+
+    private void SuggestSteps()
+    {
+        _titleValidation = null;
+        if (string.IsNullOrWhiteSpace(_draft.Title))
+        {
+            _titleValidation = "Enter a task title first so Momentum can suggest steps.";
+            return;
+        }
+
+        var suggested = TaskHelper.SuggestMicroSteps(
+            _draft.Title,
+            _draft.Category,
+            _draft.MentalEffort,
+            _draft.EstimatedMinutes);
+
+        foreach (var step in suggested)
+        {
+            if (!_draft.Subtasks.Any(s => string.Equals(s.Title, step, StringComparison.OrdinalIgnoreCase)))
+            {
+                _draft.Subtasks.Add(new SubtaskItem { Title = step });
+            }
+        }
     }
 
     private void HandleSubtaskKeyDown(KeyboardEventArgs e)

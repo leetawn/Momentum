@@ -1,10 +1,12 @@
 @implements IAsyncDisposable
 @inject FocusTimerService TimerService
 @inject ITaskRepository Repository
+@inject FocusAudioService AudioService
+@inject AppUiStateService UiState
 @inject IJSRuntime JS
 
 <div class="rounded-[24px] bg-[#F6F8F3] p-7 sm:p-9 flex flex-col items-center text-center">
-    <!-- Mode Switcher & Brown Noise -->
+    <!-- Mode Switcher & Ambient Soundscape Controls -->
     <div class="w-full flex flex-wrap items-center justify-between gap-3 mb-6">
         <div class="inline-flex items-center gap-1 p-1 rounded-full bg-white">
             <button type="button"
@@ -19,11 +21,37 @@
             </button>
         </div>
 
-        <button type="button"
-                @onclick="ToggleAmbientNoiseAsync"
-                class="px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors cursor-pointer @(TimerService.AmbientSoundEnabled ? "bg-[#DFECC6] text-[#1E2606]" : "bg-white text-[#555555] hover:bg-[#E8EDE0]")">
-            @(TimerService.AmbientSoundEnabled ? "Brown noise on" : "Brown noise off")
-        </button>
+        <div class="flex flex-wrap items-center justify-center gap-2">
+            <div class="inline-flex items-center gap-0.5 p-1 rounded-full bg-white" role="group" aria-label="Ambient sound texture">
+                @foreach (var sound in new (string Key, string Label)[] { ("off", "Off"), ("brown", "Brown"), ("rain", "Rain"), ("drone", "Pad") })
+                {
+                    var active = AudioService.AmbientMode == sound.Key;
+                    <button type="button"
+                            @onclick="() => SetAmbientModeAsync(sound.Key)"
+                            class="px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors cursor-pointer @(active ? "bg-[#DFECC6] text-[#1E2606] font-semibold" : "text-[#6F6F6F] hover:text-black")">
+                        @sound.Label
+                    </button>
+                }
+            </div>
+
+            @if (AudioService.AmbientMode != "off")
+            {
+                <input type="range"
+                       min="10"
+                       max="100"
+                       step="5"
+                       value="@AudioService.AmbientVolume"
+                       @oninput="HandleVolumeInputAsync"
+                       aria-label="Ambient volume"
+                       class="w-16 accent-[#485C11] cursor-pointer" />
+            }
+
+            <button type="button"
+                    @onclick="() => AudioService.OpenDefaultOrMatch(TimerService.SessionEnergy)"
+                    class="px-3 py-1.5 rounded-full text-[11px] font-medium transition-colors cursor-pointer @(AudioService.IsPlayerOpen ? "bg-[#DFECC6] text-[#1E2606]" : "bg-white text-[#555555] hover:bg-[#E8EDE0]")">
+                @(AudioService.IsPlayerOpen ? "Spotify on" : "Spotify")
+            </button>
+        </div>
     </div>
 
     <!-- Active Session Label -->
@@ -158,6 +186,33 @@
         </div>
     }
 
+    @if (TimerService.IsCompletedState && !TimerService.IsBreakMode)
+    {
+        <div class="mt-4 w-full max-w-sm rounded-2xl bg-white border border-[#E4E7DE] p-4 space-y-2.5">
+            @if (_reflectionLoggedLevel.HasValue)
+            {
+                <p class="text-xs text-[#485C11] font-medium">
+                    Logged @_reflectionLoggedLevel energy reflection and updated your check-in.
+                </p>
+            }
+            else
+            {
+                <p class="text-xs font-medium text-[#111111]">How is your energy after this block?</p>
+                <div class="flex items-center justify-center gap-2">
+                    @foreach (var level in Enum.GetValues<EnergyLevel>())
+                    {
+                        <button type="button"
+                                disabled="@_isLoggingReflection"
+                                @onclick="() => LogEnergyReflectionAsync(level)"
+                                class="px-3.5 py-1.5 rounded-full bg-[#F6F8F3] hover:bg-[#DFECC6] text-[#1E2606] text-xs font-medium transition-colors cursor-pointer disabled:opacity-50">
+                            @level
+                        </button>
+                    }
+                </div>
+            }
+        </div>
+    }
+
     @if (!string.IsNullOrEmpty(_widgetError))
     {
         <div class="mt-4 w-full max-w-sm px-4 py-2.5 rounded-2xl border border-rose-200 bg-rose-50 text-rose-700 text-xs">
@@ -172,6 +227,8 @@
     private string? _toastMessage;
     private string? _widgetError;
     private bool _isLogging;
+    private bool _isLoggingReflection;
+    private EnergyLevel? _reflectionLoggedLevel;
 
     private double StrokeDashOffset => Circumference * (1.0 - TimerService.ProgressPercent / 100.0);
 
@@ -179,6 +236,7 @@
     {
         TimerService.OnStateChanged += HandleStateChanged;
         TimerService.OnSessionCompleted += HandleSessionCompleted;
+        AudioService.OnChange += HandleStateChanged;
     }
 
     private void SwitchToFocus()
@@ -189,10 +247,28 @@
         }
     }
 
-    private async Task ToggleAmbientNoiseAsync()
+    private async Task SetAmbientModeAsync(string mode)
     {
-        var next = !TimerService.AmbientSoundEnabled;
-        TimerService.AmbientSoundEnabled = await JS.InvokeAsync<bool>("momentum.toggleBrownNoise", next);
+        try
+        {
+            var volume = AudioService.AmbientVolume / 100.0;
+            var actual = await JS.InvokeAsync<string>("momentum.setAmbientSound", mode, volume);
+            AudioService.SetAmbientState(actual, AudioService.AmbientVolume);
+            TimerService.AmbientSoundEnabled = actual != "off";
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or InvalidOperationException) { }
+    }
+
+    private async Task HandleVolumeInputAsync(ChangeEventArgs e)
+    {
+        if (!int.TryParse(e.Value?.ToString(), out var vol)) return;
+        var clamped = Math.Clamp(vol, 10, 100);
+        AudioService.SetAmbientState(AudioService.AmbientMode, clamped);
+        try
+        {
+            await JS.InvokeVoidAsync("momentum.setAmbientVolume", clamped / 100.0);
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or InvalidOperationException) { }
     }
 
     private async Task ToggleSubtaskAsync(Guid taskId, Guid subtaskId)
@@ -213,6 +289,7 @@
 
     private void HandleSessionCompleted(FocusSession session)
     {
+        _reflectionLoggedLevel = null;
         _toastMessage = session.IsBreak
             ? $"Recovery break finished ({session.DurationMinutes} min)."
             : $"Logged {session.DurationMinutes} min for \"{session.TaskTitle}\".";
@@ -226,6 +303,28 @@
             catch (Exception ex) when (ex is JSDisconnectedException or InvalidOperationException) { }
             StateHasChanged();
         });
+    }
+
+    private async Task LogEnergyReflectionAsync(EnergyLevel level)
+    {
+        if (_isLoggingReflection) return;
+        _isLoggingReflection = true;
+        _widgetError = null;
+
+        try
+        {
+            await Repository.LogEnergyCheckInAsync(level, TimerService.SessionLabel);
+            UiState.UpdateCheckIn(energy: level);
+            _reflectionLoggedLevel = level;
+        }
+        catch
+        {
+            _widgetError = "Could not record your energy reflection.";
+        }
+        finally
+        {
+            _isLoggingReflection = false;
+        }
     }
 
     private async Task CompleteAsync(bool markTaskComplete)
@@ -252,13 +351,15 @@
     {
         TimerService.OnStateChanged -= HandleStateChanged;
         TimerService.OnSessionCompleted -= HandleSessionCompleted;
+        AudioService.OnChange -= HandleStateChanged;
 
-        if (TimerService.AmbientSoundEnabled)
+        if (AudioService.AmbientMode != "off")
         {
+            AudioService.SetAmbientState("off", AudioService.AmbientVolume);
             TimerService.AmbientSoundEnabled = false;
             try
             {
-                await JS.InvokeVoidAsync("momentum.toggleBrownNoise", false);
+                await JS.InvokeAsync<string>("momentum.setAmbientSound", "off", 0);
             }
             catch (Exception ex) when (ex is JSDisconnectedException or InvalidOperationException) { }
         }

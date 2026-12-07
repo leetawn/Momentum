@@ -102,6 +102,47 @@ public class InMemoryTaskRepository : ITaskRepository, IDisposable
         return userId.HasValue ? _store.LogFocusSession(userId.Value, session) : session;
     }
 
+    public async Task<IReadOnlyList<SavedPlaylist>> GetSavedPlaylistsAsync()
+    {
+        var userId = await _currentUser.GetUserIdAsync();
+        return userId.HasValue ? _store.GetSavedPlaylists(userId.Value) : [];
+    }
+
+    public async Task<SavedPlaylist> AddSavedPlaylistAsync(SavedPlaylist playlist)
+    {
+        var userId = await _currentUser.GetUserIdAsync();
+        return userId.HasValue ? _store.AddSavedPlaylist(userId.Value, playlist) : playlist;
+    }
+
+    public async Task DeleteSavedPlaylistAsync(Guid id)
+    {
+        var userId = await _currentUser.GetUserIdAsync();
+        if (userId.HasValue)
+        {
+            _store.DeleteSavedPlaylist(userId.Value, id);
+        }
+    }
+
+    public async Task<IReadOnlyList<EnergyCheckInEntry>> GetRecentEnergyCheckInsAsync(int days = 7)
+    {
+        var userId = await _currentUser.GetUserIdAsync();
+        return userId.HasValue ? _store.GetRecentEnergyCheckIns(userId.Value, days) : [];
+    }
+
+    public async Task<EnergyCheckInEntry> LogEnergyCheckInAsync(EnergyLevel level, string note = "")
+    {
+        var userId = await _currentUser.GetUserIdAsync();
+        return userId.HasValue
+            ? _store.LogEnergyCheckIn(userId.Value, level, note)
+            : new EnergyCheckInEntry { EnergyLevel = level, Note = note };
+    }
+
+    public async Task<int> RollOverdueTasksToTodayAsync()
+    {
+        var userId = await _currentUser.GetUserIdAsync();
+        return userId.HasValue ? _store.RollOverdueTasksToToday(userId.Value) : 0;
+    }
+
     private void HandleStoreChanged(Guid changedUserId)
     {
         if (_currentUser.CachedUserId == changedUserId)

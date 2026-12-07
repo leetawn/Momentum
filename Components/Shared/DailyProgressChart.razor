@@ -37,7 +37,7 @@
         <div>
             <span class="text-xs text-[#6F6F6F]">7-day total</span>
             <p class="font-serif text-3xl tabular-nums text-black mt-1">@SevenDayTotalMinutes<span class="text-sm font-sans text-[#6F6F6F] ml-0.5">m</span></p>
-            <span class="text-xs text-[#8E8E8E]">@RecentSessions.Count blocks logged</span>
+            <span class="text-xs text-[#8E8E8E]">@RecentSessions.Count blocks / @(CurrentStreakDays)d streak</span>
         </div>
         <div>
             <span class="text-xs text-[#6F6F6F]">Peak window</span>
@@ -181,6 +181,7 @@
     private int TotalFocusMinutes => Sessions.Sum(s => s.DurationMinutes);
     private int SevenDayTotalMinutes => RecentSessions.Sum(s => s.DurationMinutes);
     private int DailyGoalPercent => DailyGoalMinutes <= 0 ? 0 : Math.Clamp((int)Math.Round((double)TotalFocusMinutes / DailyGoalMinutes * 100), 0, 100);
+    private int CurrentStreakDays => ComputeStreakDays();
 
     private int LowMinutes => Sessions.Where(s => s.EnergyLevel == EnergyLevel.Low).Sum(s => s.DurationMinutes);
     private int MediumMinutes => Sessions.Where(s => s.EnergyLevel == EnergyLevel.Medium).Sum(s => s.DurationMinutes);
@@ -243,6 +244,25 @@
         }
 
         return list;
+    }
+
+    private int ComputeStreakDays()
+    {
+        var activeDays = RecentSessions
+            .Select(s => s.CompletedAt.Date)
+            .ToHashSet();
+
+        if (activeDays.Count == 0) return 0;
+
+        var cursor = activeDays.Contains(DateTime.Today) ? DateTime.Today : DateTime.Today.AddDays(-1);
+        var streak = 0;
+        while (activeDays.Contains(cursor))
+        {
+            streak++;
+            cursor = cursor.AddDays(-1);
+        }
+
+        return streak;
     }
 
     private sealed record TimeBucket(string Label, int Minutes);

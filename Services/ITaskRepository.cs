@@ -26,4 +26,13 @@ public interface ITaskRepository
     Task<IReadOnlyList<FocusSession>> GetTodayFocusSessionsAsync();
     Task<IReadOnlyList<FocusSession>> GetRecentFocusSessionsAsync(int days = 7);
     Task<FocusSession> LogFocusSessionAsync(FocusSession session);
+
+    Task<IReadOnlyList<SavedPlaylist>> GetSavedPlaylistsAsync();
+    Task<SavedPlaylist> AddSavedPlaylistAsync(SavedPlaylist playlist);
+    Task DeleteSavedPlaylistAsync(Guid id);
+
+    Task<IReadOnlyList<EnergyCheckInEntry>> GetRecentEnergyCheckInsAsync(int days = 7);
+    Task<EnergyCheckInEntry> LogEnergyCheckInAsync(EnergyLevel level, string note = "");
+
+    Task<int> RollOverdueTasksToTodayAsync();
 }
