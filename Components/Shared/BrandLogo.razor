@@ -1,0 +1,18 @@
+<span class="inline-flex items-center gap-2.5 select-none">
+    <svg class="@IconClass shrink-0" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+        <rect width="32" height="32" rx="9" fill="#485C11" />
+        <rect x="7.5" y="18.5" width="4" height="6.5" rx="2" fill="#DFECC6" fill-opacity="0.72" />
+        <rect x="14" y="13.5" width="4" height="11.5" rx="2" fill="#DFECC6" />
+        <rect x="20.5" y="7.5" width="4" height="17.5" rx="2" fill="#FFFFFF" />
+    </svg>
+    @if (ShowWordmark)
+    {
+        <span class="@WordmarkClass">Momentum</span>
+    }
+</span>
+
+@code {
+    [Parameter] public string IconClass { get; set; } = "w-7 h-7";
+    [Parameter] public bool ShowWordmark { get; set; } = true;
+    [Parameter] public string WordmarkClass { get; set; } = "text-xl font-bold tracking-tight text-black";
+}
