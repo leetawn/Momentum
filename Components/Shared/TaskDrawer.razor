@@ -92,7 +92,7 @@
                                 @(mins)m
                             </button>
                         }
-                        <input type="number" min="5" max="240" step="5"
+                        <input type="number" min="5" max="480" step="5"
                                @bind="_draft.EstimatedMinutes"
                                class="w-16 px-2.5 py-1 rounded-xl mm-field text-xs tabular-nums text-center" />
                     </div>
@@ -397,9 +397,9 @@
             return;
         }
 
-        if (_draft.EstimatedMinutes < 5 || _draft.EstimatedMinutes > 240)
+        if (_draft.EstimatedMinutes < 5 || _draft.EstimatedMinutes > 480)
         {
-            _durationValidation = "Duration must be between 5 and 240 minutes.";
+            _durationValidation = "Duration must be between 5 and 480 minutes.";
             return;
         }
 

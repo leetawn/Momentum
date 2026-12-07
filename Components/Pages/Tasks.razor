@@ -137,19 +137,32 @@
                 </div>
             }
 
-            <div class="flex items-center gap-1">
+            <div class="flex flex-wrap items-center gap-1">
                 <span class="text-xs text-[#6F6F6F] mr-1">Time:</span>
                 <button type="button" @onclick="() => _maxMinutesFilter = null"
                         class="px-2.5 py-1 rounded-full text-xs font-medium cursor-pointer @(_maxMinutesFilter is null ? "bg-[#485C11] text-white" : "text-[#6F6F6F] hover:bg-[#F4F6F0]")">
                     Any
                 </button>
-                @foreach (var maxMins in new[] { 15, 30, 45, 60 })
+                @foreach (var maxMins in PresetMaxMinutes)
                 {
                     <button type="button" @onclick="() => _maxMinutesFilter = maxMins"
                             class="px-2.5 py-1 rounded-full text-xs tabular-nums font-medium cursor-pointer @(_maxMinutesFilter == maxMins ? "bg-[#485C11] text-white" : "text-[#6F6F6F] hover:bg-[#F4F6F0]")">
                         &le;@(maxMins)m
                     </button>
                 }
+                <div class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-xs transition-colors @(IsCustomMaxMinutes ? "bg-[#DFECC6] border-[#485C11] text-[#1E2606]" : "bg-white border-[#CFD5C8] text-[#111111] focus-within:border-[#485C11]")">
+                    <span class="text-[11px] text-[#6F6F6F]">&le;</span>
+                    <input type="number"
+                           min="5"
+                           max="480"
+                           step="5"
+                           value="@(_maxMinutesFilter?.ToString() ?? "")"
+                           @oninput="HandleCustomTimeFilterInput"
+                           aria-label="Custom max task minutes"
+                           placeholder="Custom"
+                           class="w-12 bg-transparent text-xs tabular-nums font-medium text-center focus:outline-none" />
+                    <span class="text-[11px] text-[#6F6F6F]">m</span>
+                </div>
             </div>
 
             <div class="flex items-center gap-1">
@@ -415,11 +428,27 @@
 
     private int OverdueTasksCount => _tasks.Count(t => !t.IsCompleted && t.DueDate.HasValue && t.DueDate.Value.Date < DateTime.Today);
 
+    private static readonly int[] PresetMaxMinutes = [15, 30, 45, 60];
     private string _searchQuery = string.Empty;
     private string _statusFilter = "Active";
     private EnergyLevel? _energyFilter;
     private int? _maxMinutesFilter;
     private MentalEffort? _effortFilter;
+
+    private bool IsCustomMaxMinutes => _maxMinutesFilter.HasValue && !PresetMaxMinutes.Contains(_maxMinutesFilter.Value);
+
+    private void HandleCustomTimeFilterInput(ChangeEventArgs e)
+    {
+        var raw = e.Value?.ToString();
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            _maxMinutesFilter = null;
+        }
+        else if (int.TryParse(raw, out var mins) && mins >= 1)
+        {
+            _maxMinutesFilter = Math.Clamp(mins, 1, 480);
+        }
+    }
 
     private bool HasActiveFilters =>
         !string.IsNullOrWhiteSpace(_searchQuery) ||

@@ -61,7 +61,7 @@ public class AppUiStateService
     public void UpdateCheckIn(EnergyLevel? energy = null, int? availableMinutes = null, MentalEffort? preferredEffort = null, bool clearPreferredEffort = false)
     {
         if (energy.HasValue) CurrentCheckIn.CurrentEnergy = energy.Value;
-        if (availableMinutes.HasValue) CurrentCheckIn.AvailableMinutes = availableMinutes.Value;
+        if (availableMinutes.HasValue) CurrentCheckIn.AvailableMinutes = Math.Clamp(availableMinutes.Value, 5, 480);
         if (clearPreferredEffort) CurrentCheckIn.PreferredEffort = null;
         else if (preferredEffort.HasValue) CurrentCheckIn.PreferredEffort = preferredEffort.Value;
 

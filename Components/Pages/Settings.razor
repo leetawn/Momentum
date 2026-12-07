@@ -82,17 +82,38 @@
 
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
             <span class="text-xs font-medium text-[#111111]">Daily focus goal</span>
-            <div class="inline-flex items-center gap-1 p-1 rounded-full bg-[#F4F6F0] self-start sm:self-auto">
-                @foreach (var goal in new[] { 60, 90, 120, 180 })
-                {
-                    var selected = Repository.DailyGoalMinutes == goal;
+            <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+                <div class="inline-flex items-center gap-1 p-1 rounded-full bg-[#F4F6F0] border border-[#DDE2D5]">
+                    @foreach (var goal in PresetGoals)
+                    {
+                        var selected = Repository.DailyGoalMinutes == goal;
+                        <button type="button"
+                                disabled="@_savingGoal"
+                                @onclick="() => SetGoalAsync(goal)"
+                                class="px-3.5 py-1 rounded-full text-xs tabular-nums font-medium transition-colors cursor-pointer disabled:opacity-50 @(selected ? "bg-white text-[#485C11] shadow-2xs font-semibold" : "text-[#6F6F6F] hover:text-black")">
+                            @(goal)m
+                        </button>
+                    }
+                </div>
+
+                <div class="inline-flex items-center gap-1.5">
+                    <div class="inline-flex items-center gap-1 px-3 py-1 rounded-full border transition-colors @(IsCustomGoal ? "bg-[#DFECC6] border-[#485C11] text-[#1E2606]" : "bg-white border-[#CFD5C8] text-[#111111] focus-within:border-[#485C11]")">
+                        <input type="number"
+                               min="30"
+                               max="480"
+                               step="5"
+                               @bind="_customGoalMinutes"
+                               aria-label="Custom daily focus goal in minutes"
+                               class="w-12 bg-transparent text-xs tabular-nums font-semibold text-center focus:outline-none" />
+                        <span class="text-[11px] text-[#555555]">min</span>
+                    </div>
                     <button type="button"
                             disabled="@_savingGoal"
-                            @onclick="() => SetGoalAsync(goal)"
-                            class="px-3.5 py-1 rounded-full text-xs tabular-nums font-medium transition-colors cursor-pointer disabled:opacity-50 @(selected ? "bg-white text-[#485C11] shadow-2xs font-semibold" : "text-[#6F6F6F] hover:text-black")">
-                        @(goal)m
+                            @onclick="ApplyCustomGoalAsync"
+                            class="mm-btn-secondary">
+                        Apply
                     </button>
-                }
+                </div>
             </div>
         </div>
 
@@ -125,8 +146,11 @@
     [SupplyParameterFromQuery(Name = "saved")]
     public int? Saved { get; set; }
 
+    private static readonly int[] PresetGoals = [60, 90, 120, 180];
     private AppUser? _user;
     private string _fullName = string.Empty;
+    private int _customGoalMinutes = 120;
+    private bool IsCustomGoal => !PresetGoals.Contains(Repository.DailyGoalMinutes);
     private string? _profileNotice;
     private string? _profileError;
     private string? _goalNotice;
@@ -148,6 +172,7 @@
             await Repository.GetTasksAsync();
             _user = await CurrentUser.GetCurrentUserAsync();
             _fullName = _user?.FullName ?? string.Empty;
+            _customGoalMinutes = Repository.DailyGoalMinutes;
         }
         catch
         {
@@ -188,6 +213,13 @@
         _savingProfile = false;
     }
 
+    private Task ApplyCustomGoalAsync()
+    {
+        var clamped = Math.Clamp(_customGoalMinutes, 30, 480);
+        _customGoalMinutes = clamped;
+        return SetGoalAsync(clamped);
+    }
+
     private async Task SetGoalAsync(int goal)
     {
         _goalNotice = null;
@@ -195,8 +227,10 @@
         _savingGoal = true;
         try
         {
-            await Repository.SetDailyGoalMinutesAsync(goal);
-            _goalNotice = $"Daily focus goal updated to {goal}m.";
+            var clamped = Math.Clamp(goal, 30, 480);
+            await Repository.SetDailyGoalMinutesAsync(clamped);
+            _customGoalMinutes = clamped;
+            _goalNotice = $"Daily focus goal updated to {clamped}m.";
         }
         catch
         {

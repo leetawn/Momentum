@@ -24,7 +24,7 @@
         <!-- Available Time -->
         <div>
             <label class="block text-xs font-medium text-[#555555] mb-2">Available time</label>
-            <div class="flex flex-wrap gap-1.5">
+            <div class="flex flex-wrap items-center gap-1.5">
                 @foreach (var mins in TimeOptions)
                 {
                     var isSelected = CheckIn.AvailableMinutes == mins;
@@ -34,6 +34,18 @@
                         @(mins)m
                     </button>
                 }
+                <div class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border transition-colors @(IsCustomTime ? "bg-[#DFECC6] border-[#485C11] text-[#1E2606]" : "bg-white border-[#CFD5C8] text-[#111111] focus-within:border-[#485C11]")">
+                    <input type="number"
+                           min="5"
+                           max="480"
+                           step="5"
+                           value="@CheckIn.AvailableMinutes"
+                           @oninput="HandleCustomTimeInputAsync"
+                           aria-label="Custom available minutes"
+                           placeholder="Custom"
+                           class="w-12 bg-transparent text-xs tabular-nums font-semibold text-center focus:outline-none" />
+                    <span class="text-[11px] text-[#555555]">min</span>
+                </div>
             </div>
         </div>
 
@@ -66,6 +78,8 @@
 
     private static readonly int[] TimeOptions = [15, 30, 45, 60, 90];
 
+    private bool IsCustomTime => !TimeOptions.Contains(CheckIn.AvailableMinutes);
+
     private Task SetEnergy(EnergyLevel level)
     {
         CheckIn.CurrentEnergy = level;
@@ -74,8 +88,18 @@
 
     private Task SetTime(int minutes)
     {
-        CheckIn.AvailableMinutes = minutes;
+        CheckIn.AvailableMinutes = Math.Clamp(minutes, 5, 480);
         return CheckInChanged.InvokeAsync(CheckIn);
+    }
+
+    private Task HandleCustomTimeInputAsync(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out var parsed) && parsed >= 5)
+        {
+            return SetTime(parsed);
+        }
+
+        return Task.CompletedTask;
     }
 
     private Task SetEffort(MentalEffort? effort)

@@ -100,9 +100,9 @@
         </div>
     </div>
 
-    <!-- Preset Durations -->
-    <div class="flex items-center justify-center gap-1.5 mt-5">
-        @foreach (var mins in TimerService.IsBreakMode ? new[] { 5, 10, 15 } : new[] { 15, 25, 45, 60 })
+    <!-- Preset & Custom Durations -->
+    <div class="flex flex-wrap items-center justify-center gap-1.5 mt-5">
+        @foreach (var mins in CurrentPresets)
         {
             var isCurrent = TimerService.TotalSeconds == mins * 60 && !TimerService.IsRunning;
             <button type="button"
@@ -112,6 +112,18 @@
                 @(mins)m
             </button>
         }
+        <div class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border transition-colors @(IsCustomTimerMinutes && !TimerService.IsRunning ? "bg-[#DFECC6] border-[#485C11] text-[#1E2606]" : "bg-white border-[#CFD5C8] text-[#111111]") @(TimerService.IsRunning ? "opacity-40" : "")">
+            <input type="number"
+                   min="1"
+                   max="@(TimerService.IsBreakMode ? 60 : 180)"
+                   step="1"
+                   disabled="@TimerService.IsRunning"
+                   value="@CurrentTotalMinutes"
+                   @oninput="HandleCustomTimerMinutes"
+                   aria-label="Custom timer minutes"
+                   class="w-11 bg-transparent text-xs tabular-nums font-semibold text-center focus:outline-none disabled:cursor-not-allowed" />
+            <span class="text-[11px] text-[#555555]">min</span>
+        </div>
     </div>
 
     <!-- Streamlined Controls (1 Primary Pill + Quiet Text Actions) -->
@@ -232,7 +244,23 @@
     private bool _isLoggingReflection;
     private EnergyLevel? _reflectionLoggedLevel;
 
+    private static readonly int[] FocusPresets = [15, 25, 45, 60];
+    private static readonly int[] BreakPresets = [5, 10, 15];
+    private int[] CurrentPresets => TimerService.IsBreakMode ? BreakPresets : FocusPresets;
+    private int CurrentTotalMinutes => Math.Max(1, TimerService.TotalSeconds / 60);
+    private bool IsCustomTimerMinutes => !CurrentPresets.Contains(CurrentTotalMinutes);
+
     private double StrokeDashOffset => Circumference * (1.0 - TimerService.ProgressPercent / 100.0);
+
+    private void HandleCustomTimerMinutes(ChangeEventArgs e)
+    {
+        if (TimerService.IsRunning) return;
+        if (int.TryParse(e.Value?.ToString(), out var mins) && mins >= 1)
+        {
+            var max = TimerService.IsBreakMode ? 60 : 180;
+            TimerService.SetPresetMinutes(Math.Clamp(mins, 1, max));
+        }
+    }
 
     protected override void OnInitialized()
     {
