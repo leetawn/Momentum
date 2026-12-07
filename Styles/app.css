@@ -140,18 +140,16 @@
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: none;
   }
 }
 
 @keyframes mm-auth-swap {
   from {
     opacity: 0;
-    transform: translateX(4px);
   }
   to {
     opacity: 1;
-    transform: translateX(0);
   }
 }
 
@@ -162,7 +160,7 @@
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: none;
   }
 }
 
@@ -184,7 +182,7 @@
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: none;
   }
 }
 

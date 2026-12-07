@@ -2,14 +2,14 @@
 
 @if (_rendered || IsOpen)
 {
-    <div class="fixed inset-0 z-50 flex items-center justify-center px-4"
+    <div class="fixed inset-0 z-[100] flex items-center justify-center p-4"
          role="dialog"
          aria-modal="true"
          aria-labelledby="auth-modal-title"
          tabindex="-1"
          @onkeydown="HandleKeyDownAsync"
          @onclick="HandleBackdropClickAsync">
-        <div class="fixed inset-0 bg-black/40 backdrop-blur-[2px] @(_closing ? "mm-backdrop-out" : "mm-backdrop-in")"
+        <div class="fixed inset-0 bg-black/45 backdrop-blur-[3px] @(_closing ? "mm-backdrop-out" : "mm-backdrop-in")"
              aria-hidden="true"></div>
 
         <div class="relative z-10 w-full max-w-md rounded-3xl bg-white border border-[#E9E9E9] p-6 sm:p-7 shadow-xl space-y-4 @(_closing ? "mm-modal-out" : (IsSuccess ? "mm-modal-in" : "mm-modal-alert"))"
