@@ -1,6 +1,6 @@
-<section class="border-t border-[#E9E9E9] pt-8 space-y-6">
+<section class="space-y-5">
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div class="inline-flex items-center gap-1 p-1 rounded-full bg-[#F4F6F0] self-start">
+        <div class="inline-flex items-center gap-1 p-1 rounded-full bg-[#F4F6F0] border border-[#DDE2D5] self-start">
             <button type="button"
                     @onclick="() => _mode = RecommendationMode.Single"
                     class="px-4 py-1.5 rounded-full text-xs font-medium transition-colors cursor-pointer @(_mode == RecommendationMode.Single ? "bg-white text-[#111111] shadow-2xs font-semibold" : "text-[#6F6F6F] hover:text-black")">
@@ -16,16 +16,19 @@
 
     @if (Recommendations.Count == 0)
     {
-        <div class="rounded-[24px] bg-[#F6F8F3] p-10 text-center space-y-2">
+        <div class="rounded-[24px] bg-[#F6F8F3] border border-[#E4E7DE] p-10 text-center space-y-3">
             @if (TotalTaskCount == 0)
             {
                 <p class="font-serif text-xl text-black">Your workspace is ready.</p>
-                <p class="text-xs text-[#555555]">Use <span class="font-semibold text-[#485C11]">+ New task</span> at the top right to get personalized recommendations.</p>
+                <p class="text-xs text-[#555555]">Add tasks on the Tasks page to receive personalized recommendations here.</p>
+                <div class="pt-1">
+                    <a href="/tasks" class="mm-btn-secondary">Go to Tasks</a>
+                </div>
             }
             else
             {
                 <p class="font-serif text-xl text-black">All caught up.</p>
-                <p class="text-xs text-[#555555]">No active tasks match your current check-in. Try a different energy level or time window above.</p>
+                <p class="text-xs text-[#555555]">No active tasks match your current check-in. Try a different energy level or time window on the left.</p>
             }
         </div>
     }

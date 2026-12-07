@@ -11,14 +11,47 @@
 
 <PageTitle>Dashboard | Momentum</PageTitle>
 
-<div class="max-w-3xl mx-auto space-y-10">
-    <!-- Editorial Greeting -->
-    <div>
-        <h1 class="font-serif text-4xl sm:text-5xl font-normal tracking-[-0.02em] text-black">@Greeting.</h1>
-        <p class="text-sm text-[#6F6F6F] mt-2">
-            <span class="tabular-nums text-[#485C11] font-medium">@ActiveCount</span> active tasks / <span class="tabular-nums text-black font-medium">@CompletedTodayCount</span> completed today
-        </p>
-    </div>
+<div class="max-w-6xl mx-auto space-y-7">
+    <!-- Atmospheric Horizontal Hero Banner -->
+    <section class="relative rounded-[28px] overflow-hidden bg-[#1E2606] min-h-[190px] sm:min-h-[210px]">
+        <img src="https://images.unsplash.com/photo-1499750310107-5fef28a66643?auto=format&fit=crop&w=1600&q=85"
+             alt="Sunlit wooden desk with open notebook, coffee cup, and laptop"
+             class="absolute inset-0 w-full h-full object-cover" />
+        <div class="absolute inset-0 bg-black/50"></div>
+
+        <div class="relative z-10 p-7 sm:p-9 flex flex-col lg:flex-row lg:items-end justify-between gap-6 text-white">
+            <div class="space-y-2">
+                <span class="inline-flex items-center px-3 py-1 rounded-full bg-white/15 border border-white/20 text-[11px] font-medium text-white/95 backdrop-blur-xs">
+                    @DateTime.Today.ToString("dddd, MMMM d")
+                </span>
+                <h1 class="font-serif text-4xl sm:text-5xl font-normal tracking-[-0.02em] text-white">@Greeting.</h1>
+                <p class="text-xs sm:text-sm text-white/85">
+                    <span class="tabular-nums font-semibold text-[#DFECC6]">@ActiveCount</span> active tasks / <span class="tabular-nums font-semibold text-white">@CompletedTodayCount</span> completed today
+                </p>
+            </div>
+
+            <div class="grid grid-cols-3 gap-4 sm:gap-6 rounded-2xl bg-black/35 backdrop-blur-xs border border-white/15 px-5 py-4 shrink-0">
+                <div>
+                    <span class="block text-[11px] text-white/75">Completed</span>
+                    <p class="font-serif text-2xl sm:text-3xl tabular-nums text-white mt-0.5">@CompletedTodayCount</p>
+                </div>
+                <div>
+                    <span class="block text-[11px] text-white/75">Focus today</span>
+                    <p class="font-serif text-2xl sm:text-3xl tabular-nums text-[#DFECC6] mt-0.5">@(TotalFocusMinutes)m</p>
+                </div>
+                <div class="min-w-[84px]">
+                    <div class="flex items-center justify-between text-[11px] text-white/75">
+                        <span>Goal</span>
+                        <span class="tabular-nums font-semibold text-[#DFECC6]">@DailyGoalPercent%</span>
+                    </div>
+                    <div class="h-1.5 w-full rounded-full bg-white/25 overflow-hidden mt-3">
+                        <div style="width: @(DailyGoalPercent)%" class="h-full bg-[#DFECC6] rounded-full transition-all duration-500"></div>
+                    </div>
+                    <span class="block text-[10px] text-white/70 tabular-nums mt-1.5">@(Repository.DailyGoalMinutes)m target</span>
+                </div>
+            </div>
+        </div>
+    </section>
 
     <ErrorAlert Message="@_errorMessage" OnDismiss="() => _errorMessage = null" />
 
@@ -28,80 +61,79 @@
     }
     else if (_tasks.Count == 0)
     {
-        <section class="border-t border-[#E9E9E9] pt-8 mm-collapse-in">
-            <div class="rounded-[24px] bg-[#F6F8F3] p-7 sm:p-9 space-y-5">
-                <div>
-                    <h2 class="font-serif text-2xl sm:text-3xl text-black">Add your first task to get started.</h2>
-                    <p class="text-xs sm:text-sm text-[#555555] mt-1.5 max-w-xl leading-relaxed">
-                        Use the <span class="font-semibold text-[#485C11]">+ New task</span> button at the top right to tag what needs your attention with an energy level and time estimate. Momentum will immediately match work to how you feel.
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch mm-collapse-in">
+            <section class="lg:col-span-7 rounded-[24px] bg-[#F6F8F3] border border-[#E4E7DE] p-7 sm:p-8 flex flex-col justify-between gap-6">
+                <div class="space-y-2">
+                    <span class="text-xs font-semibold text-[#485C11]">Getting started</span>
+                    <h2 class="font-serif text-2xl sm:text-3xl text-black">Add your first task to activate smart recommendations.</h2>
+                    <p class="text-xs sm:text-sm text-[#555555] leading-relaxed max-w-xl">
+                        Head to the Tasks page to add tasks with an energy level and duration, or paste a list into Batch brain dump. Momentum will immediately match work to how you feel.
                     </p>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1">
-                    <div class="rounded-2xl bg-white border border-[#E4E7DE] p-4">
+                <div class="flex flex-wrap items-center gap-3">
+                    <a href="/tasks"
+                       class="px-5 py-2.5 rounded-full bg-[#485C11] hover:bg-[#3A4B0D] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors">
+                        <span>Go to Tasks</span>
+                        <span aria-hidden="true">&rarr;</span>
+                    </a>
+                    <span class="text-[11px] text-[#6F6F6F]">
+                        Or press <kbd class="px-1.5 py-0.5 rounded-md border border-[#CFD5C8] bg-white text-[10px] font-semibold text-[#555555] font-sans">Ctrl K</kbd> to quick-add anytime.
+                    </span>
+                </div>
+            </section>
+
+            <section class="lg:col-span-5 rounded-[24px] bg-white border border-[#E9E9E9] p-7 space-y-4">
+                <h3 class="font-serif text-xl text-black">How your day flows</h3>
+                <div class="divide-y divide-[#E9E9E9]">
+                    <div class="py-3 flex items-baseline gap-3.5">
                         <span class="text-xs font-semibold text-[#485C11] tabular-nums">01</span>
-                        <p class="text-xs text-[#111111] mt-1.5 leading-relaxed">Create a task with its energy level and duration.</p>
+                        <p class="text-xs text-[#111111] leading-relaxed">Add tasks on the Tasks page with energy level and estimated minutes.</p>
                     </div>
-                    <div class="rounded-2xl bg-white border border-[#E4E7DE] p-4">
+                    <div class="py-3 flex items-baseline gap-3.5">
                         <span class="text-xs font-semibold text-[#485C11] tabular-nums">02</span>
-                        <p class="text-xs text-[#111111] mt-1.5 leading-relaxed">Check in with how you feel and how much time you have.</p>
+                        <p class="text-xs text-[#111111] leading-relaxed">Check in here with your current energy and available time window.</p>
                     </div>
-                    <div class="rounded-2xl bg-white border border-[#E4E7DE] p-4">
+                    <div class="pt-3 flex items-baseline gap-3.5">
                         <span class="text-xs font-semibold text-[#485C11] tabular-nums">03</span>
-                        <p class="text-xs text-[#111111] mt-1.5 leading-relaxed">Start the recommended focus block from this dashboard.</p>
+                        <p class="text-xs text-[#111111] leading-relaxed">Launch a single focus block or time-boxed playlist in Focus Studio.</p>
                     </div>
                 </div>
-
-                <p class="text-[11px] text-[#6F6F6F]">
-                    Tip: press <kbd class="px-1.5 py-0.5 rounded-md border border-[#CFD5C8] bg-white text-[10px] font-semibold text-[#555555] font-sans">Ctrl K</kbd> anytime to search or jump.
-                </p>
-            </div>
-        </section>
+            </section>
+        </div>
     }
     else
     {
-        <!-- Energy & Time Check-In -->
-        <EnergyCheckInBar CheckIn="_checkIn" CheckInChanged="HandleCheckInChanged" />
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
+            <!-- Left Column: Energy Check-In + Progress Shortcut -->
+            <div class="lg:col-span-5 space-y-5">
+                <EnergyCheckInBar CheckIn="_checkIn" CheckInChanged="HandleCheckInChanged" />
 
-        <!-- Primary Recommendation or Time-Boxed Playlist -->
-        <RecommendationPanel Recommendations="_recommendations"
-                             Playlist="_playlist"
-                             TotalTaskCount="_tasks.Count"
-                             OnStartFocus="StartFocusForTask"
-                             OnStartPlaylist="StartPlaylist"
-                             OnInspectTask="InspectTask"
-                             OnCompleteTask="CompleteTaskAsync" />
+                <section class="rounded-[24px] bg-[#F6F8F3] border border-[#E4E7DE] p-5 flex items-center justify-between gap-4">
+                    <div>
+                        <h3 class="font-serif text-lg text-black">Daily rhythm</h3>
+                        <p class="text-xs text-[#555555] mt-0.5 tabular-nums">
+                            @TotalFocusMinutes of @(Repository.DailyGoalMinutes)m focused today (@DailyGoalPercent%)
+                        </p>
+                    </div>
+                    <a href="/progress" class="mm-btn-secondary shrink-0">
+                        Full progress
+                    </a>
+                </section>
+            </div>
+
+            <!-- Right Column: Live Recommendations / Time-Boxed Playlist -->
+            <div class="lg:col-span-7">
+                <RecommendationPanel Recommendations="_recommendations"
+                                     Playlist="_playlist"
+                                     TotalTaskCount="_tasks.Count"
+                                     OnStartFocus="StartFocusForTask"
+                                     OnStartPlaylist="StartPlaylist"
+                                     OnInspectTask="InspectTask"
+                                     OnCompleteTask="CompleteTaskAsync" />
+            </div>
+        </div>
     }
-
-    <!-- Quiet Today Summary -->
-    <section class="border-t border-[#E9E9E9] pt-8">
-        <div class="flex items-center justify-between mb-6">
-            <h2 class="font-serif text-2xl text-black">Today at a glance</h2>
-            <a href="/progress" class="text-xs font-medium text-[#6F6F6F] hover:text-[#485C11] transition-colors">
-                Full progress
-            </a>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
-            <div>
-                <span class="text-xs text-[#6F6F6F]">Tasks completed</span>
-                <p class="font-serif text-3xl tabular-nums text-black mt-1">@CompletedTodayCount</p>
-            </div>
-            <div>
-                <span class="text-xs text-[#6F6F6F]">Focus logged</span>
-                <p class="font-serif text-3xl tabular-nums text-[#485C11] mt-1">@TotalFocusMinutes min</p>
-            </div>
-            <div>
-                <div class="flex items-center justify-between text-xs text-[#6F6F6F]">
-                    <span>Daily goal</span>
-                    <span class="tabular-nums text-[#485C11] font-medium">@DailyGoalPercent%</span>
-                </div>
-                <div class="h-1.5 w-full rounded-full bg-[#EEF2E6] overflow-hidden mt-4">
-                    <div style="width: @(DailyGoalPercent)%" class="h-full bg-[#485C11] rounded-full transition-all duration-500"></div>
-                </div>
-            </div>
-        </div>
-    </section>
 </div>
 
 @code {

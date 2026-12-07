@@ -20,6 +20,12 @@
 
         <div class="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
             <button type="button"
+                    @onclick="() => UiState.OpenNewTaskDrawer()"
+                    class="mm-btn-secondary">
+                Detailed task
+            </button>
+
+            <button type="button"
                     @onclick="() => _showBrainDump = !_showBrainDump"
                     class="@(_showBrainDump ? "px-4 py-1.5 rounded-full text-xs font-semibold bg-[#DFECC6] text-[#1E2606] border border-[#485C11]/30 cursor-pointer" : "mm-btn-secondary")">
                 @(_showBrainDump ? "Close brain dump" : "Batch brain dump")

@@ -1,20 +1,20 @@
-<section class="border-t border-[#E9E9E9] pt-7">
-    <div class="mb-5">
+<section class="rounded-[24px] bg-white border border-[#E9E9E9] p-6 space-y-5">
+    <div>
         <h2 class="font-serif text-2xl text-black">How are you feeling right now?</h2>
-        <p class="text-xs text-[#6F6F6F] mt-1">Match your next block to your energy, time window, and cognitive bandwidth.</p>
+        <p class="text-xs text-[#6F6F6F] mt-1">Tune your energy, time window, and cognitive bandwidth.</p>
     </div>
 
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+    <div class="space-y-4">
         <!-- Energy Level -->
         <div>
-            <label class="block text-xs font-medium text-[#6F6F6F] mb-2.5">Energy</label>
+            <label class="block text-xs font-medium text-[#555555] mb-2">Energy</label>
             <div class="flex flex-wrap gap-1.5">
                 @foreach (var level in Enum.GetValues<EnergyLevel>())
                 {
                     var isSelected = CheckIn.CurrentEnergy == level;
                     <button type="button"
                             @onclick="() => SetEnergy(level)"
-                            class="px-3.5 py-2 rounded-full text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer @(isSelected ? "bg-[#485C11] text-white" : "bg-[#F4F6F0] text-[#555555] hover:bg-[#DFECC6]")">
+                            class="px-3.5 py-2 rounded-full text-xs font-medium inline-flex items-center gap-1.5 border transition-colors cursor-pointer @(isSelected ? "bg-[#485C11] border-[#485C11] text-white" : "bg-[#F6F8F3] border-[#CFD5C8] text-[#1E2606] hover:bg-[#DFECC6] hover:border-[#8E9C78]")">
                         <span>@level</span>
                     </button>
                 }
@@ -23,14 +23,14 @@
 
         <!-- Available Time -->
         <div>
-            <label class="block text-xs font-medium text-[#6F6F6F] mb-2.5">Available time</label>
+            <label class="block text-xs font-medium text-[#555555] mb-2">Available time</label>
             <div class="flex flex-wrap gap-1.5">
                 @foreach (var mins in TimeOptions)
                 {
                     var isSelected = CheckIn.AvailableMinutes == mins;
                     <button type="button"
                             @onclick="() => SetTime(mins)"
-                            class="px-3 py-2 rounded-full text-xs tabular-nums font-medium transition-colors cursor-pointer @(isSelected ? "bg-[#485C11] text-white" : "bg-[#F4F6F0] text-[#555555] hover:bg-[#DFECC6]")">
+                            class="px-3 py-2 rounded-full text-xs tabular-nums font-medium border transition-colors cursor-pointer @(isSelected ? "bg-[#485C11] border-[#485C11] text-white" : "bg-[#F6F8F3] border-[#CFD5C8] text-[#1E2606] hover:bg-[#DFECC6] hover:border-[#8E9C78]")">
                         @(mins)m
                     </button>
                 }
@@ -39,11 +39,11 @@
 
         <!-- Mental Effort -->
         <div>
-            <label class="block text-xs font-medium text-[#6F6F6F] mb-2.5">Mental effort</label>
+            <label class="block text-xs font-medium text-[#555555] mb-2">Mental effort</label>
             <div class="flex flex-wrap gap-1.5">
                 <button type="button"
                         @onclick="() => SetEffort(null)"
-                        class="px-3 py-2 rounded-full text-xs font-medium transition-colors cursor-pointer @(CheckIn.PreferredEffort is null ? "bg-[#485C11] text-white" : "bg-[#F4F6F0] text-[#555555] hover:bg-[#DFECC6]")">
+                        class="px-3 py-2 rounded-full text-xs font-medium border transition-colors cursor-pointer @(CheckIn.PreferredEffort is null ? "bg-[#485C11] border-[#485C11] text-white" : "bg-[#F6F8F3] border-[#CFD5C8] text-[#1E2606] hover:bg-[#DFECC6] hover:border-[#8E9C78]")">
                     Auto
                 </button>
                 @foreach (var effort in Enum.GetValues<MentalEffort>())
@@ -51,7 +51,7 @@
                     var isSelected = CheckIn.PreferredEffort == effort;
                     <button type="button"
                             @onclick="() => SetEffort(effort)"
-                            class="px-3 py-2 rounded-full text-xs font-medium transition-colors cursor-pointer @(isSelected ? "bg-[#485C11] text-white" : "bg-[#F4F6F0] text-[#555555] hover:bg-[#DFECC6]")">
+                            class="px-3 py-2 rounded-full text-xs font-medium border transition-colors cursor-pointer @(isSelected ? "bg-[#485C11] border-[#485C11] text-white" : "bg-[#F6F8F3] border-[#CFD5C8] text-[#1E2606] hover:bg-[#DFECC6] hover:border-[#8E9C78]")">
                         @effort
                     </button>
                 }
