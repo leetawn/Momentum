@@ -1,6 +1,7 @@
 @page "/register"
 @page "/signup"
 @layout AuthLayout
+@implements IDisposable
 @inject IJSRuntime JS
 @inject CurrentUserService CurrentUser
 
@@ -36,12 +37,16 @@
 
     @if (!string.IsNullOrEmpty(_error))
     {
-        <div class="px-4 py-3 rounded-xl border border-rose-200 bg-rose-50 text-xs text-rose-700">
+        <div class="px-4 py-3 rounded-xl border border-rose-200 bg-rose-50 text-xs text-rose-700" role="alert">
             @_error
         </div>
     }
 
-    <form @onsubmit="HandleRegisterAsync" @onsubmit:preventDefault class="space-y-3.5">
+    <form data-momentum-auth-form="true"
+          novalidate
+          @onsubmit="HandleRegisterAsync"
+          @onsubmit:preventDefault
+          class="space-y-3.5">
         <div>
             <label for="reg-name" class="block text-xs font-medium text-[#555555] mb-1.5">Full Name</label>
             <input id="reg-name"
@@ -49,6 +54,7 @@
                    required
                    autocomplete="name"
                    @bind="_fullName"
+                   @bind:event="oninput"
                    placeholder="Your full name"
                    class="w-full px-4 py-2.5 rounded-xl border border-[#CFD5C8] text-sm focus:outline-none focus:border-[#485C11] focus:ring-2 focus:ring-[#DFECC6] transition-all" />
         </div>
@@ -60,6 +66,7 @@
                    required
                    autocomplete="email"
                    @bind="_email"
+                   @bind:event="oninput"
                    placeholder="you@example.com"
                    class="w-full px-4 py-2.5 rounded-xl border border-[#CFD5C8] text-sm focus:outline-none focus:border-[#485C11] focus:ring-2 focus:ring-[#DFECC6] transition-all" />
         </div>
@@ -67,36 +74,47 @@
         <div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                    <div class="flex items-center justify-between mb-1.5">
-                        <label for="reg-password" class="block text-xs font-medium text-[#555555]">Password</label>
+                    <label for="reg-password" class="block text-xs font-medium text-[#555555] mb-1.5">Password</label>
+                    <div class="relative">
+                        <input id="reg-password"
+                               type="@(_showPassword ? "text" : "password")"
+                               required
+                               minlength="6"
+                               autocomplete="new-password"
+                               @bind="_password"
+                               @bind:event="oninput"
+                               placeholder="6+ chars"
+                               class="w-full px-4 pr-15 py-2.5 rounded-xl border border-[#CFD5C8] text-sm focus:outline-none focus:border-[#485C11] focus:ring-2 focus:ring-[#DFECC6] transition-all" />
                         <button type="button"
-                                @onclick="() => _showPassword = !_showPassword"
-                                class="text-[11px] font-medium text-[#6F6F6F] hover:text-black cursor-pointer">
+                                aria-pressed="@_showPassword"
+                                aria-label="@(_showPassword ? "Hide password" : "Show password")"
+                                @onclick="TogglePasswordVisibility"
+                                class="absolute right-2 top-1/2 -translate-y-1/2 px-2 py-1 rounded-lg bg-[#F4F6F0] hover:bg-[#DFECC6] text-[11px] font-semibold text-[#1E2606] transition-colors cursor-pointer">
                             @(_showPassword ? "Hide" : "Show")
                         </button>
                     </div>
-                    <input id="reg-password"
-                           type="@(_showPassword ? "text" : "password")"
-                           required
-                           minlength="6"
-                           autocomplete="new-password"
-                           @bind="_password"
-                           @bind:event="oninput"
-                           placeholder="6+ characters"
-                           class="w-full px-4 py-2.5 rounded-xl border border-[#CFD5C8] text-sm focus:outline-none focus:border-[#485C11] focus:ring-2 focus:ring-[#DFECC6] transition-all" />
                 </div>
 
                 <div>
                     <label for="reg-confirm" class="block text-xs font-medium text-[#555555] mb-1.5">Confirm Password</label>
-                    <input id="reg-confirm"
-                           type="@(_showPassword ? "text" : "password")"
-                           required
-                           minlength="6"
-                           autocomplete="new-password"
-                           @bind="_confirmPassword"
-                           @bind:event="oninput"
-                           placeholder="Re-enter password"
-                           class="w-full px-4 py-2.5 rounded-xl border border-[#CFD5C8] text-sm focus:outline-none focus:border-[#485C11] focus:ring-2 focus:ring-[#DFECC6] transition-all" />
+                    <div class="relative">
+                        <input id="reg-confirm"
+                               type="@(_showConfirmPassword ? "text" : "password")"
+                               required
+                               minlength="6"
+                               autocomplete="new-password"
+                               @bind="_confirmPassword"
+                               @bind:event="oninput"
+                               placeholder="Repeat"
+                               class="w-full px-4 pr-15 py-2.5 rounded-xl border border-[#CFD5C8] text-sm focus:outline-none focus:border-[#485C11] focus:ring-2 focus:ring-[#DFECC6] transition-all" />
+                        <button type="button"
+                                aria-pressed="@_showConfirmPassword"
+                                aria-label="@(_showConfirmPassword ? "Hide confirm password" : "Show confirm password")"
+                                @onclick="ToggleConfirmPasswordVisibility"
+                                class="absolute right-2 top-1/2 -translate-y-1/2 px-2 py-1 rounded-lg bg-[#F4F6F0] hover:bg-[#DFECC6] text-[11px] font-semibold text-[#1E2606] transition-colors cursor-pointer">
+                            @(_showConfirmPassword ? "Hide" : "Show")
+                        </button>
+                    </div>
                 </div>
             </div>
 
@@ -132,6 +150,17 @@
     </div>
 </div>
 
+<AuthFeedbackModal IsOpen="@_modalOpen"
+                   IsSuccess="@_modalSuccess"
+                   BadgeText="@_modalBadge"
+                   Title="@_modalTitle"
+                   Message="@_modalMessage"
+                   PrimaryActionText="@_modalPrimaryText"
+                   OnPrimaryAction="HandleModalPrimaryActionAsync"
+                   SecondaryActionText="@_modalSecondaryText"
+                   SecondaryActionHref="@_modalSecondaryHref"
+                   OnDismiss="CloseModal" />
+
 @code {
     [SupplyParameterFromQuery(Name = "returnUrl")]
     public string? ReturnUrl { get; set; }
@@ -143,8 +172,21 @@
     private string _confirmPassword = string.Empty;
     private int _dailyGoalMinutes = 120;
     private bool _showPassword;
+    private bool _showConfirmPassword;
     private string? _error;
     private bool _submitting;
+    private bool _navigating;
+
+    private bool _modalOpen;
+    private bool _modalSuccess;
+    private string _modalBadge = string.Empty;
+    private string _modalTitle = string.Empty;
+    private string _modalMessage = string.Empty;
+    private string _modalPrimaryText = "Continue";
+    private string? _modalSecondaryText;
+    private string? _modalSecondaryHref;
+
+    private readonly CancellationTokenSource _disposeCts = new();
 
     private string SafeDestination =>
         !string.IsNullOrWhiteSpace(ReturnUrl) && ReturnUrl.StartsWith('/') && !ReturnUrl.StartsWith("//")
@@ -173,41 +215,203 @@
         }
     }
 
+    private void TogglePasswordVisibility()
+    {
+        _showPassword = !_showPassword;
+    }
+
+    private void ToggleConfirmPasswordVisibility()
+    {
+        _showConfirmPassword = !_showConfirmPassword;
+    }
+
     private async Task HandleRegisterAsync()
     {
+        if (_submitting) return;
+
         _error = null;
+
+        if (string.IsNullOrWhiteSpace(_fullName))
+        {
+            _error = "Please enter your full name so we can personalize your workspace.";
+            ShowModal(
+                isSuccess: false,
+                badge: "Check your details",
+                title: "Enter your name.",
+                message: _error,
+                primaryText: "Fix details");
+            return;
+        }
+
+        var trimmedEmail = _email.Trim();
+        if (string.IsNullOrWhiteSpace(trimmedEmail) || !trimmedEmail.Contains('@') || !trimmedEmail.Contains('.'))
+        {
+            _error = "Please enter a valid email address (for example, you@example.com).";
+            ShowModal(
+                isSuccess: false,
+                badge: "Check your details",
+                title: "Enter a valid email.",
+                message: _error,
+                primaryText: "Fix details");
+            return;
+        }
+
+        if (string.IsNullOrEmpty(_password) || _password.Length < 6)
+        {
+            _error = "Your password needs at least 6 characters to keep your account secure.";
+            ShowModal(
+                isSuccess: false,
+                badge: "Check your details",
+                title: "Password is too short.",
+                message: _error,
+                primaryText: "Fix details");
+            return;
+        }
 
         if (_password != _confirmPassword)
         {
-            _error = "Passwords do not match.";
+            _error = "The confirmation password does not match the password above. Use Show on either field to compare them.";
+            ShowModal(
+                isSuccess: false,
+                badge: "Check your details",
+                title: "Passwords do not match.",
+                message: _error,
+                primaryText: "Fix details");
             return;
         }
 
         _submitting = true;
 
-        var res = await JS.InvokeAsync<AuthResult>("momentum.submitAuth", "/api/auth/register", new
+        try
         {
-            fullName = _fullName,
-            email = _email,
-            password = _password,
-            dailyGoalMinutes = _dailyGoalMinutes
-        });
+            var res = await JS.InvokeAsync<AuthResult>("momentum.submitAuth", "/api/auth/register", new
+            {
+                fullName = _fullName.Trim(),
+                email = trimmedEmail,
+                password = _password,
+                dailyGoalMinutes = _dailyGoalMinutes
+            });
 
-        if (res.Ok)
+            if (res.Ok)
+            {
+                ShowModal(
+                    isSuccess: true,
+                    badge: "Account created",
+                    title: "Account created.",
+                    message: $"Welcome, {_fullName.Trim()}. Your workspace is ready and we are signing you in now.",
+                    primaryText: "Open workspace");
+                await InvokeAsync(StateHasChanged);
+
+                try
+                {
+                    await Task.Delay(1100, _disposeCts.Token);
+                }
+                catch (TaskCanceledException)
+                {
+                    return;
+                }
+
+                await NavigateToWorkspaceAsync();
+                return;
+            }
+
+            _error = string.IsNullOrWhiteSpace(res.Error) ? "Could not create account." : res.Error;
+            _submitting = false;
+
+            var alreadyExists = _error.Contains("already exists", StringComparison.OrdinalIgnoreCase);
+            ShowModal(
+                isSuccess: false,
+                badge: "Sign up failed",
+                title: "Could not create account.",
+                message: _error,
+                primaryText: "Try again",
+                secondaryText: alreadyExists ? "Log in instead" : null,
+                secondaryHref: alreadyExists ? LoginHref : null);
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or InvalidOperationException or JSException)
         {
-            await JS.InvokeVoidAsync("momentum.navigateHard", SafeDestination);
+            _error = "Could not reach the registration endpoint. Please refresh the page and try again.";
+            _submitting = false;
+            ShowModal(
+                isSuccess: false,
+                badge: "Connection error",
+                title: "Sign up interrupted.",
+                message: _error,
+                primaryText: "Try again");
+        }
+    }
+
+    private async Task HandleModalPrimaryActionAsync()
+    {
+        if (_modalSuccess)
+        {
+            await NavigateToWorkspaceAsync();
             return;
         }
 
-        _error = res.Error ?? "Could not create account.";
-        _submitting = false;
+        CloseModal();
+    }
+
+    private async Task NavigateToWorkspaceAsync()
+    {
+        if (_navigating) return;
+        _navigating = true;
+
+        try
+        {
+            await JS.InvokeVoidAsync("momentum.navigateHard", SafeDestination);
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or InvalidOperationException) { }
     }
 
     private async Task HandleSignOutAsync()
     {
         _submitting = true;
-        await JS.InvokeVoidAsync("momentum.submitAuth", "/api/auth/logout", new { });
-        await JS.InvokeVoidAsync("momentum.navigateHard", "/register");
+        try
+        {
+            await JS.InvokeVoidAsync("momentum.submitAuth", "/api/auth/logout", new { });
+            await JS.InvokeVoidAsync("momentum.navigateHard", "/register");
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or InvalidOperationException or JSException)
+        {
+            _submitting = false;
+            ShowModal(
+                isSuccess: false,
+                badge: "Sign out failed",
+                title: "Could not sign out.",
+                message: "Your browser could not reach the sign-out endpoint. Please refresh and try again.",
+                primaryText: "OK");
+        }
+    }
+
+    private void ShowModal(
+        bool isSuccess,
+        string badge,
+        string title,
+        string message,
+        string primaryText,
+        string? secondaryText = null,
+        string? secondaryHref = null)
+    {
+        _modalSuccess = isSuccess;
+        _modalBadge = badge;
+        _modalTitle = title;
+        _modalMessage = message;
+        _modalPrimaryText = primaryText;
+        _modalSecondaryText = secondaryText;
+        _modalSecondaryHref = secondaryHref;
+        _modalOpen = true;
+    }
+
+    private void CloseModal()
+    {
+        _modalOpen = false;
+    }
+
+    public void Dispose()
+    {
+        _disposeCts.Cancel();
+        _disposeCts.Dispose();
     }
 
     private sealed class AuthResult

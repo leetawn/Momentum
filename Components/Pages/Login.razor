@@ -1,5 +1,6 @@
 @page "/login"
 @layout AuthLayout
+@implements IDisposable
 @inject IJSRuntime JS
 @inject CurrentUserService CurrentUser
 
@@ -35,12 +36,16 @@
 
     @if (!string.IsNullOrEmpty(_error))
     {
-        <div class="px-4 py-3 rounded-xl border border-rose-200 bg-rose-50 text-xs text-rose-700">
+        <div class="px-4 py-3 rounded-xl border border-rose-200 bg-rose-50 text-xs text-rose-700" role="alert">
             @_error
         </div>
     }
 
-    <form @onsubmit="HandleLoginAsync" @onsubmit:preventDefault class="space-y-3.5">
+    <form data-momentum-auth-form="true"
+          novalidate
+          @onsubmit="HandleLoginAsync"
+          @onsubmit:preventDefault
+          class="space-y-3.5">
         <div>
             <label for="login-email" class="block text-xs font-medium text-[#555555] mb-1.5">Email</label>
             <input id="login-email"
@@ -48,26 +53,30 @@
                    required
                    autocomplete="email"
                    @bind="_email"
+                   @bind:event="oninput"
                    placeholder="you@example.com"
                    class="w-full px-4 py-2.5 rounded-xl border border-[#CFD5C8] text-sm focus:outline-none focus:border-[#485C11] focus:ring-2 focus:ring-[#DFECC6] transition-all" />
         </div>
 
         <div>
-            <div class="flex items-center justify-between mb-1.5">
-                <label for="login-password" class="block text-xs font-medium text-[#555555]">Password</label>
+            <label for="login-password" class="block text-xs font-medium text-[#555555] mb-1.5">Password</label>
+            <div class="relative">
+                <input id="login-password"
+                       type="@(_showPassword ? "text" : "password")"
+                       required
+                       autocomplete="current-password"
+                       @bind="_password"
+                       @bind:event="oninput"
+                       placeholder="Enter your password"
+                       class="w-full px-4 pr-16 py-2.5 rounded-xl border border-[#CFD5C8] text-sm focus:outline-none focus:border-[#485C11] focus:ring-2 focus:ring-[#DFECC6] transition-all" />
                 <button type="button"
-                        @onclick="() => _showPassword = !_showPassword"
-                        class="text-[11px] font-medium text-[#6F6F6F] hover:text-black cursor-pointer">
+                        aria-pressed="@_showPassword"
+                        aria-label="@(_showPassword ? "Hide password" : "Show password")"
+                        @onclick="TogglePasswordVisibility"
+                        class="absolute right-2.5 top-1/2 -translate-y-1/2 px-2.5 py-1 rounded-lg bg-[#F4F6F0] hover:bg-[#DFECC6] text-[11px] font-semibold text-[#1E2606] transition-colors cursor-pointer">
                     @(_showPassword ? "Hide" : "Show")
                 </button>
             </div>
-            <input id="login-password"
-                   type="@(_showPassword ? "text" : "password")"
-                   required
-                   autocomplete="current-password"
-                   @bind="_password"
-                   placeholder="Enter your password"
-                   class="w-full px-4 py-2.5 rounded-xl border border-[#CFD5C8] text-sm focus:outline-none focus:border-[#485C11] focus:ring-2 focus:ring-[#DFECC6] transition-all" />
         </div>
 
         <label for="login-remember" class="inline-flex items-center gap-2 text-xs text-[#555555] cursor-pointer select-none">
@@ -94,6 +103,17 @@
     </div>
 </div>
 
+<AuthFeedbackModal IsOpen="@_modalOpen"
+                   IsSuccess="@_modalSuccess"
+                   BadgeText="@_modalBadge"
+                   Title="@_modalTitle"
+                   Message="@_modalMessage"
+                   PrimaryActionText="@_modalPrimaryText"
+                   OnPrimaryAction="HandleModalPrimaryActionAsync"
+                   SecondaryActionText="@_modalSecondaryText"
+                   SecondaryActionHref="@_modalSecondaryHref"
+                   OnDismiss="CloseModal" />
+
 @code {
     [SupplyParameterFromQuery(Name = "returnUrl")]
     public string? ReturnUrl { get; set; }
@@ -105,6 +125,18 @@
     private bool _showPassword;
     private string? _error;
     private bool _submitting;
+    private bool _navigating;
+
+    private bool _modalOpen;
+    private bool _modalSuccess;
+    private string _modalBadge = string.Empty;
+    private string _modalTitle = string.Empty;
+    private string _modalMessage = string.Empty;
+    private string _modalPrimaryText = "Continue";
+    private string? _modalSecondaryText;
+    private string? _modalSecondaryHref;
+
+    private readonly CancellationTokenSource _disposeCts = new();
 
     private string SafeDestination =>
         !string.IsNullOrWhiteSpace(ReturnUrl) && ReturnUrl.StartsWith('/') && !ReturnUrl.StartsWith("//")
@@ -133,33 +165,168 @@
         }
     }
 
+    private void TogglePasswordVisibility()
+    {
+        _showPassword = !_showPassword;
+    }
+
     private async Task HandleLoginAsync()
     {
+        if (_submitting) return;
+
         _error = null;
-        _submitting = true;
 
-        var res = await JS.InvokeAsync<AuthResult>("momentum.submitAuth", "/api/auth/login", new
+        if (string.IsNullOrWhiteSpace(_email) || string.IsNullOrWhiteSpace(_password))
         {
-            email = _email,
-            password = _password,
-            rememberMe = _rememberMe
-        });
-
-        if (res.Ok)
-        {
-            await JS.InvokeVoidAsync("momentum.navigateHard", SafeDestination);
+            _error = "Please enter both your email address and password to log in.";
+            ShowModal(
+                isSuccess: false,
+                badge: "Missing details",
+                title: "Enter your credentials.",
+                message: _error,
+                primaryText: "Back to form");
             return;
         }
 
-        _error = res.Error ?? "Log in failed.";
-        _submitting = false;
+        _submitting = true;
+
+        try
+        {
+            var res = await JS.InvokeAsync<AuthResult>("momentum.submitAuth", "/api/auth/login", new
+            {
+                email = _email.Trim(),
+                password = _password,
+                rememberMe = _rememberMe
+            });
+
+            if (res.Ok)
+            {
+                ShowModal(
+                    isSuccess: true,
+                    badge: "Signed in",
+                    title: "Welcome back.",
+                    message: "You are signed in. Opening your Momentum workspace now.",
+                    primaryText: "Open workspace");
+                await InvokeAsync(StateHasChanged);
+
+                try
+                {
+                    await Task.Delay(900, _disposeCts.Token);
+                }
+                catch (TaskCanceledException)
+                {
+                    return;
+                }
+
+                await NavigateToWorkspaceAsync();
+                return;
+            }
+
+            _error = string.IsNullOrWhiteSpace(res.Error) ? "Log in failed." : res.Error;
+            _submitting = false;
+            ShowModal(
+                isSuccess: false,
+                badge: "Sign in failed",
+                title: "Could not log in.",
+                message: BuildLoginFailureMessage(_error),
+                primaryText: "Try again",
+                secondaryText: "Create an account",
+                secondaryHref: RegisterHref);
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or InvalidOperationException or JSException)
+        {
+            _error = "Could not reach the authentication endpoint. Please refresh the page and try again.";
+            _submitting = false;
+            ShowModal(
+                isSuccess: false,
+                badge: "Connection error",
+                title: "Sign in interrupted.",
+                message: _error,
+                primaryText: "Try again");
+        }
+    }
+
+    private async Task HandleModalPrimaryActionAsync()
+    {
+        if (_modalSuccess)
+        {
+            await NavigateToWorkspaceAsync();
+            return;
+        }
+
+        CloseModal();
+    }
+
+    private async Task NavigateToWorkspaceAsync()
+    {
+        if (_navigating) return;
+        _navigating = true;
+
+        try
+        {
+            await JS.InvokeVoidAsync("momentum.navigateHard", SafeDestination);
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or InvalidOperationException) { }
     }
 
     private async Task HandleSignOutAsync()
     {
         _submitting = true;
-        await JS.InvokeVoidAsync("momentum.submitAuth", "/api/auth/logout", new { });
-        await JS.InvokeVoidAsync("momentum.navigateHard", "/login");
+        try
+        {
+            await JS.InvokeVoidAsync("momentum.submitAuth", "/api/auth/logout", new { });
+            await JS.InvokeVoidAsync("momentum.navigateHard", "/login");
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or InvalidOperationException or JSException)
+        {
+            _submitting = false;
+            ShowModal(
+                isSuccess: false,
+                badge: "Sign out failed",
+                title: "Could not sign out.",
+                message: "Your browser could not reach the sign-out endpoint. Please refresh and try again.",
+                primaryText: "OK");
+        }
+    }
+
+    private void ShowModal(
+        bool isSuccess,
+        string badge,
+        string title,
+        string message,
+        string primaryText,
+        string? secondaryText = null,
+        string? secondaryHref = null)
+    {
+        _modalSuccess = isSuccess;
+        _modalBadge = badge;
+        _modalTitle = title;
+        _modalMessage = message;
+        _modalPrimaryText = primaryText;
+        _modalSecondaryText = secondaryText;
+        _modalSecondaryHref = secondaryHref;
+        _modalOpen = true;
+    }
+
+    private void CloseModal()
+    {
+        _modalOpen = false;
+    }
+
+    private static string BuildLoginFailureMessage(string error)
+    {
+        if (error.Contains("Invalid email or password", StringComparison.OrdinalIgnoreCase))
+        {
+            return "That email and password did not match an account on Momentum. Check for typos or create a new account below.";
+        }
+
+        return error;
+    }
+
+    public void Dispose()
+    {
+        _disposeCts.Cancel();
+        _disposeCts.Dispose();
     }
 
     private sealed class AuthResult

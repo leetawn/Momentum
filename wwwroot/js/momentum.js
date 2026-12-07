@@ -274,3 +274,11 @@ window.momentum = {
         window.location.assign(url);
     }
 };
+
+(function () {
+    document.addEventListener('submit', function (e) {
+        if (e.target && e.target.matches && e.target.matches('form[data-momentum-auth-form]')) {
+            e.preventDefault();
+        }
+    }, true);
+})();

@@ -12,7 +12,7 @@ COPY Momentum.csproj package.json package-lock.json ./
 RUN dotnet restore Momentum.csproj && npm ci
 
 COPY . .
-RUN dotnet publish Momentum.csproj -c Release -o /app/publish --no-restore
+RUN dotnet publish Momentum.csproj -c Release -o /app/publish
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 WORKDIR /app
