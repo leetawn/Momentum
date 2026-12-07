@@ -32,66 +32,29 @@
             <div class="rounded-[24px] bg-[#F6F8F3] p-7 sm:p-9 space-y-5">
                 <div>
                     <h2 class="font-serif text-2xl sm:text-3xl text-black">Add your first task to get started.</h2>
-                    <p class="text-xs sm:text-sm text-[#6F6F6F] mt-1.5 max-w-xl">
-                        Tag what needs your attention with an energy level and time estimate. Momentum will immediately match work to how you feel.
+                    <p class="text-xs sm:text-sm text-[#555555] mt-1.5 max-w-xl leading-relaxed">
+                        Use the <span class="font-semibold text-[#485C11]">+ New task</span> button at the top right to tag what needs your attention with an energy level and time estimate. Momentum will immediately match work to how you feel.
                     </p>
                 </div>
 
-                <form @onsubmit="CreateFirstTaskAsync" @onsubmit:preventDefault class="space-y-4">
-                    <div>
-                        <input type="text"
-                               maxlength="160"
-                               @bind="_firstTaskTitle"
-                               @bind:event="oninput"
-                               placeholder="e.g., Draft project outline"
-                               class="w-full px-4 py-3 rounded-xl bg-white border border-[#CFD5C8] text-sm text-[#111111] placeholder:text-[#8E8E8E] focus:outline-none focus:border-[#485C11] focus:ring-2 focus:ring-[#DFECC6] transition-all" />
-                        @if (!string.IsNullOrEmpty(_firstTaskValidation))
-                        {
-                            <p class="text-xs text-rose-600 mt-1.5">@_firstTaskValidation</p>
-                        }
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1">
+                    <div class="rounded-2xl bg-white border border-[#E4E7DE] p-4">
+                        <span class="text-xs font-semibold text-[#485C11] tabular-nums">01</span>
+                        <p class="text-xs text-[#111111] mt-1.5 leading-relaxed">Create a task with its energy level and duration.</p>
                     </div>
-
-                    <div class="flex flex-wrap items-center justify-between gap-4">
-                        <div class="flex flex-wrap items-center gap-3">
-                            <div class="inline-flex items-center gap-1 p-1 rounded-full bg-white border border-[#E4E7DE]" role="group" aria-label="Task energy level">
-                                @foreach (var level in Enum.GetValues<EnergyLevel>())
-                                {
-                                    var selected = _firstTaskEnergy == level;
-                                    <button type="button"
-                                            @onclick="() => _firstTaskEnergy = level"
-                                            class="px-3 py-1 rounded-full text-xs font-medium transition-colors cursor-pointer @(selected ? "bg-[#485C11] text-white" : "text-[#555555] hover:text-black")">
-                                        @level
-                                    </button>
-                                }
-                            </div>
-
-                            <div class="inline-flex items-center gap-1 p-1 rounded-full bg-white border border-[#E4E7DE]" role="group" aria-label="Estimated duration">
-                                @foreach (var mins in new[] { 15, 30, 45, 60 })
-                                {
-                                    var selected = _firstTaskMinutes == mins;
-                                    <button type="button"
-                                            @onclick="() => _firstTaskMinutes = mins"
-                                            class="px-3 py-1 rounded-full text-xs tabular-nums font-medium transition-colors cursor-pointer @(selected ? "bg-[#DFECC6] text-[#1E2606] font-semibold" : "text-[#555555] hover:text-black")">
-                                        @(mins)m
-                                    </button>
-                                }
-                            </div>
-                        </div>
-
-                        <div class="flex items-center gap-4">
-                            <button type="button"
-                                    @onclick="() => UiState.OpenNewTaskDrawer()"
-                                    class="text-xs font-medium text-[#555555] hover:text-black cursor-pointer">
-                                Open detailed editor
-                            </button>
-                            <button type="submit"
-                                    disabled="@_isCreatingFirstTask"
-                                    class="px-6 py-2.5 rounded-full bg-[#485C11] hover:bg-[#3A4B0D] text-white text-sm font-semibold transition-colors cursor-pointer disabled:opacity-50">
-                                @(_isCreatingFirstTask ? "Adding..." : "Add task")
-                            </button>
-                        </div>
+                    <div class="rounded-2xl bg-white border border-[#E4E7DE] p-4">
+                        <span class="text-xs font-semibold text-[#485C11] tabular-nums">02</span>
+                        <p class="text-xs text-[#111111] mt-1.5 leading-relaxed">Check in with how you feel and how much time you have.</p>
                     </div>
-                </form>
+                    <div class="rounded-2xl bg-white border border-[#E4E7DE] p-4">
+                        <span class="text-xs font-semibold text-[#485C11] tabular-nums">03</span>
+                        <p class="text-xs text-[#111111] mt-1.5 leading-relaxed">Start the recommended focus block from this dashboard.</p>
+                    </div>
+                </div>
+
+                <p class="text-[11px] text-[#6F6F6F]">
+                    Tip: press <kbd class="px-1.5 py-0.5 rounded-md border border-[#CFD5C8] bg-white text-[10px] font-semibold text-[#555555] font-sans">Ctrl K</kbd> anytime to search or jump.
+                </p>
             </div>
         </section>
     }
@@ -104,7 +67,6 @@
         <RecommendationPanel Recommendations="_recommendations"
                              Playlist="_playlist"
                              TotalTaskCount="_tasks.Count"
-                             OnAddTask="() => UiState.OpenNewTaskDrawer()"
                              OnStartFocus="StartFocusForTask"
                              OnStartPlaylist="StartPlaylist"
                              OnInspectTask="InspectTask"
@@ -149,12 +111,7 @@
     private PlaylistPlan _playlist = new();
     private AppUser? _currentUser;
     private bool _loaded;
-    private bool _isCreatingFirstTask;
-    private string? _firstTaskValidation;
     private string? _errorMessage;
-    private string _firstTaskTitle = string.Empty;
-    private EnergyLevel _firstTaskEnergy = EnergyLevel.Medium;
-    private int _firstTaskMinutes = 30;
     private UserCheckIn _checkIn => UiState.CurrentCheckIn;
 
     private int ActiveCount => _tasks.Count(t => !t.IsCompleted);
@@ -203,54 +160,6 @@
         finally
         {
             _loaded = true;
-        }
-    }
-
-    private async Task CreateFirstTaskAsync()
-    {
-        _firstTaskValidation = null;
-        _errorMessage = null;
-
-        var title = _firstTaskTitle.Trim();
-        if (string.IsNullOrWhiteSpace(title))
-        {
-            _firstTaskValidation = "Please enter a task title first.";
-            return;
-        }
-
-        if (title.Length > 160)
-        {
-            _firstTaskValidation = "Task title must be 160 characters or fewer.";
-            return;
-        }
-
-        _isCreatingFirstTask = true;
-        try
-        {
-            var effort = _firstTaskEnergy switch
-            {
-                EnergyLevel.High => MentalEffort.Deep,
-                EnergyLevel.Low => MentalEffort.Light,
-                _ => MentalEffort.Moderate
-            };
-
-            await Repository.AddTaskAsync(new TaskItem
-            {
-                Title = title,
-                EnergyLevel = _firstTaskEnergy,
-                EstimatedMinutes = _firstTaskMinutes,
-                MentalEffort = effort
-            });
-
-            _firstTaskTitle = string.Empty;
-        }
-        catch
-        {
-            _errorMessage = "Could not save your task right now. Please try again.";
-        }
-        finally
-        {
-            _isCreatingFirstTask = false;
         }
     }
 

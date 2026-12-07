@@ -91,7 +91,7 @@
                         }
                         <input type="number" min="5" max="240" step="5"
                                @bind="_draft.EstimatedMinutes"
-                               class="w-16 px-2.5 py-1 rounded-full border border-[#DCDCDC] text-xs tabular-nums text-center focus:outline-none focus:border-[#485C11]" />
+                               class="w-16 px-2.5 py-1 rounded-xl mm-field text-xs tabular-nums text-center" />
                     </div>
                     @if (!string.IsNullOrEmpty(_durationValidation))
                     {
@@ -104,7 +104,7 @@
                     <div>
                         <label class="block text-xs font-medium text-[#6F6F6F] mb-1.5">Category</label>
                         <select @bind="_draft.Category"
-                                class="w-full px-3 py-2 rounded-xl border border-[#DCDCDC] text-xs text-[#111111] bg-white focus:outline-none focus:border-[#485C11]">
+                                class="mm-select mm-select-block">
                             @foreach (var cat in Enum.GetValues<TaskCategory>())
                             {
                                 <option value="@cat">@cat</option>
@@ -116,7 +116,7 @@
                         <label class="block text-xs font-medium text-[#6F6F6F] mb-1.5">Due date</label>
                         <input type="date"
                                @bind="_draft.DueDate"
-                               class="w-full px-3 py-2 rounded-xl border border-[#DCDCDC] text-xs text-[#111111] bg-white focus:outline-none focus:border-[#485C11]" />
+                               class="w-full px-3 py-2 rounded-xl mm-field text-xs text-[#111111]" />
                     </div>
                 </div>
 
@@ -134,7 +134,7 @@
                         </div>
                         <button type="button"
                                 @onclick="SuggestSteps"
-                                class="text-xs font-medium text-[#485C11] hover:underline cursor-pointer">
+                                class="mm-btn-secondary">
                             Suggest steps
                         </button>
                     </div>
@@ -162,7 +162,8 @@
                                     </button>
                                     <button type="button"
                                             @onclick="() => RemoveSubtask(step.Id)"
-                                            class="text-[#8E8E8E] hover:text-rose-600 text-xs px-1 cursor-pointer"
+                                            class="mm-icon-btn"
+                                            aria-label="Remove step"
                                             title="Remove step">
                                         &times;
                                     </button>
@@ -212,7 +213,7 @@
                     <button type="button"
                             disabled="@(_isSaving || _isDeleting)"
                             @onclick="Close"
-                            class="px-3 py-2 text-xs font-medium text-[#6F6F6F] hover:text-black cursor-pointer disabled:opacity-50">
+                            class="mm-btn-secondary">
                         Cancel
                     </button>
                     <button type="button"

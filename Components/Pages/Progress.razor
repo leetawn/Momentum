@@ -17,7 +17,7 @@
         {
             <button type="button"
                     @onclick="ExportCsvAsync"
-                    class="px-4 py-2 rounded-full border border-[#DCDCDC] hover:border-[#485C11] text-xs font-medium text-[#111111] transition-colors cursor-pointer self-start sm:self-auto">
+                    class="mm-btn-secondary self-start sm:self-auto">
                 Export CSV
             </button>
         }
@@ -34,8 +34,7 @@
         <DailyProgressChart Tasks="_tasks"
                             Sessions="_todaySessions"
                             RecentSessions="_recentSessions"
-                            DailyGoalMinutes="Repository.DailyGoalMinutes"
-                            OnDailyGoalChanged="HandleGoalChangedAsync" />
+                            DailyGoalMinutes="Repository.DailyGoalMinutes" />
 
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-10 border-t border-[#E9E9E9] pt-8">
             <!-- Completed Today -->
@@ -167,19 +166,6 @@
         finally
         {
             _isLoading = false;
-        }
-    }
-
-    private async Task HandleGoalChangedAsync(int newGoal)
-    {
-        try
-        {
-            _errorMessage = null;
-            await Repository.SetDailyGoalMinutesAsync(newGoal);
-        }
-        catch
-        {
-            _errorMessage = "Could not save your daily goal.";
         }
     }
 

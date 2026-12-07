@@ -45,12 +45,6 @@
                        aria-label="Ambient volume"
                        class="w-16 accent-[#485C11] cursor-pointer" />
             }
-
-            <button type="button"
-                    @onclick="() => AudioService.OpenDefaultOrMatch(TimerService.SessionEnergy)"
-                    class="px-3 py-1.5 rounded-full text-[11px] font-medium transition-colors cursor-pointer @(AudioService.IsPlayerOpen ? "bg-[#DFECC6] text-[#1E2606]" : "bg-white text-[#555555] hover:bg-[#E8EDE0]")">
-                @(AudioService.IsPlayerOpen ? "Spotify on" : "Spotify")
-            </button>
         </div>
     </div>
 
@@ -128,10 +122,10 @@
             @(TimerService.IsRunning ? "Pause" : TimerService.RemainingSeconds < TimerService.TotalSeconds && !TimerService.IsCompletedState ? "Resume session" : "Start session")
         </button>
 
-        <div class="flex items-center justify-center gap-5 text-xs text-[#6F6F6F]">
+        <div class="flex flex-wrap items-center justify-center gap-2.5">
             <button type="button"
                     @onclick="TimerService.Reset"
-                    class="hover:text-black transition-colors cursor-pointer">
+                    class="mm-btn-secondary">
                 Reset
             </button>
             @if (!TimerService.IsBreakMode)
@@ -139,7 +133,7 @@
                 <button type="button"
                         disabled="@_isLogging"
                         @onclick="() => CompleteAsync(markTaskComplete: TimerService.ActiveTask is not null && !TimerService.ActiveTask.IsCompleted)"
-                        class="hover:text-[#485C11] font-medium transition-colors cursor-pointer disabled:opacity-50">
+                        class="mm-btn-secondary">
                     @(_isLogging ? "Logging..." : TimerService.ActiveTask is not null && !TimerService.ActiveTask.IsCompleted ? "Complete task" : "Log session")
                 </button>
             }
@@ -147,7 +141,7 @@
             {
                 <button type="button"
                         @onclick="() => TimerService.AdvanceQueue(autoStart: true)"
-                        class="text-[#485C11] font-medium hover:underline cursor-pointer">
+                        class="mm-btn-secondary">
                     Next up
                 </button>
             }

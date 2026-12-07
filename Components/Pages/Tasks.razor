@@ -21,7 +21,7 @@
         <div class="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
             <button type="button"
                     @onclick="() => _showBrainDump = !_showBrainDump"
-                    class="px-4 py-1.5 rounded-full text-xs font-medium transition-colors cursor-pointer @(_showBrainDump ? "bg-[#DFECC6] text-[#1E2606] font-semibold" : "bg-[#F4F6F0] text-[#555555] hover:text-black")">
+                    class="@(_showBrainDump ? "px-4 py-1.5 rounded-full text-xs font-semibold bg-[#DFECC6] text-[#1E2606] border border-[#485C11]/30 cursor-pointer" : "mm-btn-secondary")">
                 @(_showBrainDump ? "Close brain dump" : "Batch brain dump")
             </button>
 
@@ -57,7 +57,7 @@
             <textarea rows="4"
                       @bind="_brainDumpInput"
                       @bind:event="oninput"
-                      placeholder="Design database schema 60m high&#10;Review two open PRs 30m&#10;Reply to advisor email 15m low"
+                      placeholder="@BrainDumpPlaceholder"
                       class="w-full px-4 py-3 rounded-xl bg-white border border-[#CFD5C8] text-xs text-[#111111] placeholder:text-[#8E8E8E] focus:outline-none focus:border-[#485C11] focus:ring-2 focus:ring-[#DFECC6] leading-relaxed"></textarea>
 
             <div class="flex flex-wrap items-center justify-between gap-3">
@@ -83,16 +83,14 @@
                    @bind:event="oninput"
                    @onkeydown="HandleQuickAddKeyDown"
                    placeholder="Add a task and press Enter..."
-                   class="flex-1 px-4 py-2.5 rounded-full bg-white border border-[#E4E7DE] text-sm focus:outline-none focus:border-[#485C11]" />
+                   class="flex-1 px-4 py-2.5 rounded-full mm-field text-sm placeholder:text-[#8E8E8E]" />
             <div class="flex flex-wrap items-center gap-2">
-                <select @bind="_quickEnergy"
-                        class="px-3.5 py-2.5 rounded-full border border-[#E4E7DE] text-xs font-medium bg-white text-[#111111]">
-                    <option value="@EnergyLevel.Low">Low Energy</option>
-                    <option value="@EnergyLevel.Medium">Medium Energy</option>
-                    <option value="@EnergyLevel.High">High Energy</option>
+                <select @bind="_quickEnergy" aria-label="Energy level" class="mm-select">
+                    <option value="@EnergyLevel.Low">Low energy</option>
+                    <option value="@EnergyLevel.Medium">Medium energy</option>
+                    <option value="@EnergyLevel.High">High energy</option>
                 </select>
-                <select @bind="_quickMinutes"
-                        class="px-3.5 py-2.5 rounded-full border border-[#E4E7DE] text-xs tabular-nums font-medium bg-white text-[#111111]">
+                <select @bind="_quickMinutes" aria-label="Estimated minutes" class="mm-select tabular-nums">
                     <option value="10">10m</option>
                     <option value="15">15m</option>
                     <option value="25">25m</option>
@@ -101,11 +99,10 @@
                     <option value="60">60m</option>
                     <option value="90">90m</option>
                 </select>
-                <select @bind="_quickEffort"
-                        class="px-3.5 py-2.5 rounded-full border border-[#E4E7DE] text-xs font-medium bg-white text-[#111111]">
-                    <option value="@MentalEffort.Light">Light Effort</option>
-                    <option value="@MentalEffort.Moderate">Moderate Effort</option>
-                    <option value="@MentalEffort.Deep">Deep Effort</option>
+                <select @bind="_quickEffort" aria-label="Mental effort" class="mm-select">
+                    <option value="@MentalEffort.Light">Light effort</option>
+                    <option value="@MentalEffort.Moderate">Moderate effort</option>
+                    <option value="@MentalEffort.Deep">Deep effort</option>
                 </select>
                 <button type="button"
                         disabled="@_isAdding"
@@ -132,7 +129,7 @@
             <button type="button"
                     disabled="@_isRollingOverdue"
                     @onclick="RollOverdueToTodayAsync"
-                    class="px-4 py-1.5 rounded-full bg-white border border-[#DCD6C2] hover:border-[#485C11] text-xs font-semibold text-[#111111] transition-colors cursor-pointer disabled:opacity-50">
+                    class="mm-btn-secondary">
                 @(_isRollingOverdue ? "Moving..." : "Roll overdue to today")
             </button>
         </div>
@@ -145,7 +142,7 @@
                    @bind="_searchQuery"
                    @bind:event="oninput"
                    placeholder="Filter tasks..."
-                   class="w-full max-w-xs px-3.5 py-1.5 rounded-full border border-[#DCDCDC] text-xs focus:outline-none focus:border-[#485C11]" />
+                   class="w-full max-w-xs px-4 py-2 rounded-full mm-field text-xs placeholder:text-[#8E8E8E]" />
 
             <div class="flex items-center gap-1 bg-[#F4F6F0] p-1 rounded-full self-start md:self-auto">
                 @foreach (var status in new[] { "Active", "Completed", "All" })
@@ -211,8 +208,8 @@
             @if (HasActiveFilters)
             {
                 <button type="button" @onclick="ResetFilters"
-                        class="ml-auto text-xs font-medium text-[#485C11] hover:underline cursor-pointer">
-                    Clear
+                        class="ml-auto mm-btn-secondary">
+                    Clear filters
                 </button>
             }
         </div>
@@ -271,7 +268,7 @@
                                     (@groupTasks.Count / @FormatMinutes(totalMins))
                                 </span>
                             </div>
-                            <span class="text-xs text-[#6F6F6F]">@(isCollapsed ? "Show" : "Hide")</span>
+                            <span class="mm-btn-secondary">@(isCollapsed ? "Show" : "Hide")</span>
                         </button>
 
                         @if (!isCollapsed)
@@ -356,12 +353,6 @@
                         </div>
                         <div class="flex items-center gap-2">
                             <span class="text-xs tabular-nums text-[#6F6F6F]">@FormatMinutes(totalMins)</span>
-                            <button type="button"
-                                    @onclick="() => UiState.OpenNewTaskDrawer(level)"
-                                    class="w-6 h-6 rounded-full bg-white border border-[#E4E7DE] text-[#485C11] hover:bg-[#DFECC6] text-xs flex items-center justify-center cursor-pointer"
-                                    title="Add @level energy task">
-                                +
-                            </button>
                         </div>
                     </div>
 
@@ -455,6 +446,7 @@
     private bool _isImportingDump;
     private bool _isRollingOverdue;
     private string _brainDumpInput = string.Empty;
+    private const string BrainDumpPlaceholder = "Design database schema 60m high\nReview two open PRs 30m\nReply to advisor email 15m low";
     private string? _quickValidation;
     private string? _errorMessage;
 

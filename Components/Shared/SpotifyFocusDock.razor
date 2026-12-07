@@ -7,7 +7,7 @@
         <h2 class="font-serif text-lg text-black">Spotify focus dock</h2>
         <button type="button"
                 @onclick="() => _showAddForm = !_showAddForm"
-                class="text-xs font-medium text-[#485C11] hover:underline cursor-pointer">
+                class="mm-btn-secondary">
             @(_showAddForm ? "Close" : "+ Save link")
         </button>
     </div>
@@ -46,10 +46,11 @@
 
             <div class="flex items-center justify-between gap-2">
                 <select @bind="_newEnergy"
-                        class="px-3 py-1.5 rounded-full bg-white border border-[#E4E7DE] text-[11px] font-medium text-[#111111]">
-                    <option value="@EnergyLevel.Low">Low Energy</option>
-                    <option value="@EnergyLevel.Medium">Medium Energy</option>
-                    <option value="@EnergyLevel.High">High Energy</option>
+                        aria-label="Playlist energy level"
+                        class="mm-select">
+                    <option value="@EnergyLevel.Low">Low energy</option>
+                    <option value="@EnergyLevel.Medium">Medium energy</option>
+                    <option value="@EnergyLevel.High">High energy</option>
                 </select>
 
                 <button type="submit"
@@ -96,7 +97,8 @@
                     </button>
                     <button type="button"
                             @onclick="() => DeletePlaylistAsync(item.Id)"
-                            class="text-xs text-[#8E8E8E] hover:text-rose-600 px-1.5 cursor-pointer"
+                            class="mm-icon-btn"
+                            aria-label="Remove saved link"
                             title="Remove saved link">
                         &times;
                     </button>

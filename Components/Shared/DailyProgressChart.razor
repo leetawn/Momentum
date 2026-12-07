@@ -5,20 +5,14 @@
             <p class="text-xs text-[#6F6F6F] mt-0.5">@DateTime.Today.ToString("dddd, MMMM d")</p>
         </div>
 
-        <!-- Daily Goal Selector -->
-        <div class="flex items-center gap-2">
-            <span class="text-xs text-[#6F6F6F]">Daily goal</span>
-            <div class="inline-flex items-center gap-0.5 p-1 rounded-full bg-[#F4F6F0]">
-                @foreach (var goal in new[] { 60, 90, 120, 180 })
-                {
-                    var selected = DailyGoalMinutes == goal;
-                    <button type="button"
-                            @onclick="() => OnDailyGoalChanged.InvokeAsync(goal)"
-                            class="px-2.5 py-1 rounded-full text-[11px] tabular-nums font-medium transition-colors cursor-pointer @(selected ? "bg-white text-[#485C11] shadow-2xs font-semibold" : "text-[#6F6F6F] hover:text-black")">
-                        @(goal)m
-                    </button>
-                }
-            </div>
+        <!-- Daily Goal Summary (managed in Settings) -->
+        <div class="flex items-center gap-2.5">
+            <span class="text-xs text-[#6F6F6F]">
+                Daily goal: <span class="tabular-nums font-semibold text-[#111111]">@(DailyGoalMinutes)m</span>
+            </span>
+            <a href="/settings" class="mm-btn-secondary">
+                Change in Settings
+            </a>
         </div>
     </div>
 
@@ -179,7 +173,6 @@
     [Parameter, EditorRequired] public IReadOnlyList<FocusSession> Sessions { get; set; } = [];
     [Parameter] public IReadOnlyList<FocusSession> RecentSessions { get; set; } = [];
     [Parameter] public int DailyGoalMinutes { get; set; } = 120;
-    [Parameter] public EventCallback<int> OnDailyGoalChanged { get; set; }
 
     private int TotalTaskCount => Tasks.Count;
     private int CompletedTodayCount => Tasks.Count(t => t.IsCompleted && t.CompletedAt?.Date == DateTime.Today);

@@ -40,7 +40,7 @@
                         <a href="/settings" @onclick="() => _mobileNavOpen = false" class="text-xs font-medium text-[#111111] truncate">
                             @_currentUser.FullName
                         </a>
-                        <button type="button" @onclick="SignOutAsync" class="text-xs text-[#6F6F6F] hover:text-black cursor-pointer">
+                        <button type="button" @onclick="SignOutAsync" class="mm-btn-secondary">
                             Sign out
                         </button>
                     </div>
@@ -86,8 +86,8 @@
 
             @if (_currentUser is not null)
             {
-                <div class="pt-3 border-t border-[#E9E9E9] flex items-center justify-between gap-2 px-2">
-                    <a href="/settings" class="flex items-center gap-2.5 min-w-0 flex-1 group">
+                <div class="pt-3 border-t border-[#E9E9E9] space-y-3 px-2">
+                    <a href="/settings" class="flex items-center gap-2.5 min-w-0 group">
                         <div class="w-7 h-7 rounded-full bg-[#485C11] text-white text-[10px] font-semibold flex items-center justify-center shrink-0">
                             @_currentUser.Initials
                         </div>
@@ -99,12 +99,11 @@
 
                     <button type="button"
                             @onclick="SignOutAsync"
-                            title="Sign out"
-                            aria-label="Sign out"
-                            class="p-1.5 rounded-full text-[#6F6F6F] hover:text-black hover:bg-[#EDF1E5] transition-colors shrink-0 cursor-pointer">
-                        <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                            class="mm-btn-secondary w-full justify-center">
+                        <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
                         </svg>
+                        <span>Sign out</span>
                     </button>
                 </div>
             }
@@ -124,10 +123,22 @@
             <div class="flex items-center gap-2.5">
                 <button type="button"
                         @onclick="UiState.OpenCommandPalette"
-                        title="Quick jump (Ctrl+K)"
-                        aria-label="Quick jump"
-                        class="p-2 rounded-full text-[#6F6F6F] hover:text-black hover:bg-[#F6F8F3] transition-colors cursor-pointer">
-                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                        title="Search or jump (Ctrl+K)"
+                        aria-label="Search or jump to a page or task"
+                        class="hidden sm:inline-flex items-center gap-2.5 w-64 px-4 py-2 rounded-full border border-[#CFD5C8] bg-[#F6F8F3] hover:border-[#485C11] hover:bg-white text-xs text-[#555555] transition-colors cursor-pointer">
+                    <svg class="w-4 h-4 text-[#485C11] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    </svg>
+                    <span>Search or jump to...</span>
+                    <kbd class="ml-auto px-1.5 py-0.5 rounded-md border border-[#CFD5C8] bg-white text-[10px] font-semibold text-[#555555] font-sans">Ctrl K</kbd>
+                </button>
+
+                <button type="button"
+                        @onclick="UiState.OpenCommandPalette"
+                        title="Search or jump (Ctrl+K)"
+                        aria-label="Search or jump to a page or task"
+                        class="sm:hidden w-9 h-9 inline-flex items-center justify-center rounded-full border border-[#CFD5C8] bg-[#F6F8F3] text-[#485C11] hover:border-[#485C11] transition-colors cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                     </svg>
                 </button>

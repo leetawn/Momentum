@@ -255,7 +255,7 @@
 }
 
 .mm-page-enter {
-  animation: mm-page-in 300ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: mm-page-in 300ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
 .mm-stagger-1 {
@@ -271,11 +271,11 @@
 }
 
 .mm-auth-swap {
-  animation: mm-auth-swap 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: mm-auth-swap 220ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
 .mm-collapse-in {
-  animation: mm-collapse-in 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: mm-collapse-in 220ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
 .mm-float-up {
@@ -307,6 +307,106 @@
 .mm-card-lift:hover {
   translate: 0 -2px;
   box-shadow: 0 12px 28px rgba(24, 34, 10, 0.06);
+}
+
+/* Clear secondary actions, icon buttons, and custom dropdowns */
+.mm-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.375rem 0.875rem;
+  border-radius: 9999px;
+  border: 1px solid #CFD5C8;
+  background-color: #FFFFFF;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 600;
+  color: #1E2606;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.mm-btn-secondary:hover {
+  border-color: #485C11;
+  background-color: #F6F8F3;
+}
+
+.mm-btn-secondary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.mm-icon-btn {
+  width: 1.75rem;
+  height: 1.75rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  color: #555555;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.mm-icon-btn:hover {
+  background-color: #FFF1F2;
+  color: #E11D48;
+}
+
+.mm-select {
+  appearance: none;
+  -webkit-appearance: none;
+  background-color: #FFFFFF;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23485C11' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.85rem center;
+  background-size: 12px;
+  padding: 0.55rem 2.25rem 0.55rem 1rem;
+  border-radius: 9999px;
+  border: 1px solid #CFD5C8;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 500;
+  color: #111111;
+  cursor: pointer;
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.mm-select:hover {
+  border-color: #8E9C78;
+}
+
+.mm-select:focus {
+  outline: none;
+  border-color: #485C11;
+  box-shadow: 0 0 0 3px #DFECC6;
+}
+
+.mm-select-block {
+  width: 100%;
+  border-radius: 0.75rem;
+}
+
+.mm-select option {
+  color: #111111;
+  background-color: #FFFFFF;
+}
+
+.mm-field {
+  border: 1px solid #CFD5C8;
+  background-color: #FFFFFF;
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.mm-field:hover {
+  border-color: #8E9C78;
+}
+
+.mm-field:focus {
+  outline: none;
+  border-color: #485C11;
+  box-shadow: 0 0 0 3px #DFECC6;
 }
 
 button:not(:disabled) {
